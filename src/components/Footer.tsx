@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { footerColumns } from "@/data/catalog";
 
+async function CurrentYear() {
+  "use cache";
+  return new Date().getFullYear();
+}
+
 export default function Footer() {
   return (
     <footer className="bg-deeper text-footer-ink">
@@ -17,7 +22,7 @@ export default function Footer() {
         ))}
       </div>
       <div className="mx-auto flex max-w-[1440px] flex-wrap justify-between gap-3 border-t border-[#0D4040] px-4 pt-5 pb-9 text-xs sm:px-8">
-        <span>© {new Date().getFullYear()} Sneakly</span>
+        <span>© <CurrentYear /> Sneakly</span>
         <span>Confidentialité · Conditions · Cookies</span>
       </div>
     </footer>

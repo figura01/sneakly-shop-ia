@@ -1,6 +1,6 @@
 # Sneakly
 
-Boutique en ligne de sneakers urbaines et de chaussures de running, construite avec Next.js (App Router), TypeScript et Tailwind CSS v4.
+Boutique en ligne de sneakers urbaines et de chaussures de running, construite avec Next.js 16 (App Router, Cache Components), TypeScript et Tailwind CSS v4.
 
 ## Démarrer
 
