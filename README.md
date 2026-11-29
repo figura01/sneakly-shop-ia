@@ -57,3 +57,29 @@ Tout est dans Next.js (pas de backend séparé) :
 - `prisma/` : schéma, migrations et seed ; `prisma.config.ts` : configuration Prisma 7
 - `src/data/catalog.ts` : données d'exemple (produits, prix et coloris provisoires)
 - `public/images/` : photos Unsplash (licence Unsplash) : McCarthy Beckan (hero), Henry Ren (club), Kasper Rasmussen, Venti Views, mr lee (catégories)
+
+## CI/CD (GitHub Actions)
+
+- **`ci.yml`** (chaque PR et push sur `main`) :
+  - lint, vérification des types ;
+  - migrations sur un vrai Postgres 18, puis contrôle qu'aucune migration ne manque (`prisma migrate diff`) ;
+  - seed, build, démarrage de l'app et appel de `/api/health` ;
+  - build des deux images Docker (sans publication).
+- **`deploy.yml`** (après une CI verte sur `main`, ou à la main depuis l'onglet Actions) :
+  1. publie `ghcr.io/figura01/sneakly` et `ghcr.io/figura01/sneakly-migrate` (tags `latest` et `sha-xxxxxxx`) ;
+  2. se connecte au VPS en SSH, met à jour `/srv/vps-infra`, tire les images et relance Sneakly (les migrations passent avant l'app).
+
+### Configuration à faire une fois
+
+Dans **Settings > Environments**, créer l'environnement `production` avec :
+
+| Type | Nom | Valeur |
+|---|---|---|
+| Secret | `VPS_HOST` | adresse du VPS |
+| Secret | `VPS_USER` | utilisateur SSH |
+| Secret | `VPS_SSH_KEY` | clé privée SSH (la clé publique dans `~/.ssh/authorized_keys` du VPS) |
+| Variable | `APP_URL` | `https://sneakly.laurent-vuillaume.ovh` (vérification après déploiement) |
+
+Puis dans **Settings > Secrets and variables > Actions > Variables**, ajouter `DEPLOY_ENABLED` = `true`. Tant qu'elle n'existe pas, les images sont publiées mais rien n'est déployé.
+
+Sur le VPS : les services Sneakly sont déclarés dans le dépôt `vps-infra`. Créer `/srv/apps/sneakly/.env` (modèle `sneakly.env.exemple` dans `vps-infra`) et faire pointer le DNS `sneakly` vers le VPS. Si les paquets GHCR sont privés, faire une fois `docker login ghcr.io` sur le VPS avec un token `read:packages`.

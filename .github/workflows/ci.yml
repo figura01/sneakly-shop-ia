@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Lint, types, migrations sur une vraie base Postgres, build et démarrage de l'app.
+  app:
+    name: Lint, types, migrations, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: sneakly
+          POSTGRES_PASSWORD: sneakly
+          POSTGRES_DB: sneakly
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sneakly -d sneakly"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://sneakly:sneakly@localhost:5432/sneakly?schema=public
+      NEXT_TELEMETRY_DISABLED: 1
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dépendances (lance prisma generate)
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Vérifier les types
+        run: npx tsc --noEmit
+
+      - name: Appliquer les migrations
+        run: npm run db:deploy
+
+      # Échoue si le schéma a été modifié sans créer de migration (npm run db:migrate).
+      - name: Vérifier qu'aucune migration ne manque
+        run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+
+      - name: Seed
+        run: npm run db:seed
+
+      - name: Build
+        run: npm run build
+
+      - name: Démarrer l'app et vérifier /api/health
+        run: |
+          PORT=3000 HOSTNAME=127.0.0.1 node .next/standalone/server.js > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/health; then
+              echo
+              curl -fsS -o /dev/null -w "Page d'accueil : %{http_code}\n" http://127.0.0.1:3000/
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "L'app n'a pas répondu :"
+          cat server.log
+          exit 1
+
+  # Vérifie que les images Docker se construisent (sans les publier).
+  docker:
+    name: Build des images Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Image web
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: runner
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Image migrate
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: migrate
+          push: false
+          cache-from: type=gha
