@@ -1,0 +1,118 @@
+name: Deploy
+
+# Se lance quand la CI a réussi sur main (ou à la main depuis l'onglet Actions).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  IMAGE_WEB: ghcr.io/${{ github.repository_owner }}/sneakly
+  IMAGE_MIGRATE: ghcr.io/${{ github.repository_owner }}/sneakly-migrate
+
+jobs:
+  # Construit et publie les images sur GitHub Container Registry.
+  publish:
+    name: Publier les images (GHCR)
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Le commit exact qui a passé la CI
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags et labels de l'image web
+        id: meta-web
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE_WEB }}
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=sha-,format=short
+
+      - name: Tags et labels de l'image migrate
+        id: meta-migrate
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE_MIGRATE }}
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=sha-,format=short
+
+      - name: Image web
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: runner
+          push: true
+          tags: ${{ steps.meta-web.outputs.tags }}
+          labels: ${{ steps.meta-web.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Image migrate
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: migrate
+          push: true
+          tags: ${{ steps.meta-migrate.outputs.tags }}
+          labels: ${{ steps.meta-migrate.outputs.labels }}
+          cache-from: type=gha
+
+  # Met à jour le VPS. Désactivé tant que la variable DEPLOY_ENABLED n'est pas à "true"
+  # (Settings > Secrets and variables > Actions > Variables), pour ne pas échouer avant que le VPS soit prêt.
+  deploy:
+    name: Déployer sur le VPS
+    needs: publish
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}
+    steps:
+      - name: Mettre à jour les conteneurs Sneakly
+        uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            set -eu
+            cd /srv/vps-infra
+            git pull --ff-only
+            docker compose pull sneakly sneakly-migrate
+            # sneakly-migrate (prisma migrate deploy) passe avant le redémarrage de sneakly
+            docker compose up -d sneakly
+            docker image prune -f
+
+      - name: Vérifier que le site répond
+        if: vars.APP_URL != ''
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS "${{ vars.APP_URL }}/api/health"; then echo; exit 0; fi
+            sleep 6
+          done
+          echo "Le site ne répond pas sur ${{ vars.APP_URL }}/api/health"
+          exit 1
