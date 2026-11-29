@@ -1,26 +1,86 @@
 @import "tailwindcss";
 
+/* Mode sombre piloté par l'attribut data-theme sur <html> */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Palette Sneakly (validée le 27/11/2026) */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --deep: #002f2f; /* sarcelle profond : bandeau, hero, newsletter */
+  --deeper: #001f1f; /* pied de page */
+  --teal: #046380; /* bleu pétrole : liens, boutons secondaires */
+  --signal: #f5c518; /* jaune : CTA d'achat, accents */
+
+  --bg: #ffffff;
+  --ink: #002f2f;
+  --muted: #3d5050;
+  --link: #046380;
+  --surface: #dce6e2; /* Brume : tuiles produit et catégories */
+  --surface-hover: #cbd9d4;
+  --warm: #efe8dc; /* lin : zones d'info */
+  --chip: #ffffff;
+  --line: #dce6e2;
+  --border: #66703f; /* kaki olive */
+  --on-deep-muted: #cfe2df;
+  --footer-ink: #bfd8d4;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --deep: #061515;
+  --bg: #0b1717;
+  --ink: #e6efed;
+  --muted: #a9bfbb;
+  --link: #6cc7da;
+  --surface: #15302e;
+  --surface-hover: #1c3b39;
+  --warm: #2a251e;
+  --chip: #102322;
+  --line: #1f3a39;
+  --border: #8f9a66;
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-deep: var(--deep);
+  --color-deeper: var(--deeper);
+  --color-teal: var(--teal);
+  --color-signal: var(--signal);
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-link: var(--link);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-warm: var(--warm);
+  --color-chip: var(--chip);
+  --color-line: var(--line);
+  --color-border: var(--border);
+  --color-on-deep-muted: var(--on-deep-muted);
+  --color-footer-ink: var(--footer-ink);
+  --font-sans: var(--font-barlow), system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  transition:
+    background-color 0.25s,
+    color 0.25s;
+}
+
+a {
+  text-decoration: none;
+}
+
+.link-hover:hover {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
