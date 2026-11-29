@@ -69,17 +69,31 @@ Tout est dans Next.js (pas de backend séparé) :
   1. publie `ghcr.io/figura01/sneakly` et `ghcr.io/figura01/sneakly-migrate` (tags `latest` et `sha-xxxxxxx`) ;
   2. se connecte au VPS en SSH, met à jour `/srv/vps-infra`, tire les images et relance Sneakly (les migrations passent avant l'app).
 
+Site en production : https://sneakly-shop.laurent-vuillaume.ovh (VPS, derrière Caddy).
+
 ### Configuration à faire une fois
 
-Dans **Settings > Environments**, créer l'environnement `production` avec :
+1. **Settings > Environments** : créer l'environnement `production` (nom exact), avec la règle *Deployment branches* limitée à `main`, et ces trois **Environment secrets** :
 
-| Type | Nom | Valeur |
-|---|---|---|
-| Secret | `VPS_HOST` | adresse du VPS |
-| Secret | `VPS_USER` | utilisateur SSH |
-| Secret | `VPS_SSH_KEY` | clé privée SSH (la clé publique dans `~/.ssh/authorized_keys` du VPS) |
-| Variable | `APP_URL` | `https://sneakly.laurent-vuillaume.ovh` (vérification après déploiement) |
+| Secret | Valeur |
+|---|---|
+| `VPS_HOST` | adresse IP du VPS |
+| `VPS_USER` | utilisateur SSH (`ubuntu`) |
+| `VPS_SSH_KEY` | clé privée SSH dédiée au déploiement, en entier (lignes `BEGIN`/`END` comprises) ; sa clé publique est dans `~/.ssh/authorized_keys` du VPS |
 
-Puis dans **Settings > Secrets and variables > Actions > Variables**, ajouter `DEPLOY_ENABLED` = `true`. Tant qu'elle n'existe pas, les images sont publiées mais rien n'est déployé.
+2. **Settings > Secrets and variables > Actions > Variables**, dans **Repository variables** :
 
-Sur le VPS : les services Sneakly sont déclarés dans le dépôt `vps-infra`. Créer `/srv/apps/sneakly/.env` (modèle `sneakly.env.exemple` dans `vps-infra`) et faire pointer le DNS `sneakly` vers le VPS. Si les paquets GHCR sont privés, faire une fois `docker login ghcr.io` sur le VPS avec un token `read:packages`.
+| Variable | Valeur |
+|---|---|
+| `DEPLOY_ENABLED` | `true` (tant qu'elle n'existe pas, les images sont publiées mais rien n'est déployé) |
+| `APP_URL` | `https://sneakly-shop.laurent-vuillaume.ovh` (sans `/` final, sert à la vérification après déploiement) |
+
+`DEPLOY_ENABLED` doit être une variable de **repository** : la condition `if` du job est évaluée avant le chargement de l'environnement `production`, donc une variable d'environnement n'y serait pas visible.
+
+3. Pour relancer un déploiement à la main : **Actions > Deploy > Run workflow** sur `main` (un *re-run* d'un ancien run reprend son ancien contexte).
+
+### Sur le VPS
+
+- Les services `sneakly-db`, `sneakly-migrate` et `sneakly` sont déclarés dans le dépôt `vps-infra` (cloné dans `/srv/vps-infra`), et l'hôte `sneakly-shop.laurent-vuillaume.ovh` dans son `Caddyfile`. Le DNS `*.laurent-vuillaume.ovh` pointe déjà vers le VPS.
+- Variables de l'app dans `/srv/apps/sneakly/.env` (modèle `sneakly.env.exemple` dans `vps-infra`, `chmod 600`, jamais dans Git).
+- Les images GHCR sont publiques : pas besoin de `docker login` sur le VPS. Si elles redeviennent privées, faire une fois `docker login ghcr.io` avec un token `read:packages`.
