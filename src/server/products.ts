@@ -11,6 +11,7 @@ import {
   type Currency,
   type ProductSummary,
 } from "@/lib/catalog";
+import type { ListingItem } from "@/lib/listing";
 import { prisma } from "./db";
 
 // Couche d'accès aux données produit : les pages et Server Actions passent par ici, jamais par Prisma directement.
@@ -77,6 +78,58 @@ async function findBestSellers(currency: Currency, limit: number) {
 export async function getBestSellers({ currency = DEFAULT_CURRENCY, limit = 12 } = {}) {
   await connection();
   return findBestSellers(currency, limit);
+}
+
+// --- Page liste des chaussures (/running) ---
+//
+// Périmètre : chaussures publiées des univers Running et Trail. Il est lu en une requête mise en cache,
+// puis filtré et trié en mémoire (src/lib/listing.ts) : c'est ce qui permet d'afficher le nombre de
+// résultats de chaque option de filtre. Suffisant pour quelques centaines de modèles ; au-delà,
+// passer les filtres dans le `where` et paginer.
+
+const listingSelect = (currency: Currency) =>
+  ({
+    ...summarySelect(currency),
+    bestSeller: true,
+    releasedAt: true,
+    colorways: {
+      orderBy: { position: "asc" },
+      select: {
+        upperColor: true,
+        logoColor: true,
+        images: { orderBy: { position: "asc" }, take: 1, select: { url: true, alt: true } },
+        variants: { where: { stock: { gt: 0 } }, select: { size: true } },
+      },
+    },
+  }) satisfies Prisma.ProductSelect;
+
+export type ShoeListItem = ListingItem & { summary: ProductSummary };
+
+async function findRunningShoes(currency: Currency): Promise<ShoeListItem[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(PRODUCTS_TAG);
+  const rows = await prisma.product.findMany({
+    where: { published: true, type: "SHOES", activity: { in: ["RUNNING", "TRAIL"] } },
+    select: listingSelect(currency),
+  });
+  return rows.map((p) => ({
+    summary: toSummary(p, currency),
+    name: p.name,
+    terrain: p.terrain,
+    cushion: p.cushion,
+    gender: p.gender,
+    priceCents: p.prices[0]?.amountCents ?? null,
+    sizes: [...new Set(p.colorways.flatMap((c) => c.variants.map((v) => v.size)))],
+    bestSeller: p.bestSeller,
+    releasedAt: p.releasedAt.getTime(),
+  }));
+}
+
+/** Toutes les chaussures running et trail, avec de quoi les filtrer (terrain, amorti, tailles en stock, prix). */
+export async function getRunningShoes({ currency = DEFAULT_CURRENCY } = {}) {
+  await connection();
+  return findRunningShoes(currency);
 }
 
 async function findProductBySlug(slug: string) {

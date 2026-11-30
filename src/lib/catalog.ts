@@ -43,8 +43,13 @@ const currencyLocales: Record<Currency, string> = {
   CHF: "fr-CH",
 };
 
-export const formatPrice = (cents: number, currency: Currency = DEFAULT_CURRENCY) =>
-  new Intl.NumberFormat(currencyLocales[currency], { style: "currency", currency }).format(cents / 100);
+/** `whole` : sans centimes (« 100 € »), pour les tranches de prix des filtres. */
+export const formatPrice = (cents: number, currency: Currency = DEFAULT_CURRENCY, { whole = false } = {}) =>
+  new Intl.NumberFormat(currencyLocales[currency], {
+    style: "currency",
+    currency,
+    ...(whole && { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
+  }).format(cents / 100);
 
 /** Ce qu'une carte produit affiche : données simples, sérialisables vers un composant client. */
 export type ProductSummary = {
