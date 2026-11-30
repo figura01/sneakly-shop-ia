@@ -1,29 +1,74 @@
+// Catalogue de démonstration (prisma/seed-data.ts). Rejouable sans risque :
+// - les produits, coloris et prix sont créés ou mis à jour (clés : slug, slug + code coloris, devise) ;
+// - les tailles (SKU) manquantes sont créées, mais le stock d'une taille existante n'est jamais écrasé ;
+// - rien n'est supprimé.
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient, type Cushion } from "../src/generated/prisma/client";
-import { bestSellers } from "../src/data/catalog";
+import { PrismaClient, type Currency } from "../src/generated/prisma/client";
+import { pricesFor, products, stockFor } from "./seed-data";
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
-const cushionMap: Record<string, Cushion> = { "+": "LOW", "++": "MEDIUM", "+++": "HIGH" };
+const DAY = 24 * 60 * 60 * 1000;
+const skuPart = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]+/g, "");
 
 async function main() {
-  for (const p of bestSellers) {
+  const now = Date.now();
+  let variantCount = 0;
+
+  for (const p of products) {
     const data = {
       name: p.name,
-      category: p.category,
-      use: p.use,
-      cushion: cushionMap[p.cushion],
-      colors: p.colors,
-      priceCents: p.price * 100,
+      description: p.description,
+      type: p.type ?? "SHOES",
+      activity: p.activity,
+      gender: p.gender,
+      terrain: p.terrain ?? null,
+      cushion: p.cushion ?? null,
+      dropMm: p.dropMm ?? null,
+      weightGrams: p.weightGrams ?? null,
       badge: p.badge ?? null,
-      bestSeller: true,
-      upperColor: p.upper,
-      logoColor: p.logo,
+      bestSeller: p.bestSeller ?? false,
+      releasedAt: new Date(now - p.releasedDaysAgo * DAY),
     };
-    await prisma.product.upsert({ where: { slug: p.slug }, update: data, create: { slug: p.slug, ...data } });
+
+    await prisma.$transaction(async (tx) => {
+      const product = await tx.product.upsert({
+        where: { slug: p.slug },
+        update: data,
+        create: { slug: p.slug, ...data },
+      });
+
+      const prices = pricesFor(p.price);
+      const compareAt = p.compareAt ? pricesFor(p.compareAt) : null;
+      for (const [currency, amount] of Object.entries(prices) as [Currency, number][]) {
+        const values = { amountCents: amount * 100, compareAtCents: compareAt ? compareAt[currency] * 100 : null };
+        await tx.price.upsert({
+          where: { productId_currency: { productId: product.id, currency } },
+          update: values,
+          create: { productId: product.id, currency, ...values },
+        });
+      }
+
+      for (const [position, c] of p.colorways.entries()) {
+        const values = { name: c.name, upperColor: c.upper, logoColor: c.logo, position };
+        const colorway = await tx.colorway.upsert({
+          where: { productId_code: { productId: product.id, code: c.code } },
+          update: values,
+          create: { productId: product.id, code: c.code, ...values },
+        });
+
+        const variants = p.sizes.map((size) => {
+          const sku = `SNK-${skuPart(p.slug)}-${c.code}-${skuPart(size)}`;
+          return { colorwayId: colorway.id, sku, size, stock: stockFor(sku) };
+        });
+        const { count } = await tx.variant.createMany({ data: variants, skipDuplicates: true });
+        variantCount += count;
+      }
+    });
   }
-  console.log(`Seed : ${bestSellers.length} produits.`);
+
+  console.log(`Seed : ${products.length} produits, ${variantCount} nouvelles tailles.`);
 }
 
 main()

@@ -1,28 +1,5 @@
-export type Product = {
-  slug: string;
-  name: string;
-  category: string;
-  use: string;
-  cushion: "+" | "++" | "+++";
-  colors: number;
-  price: number;
-  badge?: string;
-  /** Couleurs de la silhouette en attendant les vraies photos produit */
-  upper: string;
-  logo: string;
-};
-
-// Données d'exemple : noms, prix et nombre de coloris sont provisoires.
-export const bestSellers: Product[] = [
-  { slug: "racer-90", name: "Racer 90", category: "Running · Hommes", use: "Route", cushion: "+++", colors: 4, price: 149, badge: "Nouveau", upper: "#CFCBA0", logo: "#046380" },
-  { slug: "runner-02", name: "Runner 02", category: "Running · Femmes", use: "Quotidien", cushion: "++", colors: 6, price: 119, upper: "#F7F5E6", logo: "#F5C518" },
-  { slug: "trail-city", name: "Trail City", category: "Trail · Hommes", use: "Trail", cushion: "++", colors: 3, price: 139, upper: "#7E8A6C", logo: "#002F2F" },
-  { slug: "tempo-lite", name: "Tempo Lite", category: "Running · Unisexe", use: "Compétition", cushion: "+", colors: 2, price: 169, badge: "Meilleure vente", upper: "#FF8F6B", logo: "#002F2F" },
-  { slug: "recover", name: "Recover", category: "Running · Unisexe", use: "Récupération", cushion: "+++", colors: 5, price: 99, upper: "#2E3A46", logo: "#FFFFFF" },
-  { slug: "street-01", name: "Street 01", category: "Lifestyle · Unisexe", use: "Quotidien", cushion: "++", colors: 7, price: 109, upper: "#DCE6E2", logo: "#046380" },
-];
-
-export const terrains = ["Route", "Trail", "Compétition", "Quotidien", "Récupération"];
+// Contenus éditoriaux et navigation de la page d'accueil.
+// Les produits sont en base (voir prisma/seed-data.ts et src/server/products.ts).
 
 export const tech = [
   { title: "Amorti", text: "Des mousses plus épaisses pour encaisser les kilomètres." },
@@ -52,6 +29,3 @@ export const footerColumns = [
   { title: "Running", links: ["Club de course", "Quiz chaussure", "Conseils"] },
   { title: "Sneakly", links: ["À propos", "Devenir membre", "Cartes cadeaux"] },
 ];
-
-export const formatPrice = (price: number) =>
-  new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(price);

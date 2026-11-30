@@ -8,11 +8,10 @@ Boutique en ligne de sneakers urbaines et de chaussures de running, construite a
 
 ```bash
 cp .env.example .env        # puis changer le mot de passe
-docker compose up -d --build
-docker compose run --rm migrate npx prisma db seed   # données d'exemple (facultatif)
+docker compose up -d --build   # migrations + catalogue de démonstration, puis l'app
 ```
 
-Trois services : `db` (Postgres 18), `migrate` (applique les migrations Prisma puis s'arrête) et `web` (Next.js en mode `standalone`, http://localhost:3000). État de l'app et de la base : http://localhost:3000/api/health.
+Trois services : `db` (Postgres 18), `migrate` (applique les migrations Prisma et le catalogue de démonstration, puis s'arrête) et `web` (Next.js en mode `standalone`, http://localhost:3000). État de l'app et de la base : http://localhost:3000/api/health.
 
 ### En local avec la base dans Docker
 
@@ -31,7 +30,7 @@ npm run dev
 |---|---|
 | `npm run db:migrate` | crée une migration après une modification de `prisma/schema.prisma` (dev) |
 | `npm run db:deploy` | applique les migrations existantes (prod, utilisé par le service `migrate`) |
-| `npm run db:seed` | insère les produits d'exemple |
+| `npm run db:seed` | crée ou met à jour le catalogue de démonstration (rejouable, ne supprime rien et n'écrase pas les stocks) |
 | `npm run db:studio` | ouvre Prisma Studio |
 
 ## Design
@@ -48,14 +47,26 @@ Tout est dans Next.js (pas de backend séparé) :
 - lecture des données dans les Server Components, via `src/server/` ;
 - écritures via des Server Actions ;
 - `src/server/db.ts` : instance unique de Prisma (driver `@prisma/adapter-pg`) ;
-- `src/server/products.ts` : accès aux produits. Les pages n'appellent jamais Prisma directement.
+- `src/server/products.ts` : accès aux produits. Les pages n'appellent jamais Prisma directement. Les lectures attendent la requête (`connection()`, la base n'existe pas pendant le build Docker) puis sont mises en cache quelques minutes (`"use cache"`, tag `products`).
+
+### Modèle du catalogue
+
+| Table | Rôle |
+|---|---|
+| `Product` | le modèle : nom, type (chaussure, vêtement, accessoire), univers (Running, Trail, Lifestyle), genre, terrain, amorti, drop, poids, badge, meilleure vente, en ligne ou non, date de sortie |
+| `Colorway` | un coloris du modèle (code « 001 », nom, couleurs de la silhouette), le premier est celui par défaut |
+| `ProductImage` | les photos d'un coloris (aucune pour l'instant : la silhouette sert de visuel) |
+| `Variant` | une taille d'un coloris = l'article vendu (SKU unique) et son stock |
+| `Price` | un prix fixe par devise (EUR, USD, GBP, CHF), avec un prix barré facultatif |
+
+Libellés français, slugs d'URL des terrains et formatage des prix : `src/lib/catalog.ts`. Données de démonstration : `prisma/seed-data.ts`.
 
 ## Structure
 
 - `src/app/page.tsx` : page d'accueil
 - `src/components/` : sections (bandeau, en-tête, hero, sélecteur de terrain, carrousel, blocs techno, club, catégories, newsletter, pied de page)
 - `prisma/` : schéma, migrations et seed ; `prisma.config.ts` : configuration Prisma 7
-- `src/data/catalog.ts` : données d'exemple (produits, prix et coloris provisoires)
+- `src/data/catalog.ts` : contenus éditoriaux et navigation (les produits sont en base)
 - `public/images/` : photos Unsplash (licence Unsplash) : McCarthy Beckan (hero), Henry Ren (club), Kasper Rasmussen, Venti Views, mr lee (catégories)
 
 ## CI/CD (GitHub Actions)

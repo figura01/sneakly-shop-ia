@@ -18,13 +18,15 @@ COPY . .
 RUN npm run build
 
 # ---- Migrations ----
-# Image utilitaire avec toutes les dépendances : lancée une fois avant l'app
-# (prisma migrate deploy), et réutilisable pour le seed.
+# Image utilitaire avec toutes les dépendances : lancée une fois avant l'app.
+# Applique les migrations puis le catalogue de démonstration (seed rejouable :
+# il crée ou met à jour les produits, sans jamais écraser un stock ni rien supprimer).
+# À retirer quand le catalogue sera géré depuis une administration.
 FROM node:22-alpine AS migrate
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=build /app ./
-CMD ["npx", "prisma", "migrate", "deploy"]
+CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed"]
 
 # ---- Exécution ----
 FROM node:22-alpine AS runner
