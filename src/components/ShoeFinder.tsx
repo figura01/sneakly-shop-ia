@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { terrains } from "@/data/catalog";
+import { terrains } from "@/lib/catalog";
 
 export default function ShoeFinder() {
   return (
@@ -9,11 +9,11 @@ export default function ShoeFinder() {
         <div className="flex flex-[1_1_520px] flex-wrap gap-2">
           {terrains.map((t) => (
             <Link
-              key={t}
-              href={`/running?terrain=${encodeURIComponent(t.toLowerCase())}`}
+              key={t.value}
+              href={`/running?terrain=${t.slug}`}
               className="rounded-full border border-border bg-chip px-5 py-3 font-semibold text-ink transition-colors hover:bg-surface"
             >
-              {t}
+              {t.label}
             </Link>
           ))}
         </div>

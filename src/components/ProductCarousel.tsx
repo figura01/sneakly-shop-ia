@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useRef } from "react";
-import type { Product } from "@/data/catalog";
+import type { ProductSummary } from "@/lib/catalog";
 import ProductCard from "./ProductCard";
 
 const arrow =
   "flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border bg-chip text-xl text-ink transition-colors hover:bg-surface";
 
-export default function ProductCarousel({ title, products, href }: { title: string; products: Product[]; href: string }) {
+export default function ProductCarousel({ title, products, href }: { title: string; products: ProductSummary[]; href: string }) {
   const track = useRef<HTMLDivElement>(null);
   const scroll = (dir: 1 | -1) => {
     const el = track.current;

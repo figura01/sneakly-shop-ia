@@ -1,0 +1,63 @@
+// Libellés, slugs d'URL et formatage du catalogue.
+// Partagé entre serveur et client : aucune dépendance à Prisma ici, seulement des types.
+import type { Activity, Currency, Cushion, Gender, Terrain } from "@/generated/prisma/enums";
+
+export type { Activity, Currency, Cushion, Gender, Terrain };
+
+export const DEFAULT_CURRENCY: Currency = "EUR";
+
+export const activityLabels: Record<Activity, string> = {
+  RUNNING: "Running",
+  TRAIL: "Trail",
+  LIFESTYLE: "Lifestyle",
+};
+
+export const genderLabels: Record<Gender, string> = {
+  MEN: "Hommes",
+  WOMEN: "Femmes",
+  UNISEX: "Unisexe",
+  KIDS: "Enfants",
+};
+
+// Ordre d'affichage du sélecteur « Trouvez votre chaussure » et des filtres
+export const terrains: { value: Terrain; label: string; slug: string }[] = [
+  { value: "ROAD", label: "Route", slug: "route" },
+  { value: "TRAIL", label: "Trail", slug: "trail" },
+  { value: "RACE", label: "Compétition", slug: "competition" },
+  { value: "EVERYDAY", label: "Quotidien", slug: "quotidien" },
+  { value: "RECOVERY", label: "Récupération", slug: "recuperation" },
+];
+
+export const terrainLabels = Object.fromEntries(terrains.map((t) => [t.value, t.label])) as Record<Terrain, string>;
+
+export const cushionLabels: Record<Cushion, string> = {
+  LOW: "+",
+  MEDIUM: "++",
+  HIGH: "+++",
+};
+
+const currencyLocales: Record<Currency, string> = {
+  EUR: "fr-FR",
+  USD: "en-US",
+  GBP: "en-GB",
+  CHF: "fr-CH",
+};
+
+export const formatPrice = (cents: number, currency: Currency = DEFAULT_CURRENCY) =>
+  new Intl.NumberFormat(currencyLocales[currency], { style: "currency", currency }).format(cents / 100);
+
+/** Ce qu'une carte produit affiche : données simples, sérialisables vers un composant client. */
+export type ProductSummary = {
+  slug: string;
+  name: string;
+  category: string; // ex. « Running · Hommes »
+  terrain: string | null;
+  cushion: string | null;
+  colorCount: number;
+  badge: string | null;
+  price: { cents: number; compareAtCents: number | null; currency: Currency } | null;
+  // Coloris par défaut : couleurs de la silhouette et photo éventuelle
+  upperColor: string;
+  logoColor: string;
+  image: { url: string; alt: string } | null;
+};

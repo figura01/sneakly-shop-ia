@@ -7,28 +7,145 @@ datasource db {
   provider = "postgresql"
 }
 
+// ---------------------------------------------------------------------------
+// Catalogue
+//
+// Product   : le modèle (nom, univers, terrain, amorti…), commun à tous ses coloris
+// Colorway  : un coloris du modèle (couleurs, photos)
+// Variant   : une taille d'un coloris = l'article vendu (SKU), avec son stock
+// Price     : un prix fixe par devise (pas de conversion à la volée)
+// ---------------------------------------------------------------------------
+
+enum ProductType {
+  SHOES
+  APPAREL
+  ACCESSORY
+}
+
+// Univers du produit (navigation Running / Trail / Lifestyle)
+enum Activity {
+  RUNNING
+  TRAIL
+  LIFESTYLE
+}
+
+enum Gender {
+  MEN
+  WOMEN
+  UNISEX
+  KIDS
+}
+
+// Terrain / usage, sert au sélecteur « par terrain » et aux filtres
+enum Terrain {
+  ROAD // Route
+  TRAIL // Trail
+  RACE // Compétition
+  EVERYDAY // Quotidien
+  RECOVERY // Récupération
+}
+
 enum Cushion {
   LOW // +
   MEDIUM // ++
   HIGH // +++
 }
 
+enum Currency {
+  EUR
+  USD
+  GBP
+  CHF
+}
+
 model Product {
+  id          String      @id @default(cuid())
+  slug        String      @unique
+  name        String
+  description String      @default("")
+  type        ProductType @default(SHOES)
+  activity    Activity
+  gender      Gender
+  // Propres aux chaussures : vides pour les vêtements et accessoires
+  terrain     Terrain?
+  cushion     Cushion?
+  dropMm      Int? // différence talon / avant-pied
+  weightGrams Int? // poids d'une chaussure, taille de référence
+  badge       String?
+  bestSeller  Boolean     @default(false)
+  // Hors ligne = invisible sur le site, sans supprimer l'historique
+  published   Boolean     @default(true)
+  // Date de sortie, pour « Nouveautés » et le tri par nouveauté
+  releasedAt  DateTime    @default(now())
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  colorways Colorway[]
+  prices    Price[]
+
+  @@index([published, bestSeller])
+  @@index([published, activity, gender])
+  @@index([published, terrain])
+  @@index([releasedAt])
+}
+
+model Colorway {
   id         String   @id @default(cuid())
-  slug       String   @unique
-  name       String
-  category   String // ex. "Running · Hommes"
-  use        String // Route, Trail, Compétition, Quotidien, Récupération
-  cushion    Cushion
-  colors     Int      @default(1)
-  priceCents Int // prix en centimes d'euro
-  badge      String?
-  bestSeller Boolean  @default(false)
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  // Code coloris, unique dans le modèle (ex. « 001 »)
+  code       String
+  name       String // ex. « Brume / Pétrole »
   // Couleurs de la silhouette provisoire, en attendant les photos produit
   upperColor String
   logoColor  String
+  position   Int      @default(0) // ordre d'affichage ; le premier est le coloris par défaut
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  @@index([bestSeller])
+  images   ProductImage[]
+  variants Variant[]
+
+  @@unique([productId, code])
+  @@index([productId, position])
+}
+
+model ProductImage {
+  id         String   @id @default(cuid())
+  colorwayId String
+  colorway   Colorway @relation(fields: [colorwayId], references: [id], onDelete: Cascade)
+  url        String
+  alt        String
+  position   Int      @default(0)
+
+  @@index([colorwayId, position])
+}
+
+model Variant {
+  id         String   @id @default(cuid())
+  colorwayId String
+  colorway   Colorway @relation(fields: [colorwayId], references: [id], onDelete: Cascade)
+  sku        String   @unique
+  // Taille affichée : pointure EU (« 42.5 ») pour les chaussures, « M » pour les vêtements, « TU » sinon
+  size       String
+  stock      Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([colorwayId, size])
+  @@index([size, stock])
+}
+
+model Price {
+  id             String   @id @default(cuid())
+  productId      String
+  product        Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  currency       Currency
+  amountCents    Int
+  // Prix barré (promotion), facultatif
+  compareAtCents Int?
+  updatedAt      DateTime @updatedAt
+
+  @@unique([productId, currency])
+  @@index([currency, amountCents])
 }
