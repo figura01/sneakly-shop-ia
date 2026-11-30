@@ -7,9 +7,13 @@ import ShoeListing, { BASE, ShoeListingSkeleton } from "@/components/listing/Sho
 import PromoBar from "@/components/PromoBar";
 import { emptyFilters, headingFor, hrefFor, isIndexable, parseFilters } from "@/lib/listing";
 
+// Typé à la main plutôt qu'avec PageProps<"/running"> : ce type global n'est généré qu'au build,
+// et la CI vérifie les types avant de builder.
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
 // Les filtres sont dans l'URL (?terrain=route&taille=42…) : liens partageables, retour arrière naturel,
 // et une vraie page indexable par terrain. Les combinaisons plus fines sont en noindex.
-export async function generateMetadata({ searchParams }: PageProps<"/running">): Promise<Metadata> {
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const f = parseFilters(await searchParams);
   const heading = headingFor(f);
   const indexable = isIndexable(f);
@@ -21,7 +25,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/running">):
   };
 }
 
-export default function RunningPage({ searchParams }: PageProps<"/running">) {
+export default function RunningPage({ searchParams }: Props) {
   return (
     <>
       <PromoBar />
