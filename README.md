@@ -17,17 +17,21 @@ Trois services : `db` (Postgres 18), `migrate` (applique les migrations Prisma e
 
 ```bash
 cp .env.example .env
-docker compose up -d db
 npm install                 # lance aussi `prisma generate`
-npm run db:migrate          # applique / crée les migrations
-npm run db:seed
+npm run setup               # démarre la base, attend qu'elle soit prête, migrations + catalogue
 npm run dev
 ```
+
+Ensuite, au quotidien : `npm run db:up` puis `npm run dev`.
+
+Si le port 5432 est déjà pris (un autre projet avec sa propre base), choisis un autre port dans `.env`, par exemple `DB_PORT=5433`, et mets le même port dans `DATABASE_URL` (`localhost:5433`).
 
 ### Commandes base de données
 
 | Commande | Rôle |
 |---|---|
+| `npm run db:up` | démarre la base Docker et attend qu'elle soit prête (`--wait` sur son healthcheck) |
+| `npm run setup` | `db:up` + migrations + catalogue de démonstration |
 | `npm run db:migrate` | crée une migration après une modification de `prisma/schema.prisma` (dev) |
 | `npm run db:deploy` | applique les migrations existantes (prod, utilisé par le service `migrate`) |
 | `npm run db:seed` | crée ou met à jour le catalogue de démonstration (rejouable, ne supprime rien et n'écrase pas les stocks) |
