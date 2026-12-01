@@ -1,10 +1,11 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
-import type { Prisma } from "@/generated/prisma/client";
+import type { Prisma, ProductType } from "@/generated/prisma/client";
 import {
   activityLabels,
   cushionLabels,
+  type Activity,
   DEFAULT_CURRENCY,
   genderLabels,
   terrainLabels,
@@ -155,4 +156,30 @@ async function findProductBySlug(slug: string) {
 export async function getProductBySlug(slug: string) {
   await connection();
   return findProductBySlug(slug);
+}
+
+// --- Fiche produit (/produit/[slug]) ---
+
+async function findRelated(slug: string, activity: Activity, type: ProductType, currency: Currency, limit: number) {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(PRODUCTS_TAG);
+  const rows = await prisma.product.findMany({
+    where: { published: true, activity, slug: { not: slug } },
+    orderBy: [{ bestSeller: "desc" }, { releasedAt: "desc" }, { name: "asc" }],
+    take: limit * 3,
+    select: { ...summarySelect(currency), type: true },
+  });
+  // Même type d'abord (des chaussures sous une chaussure), puis le reste de l'univers
+  const sameTypeFirst = [...rows.filter((p) => p.type === type), ...rows.filter((p) => p.type !== type)];
+  return sameTypeFirst.slice(0, limit).map((p) => toSummary(p, currency));
+}
+
+/** « Vous aimerez aussi » : autres produits du même univers, même type et meilleures ventes d'abord. */
+export async function getRelatedProducts(
+  { slug, activity, type }: { slug: string; activity: Activity; type: ProductType },
+  { currency = DEFAULT_CURRENCY, limit = 8 } = {},
+) {
+  await connection();
+  return findRelated(slug, activity, type, currency, limit);
 }
