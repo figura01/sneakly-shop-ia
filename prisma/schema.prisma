@@ -145,6 +145,8 @@ model Variant {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
+  orderItems OrderItem[]
+
   @@unique([colorwayId, size])
   @@index([colorwayId, position])
   @@index([size, stock])
@@ -162,4 +164,72 @@ model Price {
 
   @@unique([productId, currency])
   @@index([currency, amountCents])
+}
+
+// ---------------------------------------------------------------------------
+// Commandes
+//
+// Order     : une commande, créée au clic sur « Commander » (statut PENDING), juste avant la page de
+//             paiement Stripe. Le stock est réservé dès sa création (35 min, durée de la session Stripe)
+//             et rendu si le paiement n'aboutit pas. userId la reliera plus tard à un compte client.
+// OrderItem : une ligne, avec une copie des libellés et du prix au moment de l'achat
+//             (la commande reste lisible même si le produit change ou disparaît).
+// ---------------------------------------------------------------------------
+
+enum OrderStatus {
+  PENDING // en attente de paiement : stock réservé, session Stripe ouverte
+  PAID // payée (webhook Stripe checkout.session.completed)
+  CANCELED // paiement abandonné, expiré ou refusé : stock rendu
+}
+
+model Order {
+  id                    String      @id @default(cuid())
+  // Numéro lisible donné au client (affiché « SNK-001042 »)
+  number                Int         @unique @default(autoincrement())
+  status                OrderStatus @default(PENDING)
+  currency              Currency
+  subtotalCents         Int
+  shippingCents         Int         @default(0)
+  totalCents            Int
+  // Compte client : vide pour une commande invitée (les comptes viendront avec Better Auth)
+  userId                String?
+  // Coordonnées saisies sur la page de paiement Stripe
+  email                 String?
+  customerName          String?
+  phone                 String?
+  shippingAddress       Json?
+  stripeSessionId       String?     @unique
+  stripePaymentIntentId String?     @unique
+  // Fin de validité de la session Stripe (et de la réservation du stock)
+  expiresAt             DateTime?
+  paidAt                DateTime?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  items OrderItem[]
+
+  @@index([status, createdAt])
+  @@index([status, expiresAt])
+  @@index([userId])
+  @@index([email])
+}
+
+model OrderItem {
+  id             String   @id @default(cuid())
+  orderId        String
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  // Article commandé ; reste vide si la taille est supprimée du catalogue plus tard
+  variantId      String?
+  variant        Variant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  sku            String
+  productName    String
+  productSlug    String
+  colorwayName   String
+  sizeLabel      String
+  image          String? // public_id Cloudinary
+  unitPriceCents Int
+  quantity       Int
+
+  @@index([orderId])
+  @@index([variantId])
 }

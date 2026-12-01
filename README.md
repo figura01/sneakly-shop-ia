@@ -65,6 +65,38 @@ Tout est dans Next.js (pas de backend séparé) :
 
 Libellés français, slugs d'URL des terrains et formatage des prix : `src/lib/catalog.ts`. Images : Cloudinary (cloud `figura`, réglable avec `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`), via `src/components/CloudinaryImage.tsx` qui demande à Cloudinary la taille et le format (`f_auto`) de chaque image. Données de démonstration : `prisma/seed-data.ts`.
 
+## Paiement (Stripe Checkout)
+
+Commande invitée, payée sur la page de paiement hébergée par Stripe (carte, Apple Pay, Google Pay… selon les moyens activés dans le tableau de bord Stripe). Aucune donnée de carte ne passe par le site.
+
+1. **« Commander »** (`/panier`) envoie seulement les SKU et quantités à `POST /api/commande`. Le serveur relit prix et stock en base (jamais ceux du navigateur), crée la commande `PENDING` et **réserve le stock** dans la même transaction, puis ouvre une session Stripe de 35 minutes. Si le stock ou un prix a changé, le panier est mis à jour et le client revérifie avant de payer.
+2. **Paiement accepté** : le webhook `checkout.session.completed` passe la commande en `PAID` (coordonnées et adresse de livraison saisies chez Stripe). La page `/commande/confirmation` relit aussi la session chez Stripe, au cas où le webhook arriverait après le client, et vide le panier.
+3. **Paiement abandonné** : bouton retour de Stripe (`/commande/annulee`, la session est fermée tout de suite) ou session expirée (webhook `checkout.session.expired`) : la commande passe en `CANCELED` et le stock est rendu. Filet de sécurité : à chaque nouvelle commande, les réservations expirées depuis plus de 5 min sont revérifiées auprès de Stripe.
+
+Chaque changement de statut est conditionnel (`UPDATE … WHERE status = 'PENDING'`) : un événement reçu deux fois, ou traité en même temps par le webhook et la page de confirmation, ne s'applique qu'une fois. Code : `src/server/orders.ts`, `src/app/api/commande/route.ts`, `src/app/api/stripe/webhook/route.ts`.
+
+| Table | Rôle |
+|---|---|
+| `Order` | numéro lisible (`SNK-000042`), statut (`PENDING`, `PAID`, `CANCELED`), devise et totaux, e-mail, nom, téléphone et adresse de livraison, identifiants Stripe ; `userId` restera vide jusqu'aux comptes clients |
+| `OrderItem` | une ligne : copie du nom, coloris, taille, photo et prix unitaire au moment de l'achat, lien vers la taille (`Variant`) |
+
+### Variables
+
+| Variable | Valeur |
+|---|---|
+| `STRIPE_SECRET_KEY` | clé secrète de **test** `sk_test_…` (Stripe > Développeurs > Clés API, mode test) |
+| `STRIPE_WEBHOOK_SECRET` | secret de signature `whsec_…` du webhook (voir ci-dessous) |
+| `SITE_URL` | adresse publique du site, sans `/` final (`https://sneakly-shop.laurent-vuillaume.ovh` en production) |
+
+Sans `STRIPE_SECRET_KEY`, le site fonctionne et « Commander » répond que le paiement n'est pas encore activé. Ces valeurs vont dans `.env` (local) et `/srv/apps/sneakly/.env` (VPS), jamais dans Git ni dans une conversation.
+
+### Webhook
+
+- **En local** : installer la [CLI Stripe](https://docs.stripe.com/stripe-cli), puis `stripe login` et `stripe listen --forward-to localhost:3000/api/stripe/webhook`. Copier le `whsec_…` affiché dans `STRIPE_WEBHOOK_SECRET` et relancer `npm run dev`.
+- **En production** : Stripe (mode test) > Développeurs > Webhooks > *Ajouter une destination*, URL `https://sneakly-shop.laurent-vuillaume.ovh/api/stripe/webhook`, événements `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded` et `checkout.session.async_payment_failed`. Copier son secret de signature dans `STRIPE_WEBHOOK_SECRET`.
+
+Carte de test : `4242 4242 4242 4242`, date future quelconque, CVC quelconque. Paiement refusé : `4000 0000 0000 0002`.
+
 ## Structure
 
 - `src/app/page.tsx` : page d'accueil
