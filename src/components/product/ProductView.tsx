@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { CartLine } from "@/lib/cart";
+import { type CartLine, maxQuantity } from "@/lib/cart";
 import { formatPrice, formatSize, LOW_STOCK, sizeSystems, type ColorwayDetail, type Currency, type SizeSystem } from "@/lib/catalog";
 import { useCart } from "@/stores/cart";
 import CloudinaryImage from "../CloudinaryImage";
-import { HeartIcon } from "../Icons";
+import { HeartIcon, MinusIcon, PlusIcon } from "../Icons";
 import ShoeSilhouette from "../ShoeSilhouette";
 
 type Props = {
@@ -39,6 +39,11 @@ export default function ProductView({ slug, name, category, badge, price, colorw
   const openDrawer = useCart((s) => s.openDrawer);
   // Quantité déjà au panier pour la taille choisie (plafonnée par le stock de cette taille)
   const inCart = useCart((s) => (variant ? (s.lines.find((l) => l.sku === variant.sku)?.quantity ?? 0) : 0));
+  // Quantité à ajouter : 1 par défaut, au plus ce qui reste ajoutable (stock de la taille − déjà au panier)
+  const [wanted, setWanted] = useState(1);
+  const remaining = variant ? Math.max(0, maxQuantity(variant.stock) - inCart) : null;
+  const quantityMax = Math.max(1, remaining ?? 1);
+  const quantity = Math.min(wanted, quantityMax);
 
   function chooseColorway(next: ColorwayDetail) {
     setCode(next.code);
@@ -47,6 +52,7 @@ export default function ProductView({ slug, name, category, badge, price, colorw
     // Garde la taille choisie si elle est disponible dans le nouveau coloris
     const keep = next.variants.find((v) => v.size === size && v.stock > 0);
     setSize(next.variants.length === 1 ? next.variants[0].size : keep ? keep.size : null);
+    setWanted(1);
     const query = next.code === colorways[0].code ? "" : `?coloris=${encodeURIComponent(next.code)}`;
     window.history.replaceState(null, "", `${window.location.pathname}${query}`);
   }
@@ -68,12 +74,17 @@ export default function ProductView({ slug, name, category, badge, price, colorw
       priceCents: price.cents,
       currency: price.currency,
       image: colorway.images[0]?.url ?? null,
-      quantity: 1,
+      quantity,
       stock: variant.stock,
     };
     const result = addLine(line);
     if (result.status === "added") {
-      setMessage(null);
+      setWanted(1);
+      setMessage(
+        result.added < quantity
+          ? { kind: "info", text: `Seulement ${result.added} ajouté${result.added > 1 ? "s" : ""} : c'est le stock disponible.` }
+          : null,
+      );
       openDrawer(variant.sku);
     } else if (result.status === "capped") {
       setMessage({
@@ -198,6 +209,7 @@ export default function ProductView({ slug, name, category, badge, price, colorw
                     aria-label={out ? `${v.size}, épuisé` : v.size}
                     onClick={() => {
                       setSize(v.size);
+                      setWanted(1);
                       setMessage(null);
                     }}
                     className={`h-12 border text-base font-semibold transition-colors ${
@@ -230,6 +242,46 @@ export default function ProductView({ slug, name, category, badge, price, colorw
 
         {/* Achat */}
         <div className="flex flex-col gap-3">
+          {!soldOut && price && (
+            <div className="flex items-center gap-4">
+              <span id="quantity-label" className="text-base font-bold">
+                Quantité
+              </span>
+              <div role="group" aria-labelledby="quantity-label" className="flex items-center border border-border">
+                <button
+                  type="button"
+                  aria-label="Diminuer la quantité"
+                  disabled={quantity <= 1}
+                  onClick={() => setWanted(quantity - 1)}
+                  className="flex h-12 w-12 cursor-pointer items-center justify-center text-ink disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <MinusIcon />
+                </button>
+                <output aria-live="polite" className="w-10 text-center text-lg font-bold">
+                  {quantity}
+                </output>
+                <button
+                  type="button"
+                  aria-label="Augmenter la quantité"
+                  disabled={remaining !== null && quantity >= remaining}
+                  onClick={() => {
+                    if (!variant) {
+                      setMessage({ kind: "error", text: `Choisissez d'abord votre ${sizeWord}.` });
+                      return;
+                    }
+                    setWanted(quantity + 1);
+                    setMessage(null);
+                  }}
+                  className="flex h-12 w-12 cursor-pointer items-center justify-center text-ink disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <PlusIcon />
+                </button>
+              </div>
+              {variant && remaining !== null && remaining > 0 && quantity >= remaining && (
+                <span className="text-sm text-muted">Maximum disponible</span>
+              )}
+            </div>
+          )}
           <div className="flex gap-3">
             <button
               type="button"

@@ -11,7 +11,7 @@ import { type CartItemInfo, type CartLine, maxQuantity } from "@/lib/cart";
 // après le premier rendu, ce qui évite un écart d'hydratation React (compteur du header…).
 
 export type AddResult =
-  | { status: "added"; quantity: number }
+  | { status: "added"; quantity: number; added: number } // added < demandé : complété jusqu'au stock
   | { status: "capped"; quantity: number } // le stock (ou le plafond) est déjà atteint
   | { status: "out" };
 
@@ -57,7 +57,7 @@ export const useCart = create<CartState>()(
             : [...s.lines, { ...line, quantity }],
           notices: withoutKey(s.notices, line.sku),
         }));
-        return { status: "added", quantity };
+        return { status: "added", quantity, added: quantity - current };
       },
 
       setQuantity(sku, quantity) {
