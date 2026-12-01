@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import type { CartLine } from "@/lib/cart";
-import { formatPrice, LOW_STOCK, type ColorwayDetail, type Currency } from "@/lib/catalog";
+import { formatPrice, formatSize, LOW_STOCK, sizeSystems, type ColorwayDetail, type Currency, type SizeSystem } from "@/lib/catalog";
+import { useCart } from "@/stores/cart";
 import CloudinaryImage from "../CloudinaryImage";
 import { HeartIcon } from "../Icons";
 import ShoeSilhouette from "../ShoeSilhouette";
@@ -15,17 +16,17 @@ type Props = {
   price: { cents: number; compareAtCents: number | null; currency: Currency } | null;
   colorways: ColorwayDetail[];
   initialCode: string;
-  isShoe: boolean;
+  sizeSystem: SizeSystem;
   /** Description et caractéristiques, rendues côté serveur sous le bloc d'achat */
   children?: React.ReactNode;
 };
 
 // Fiche produit : galerie + bloc d'achat (coloris, taille, ajout au panier).
 // Le coloris choisi est reporté dans l'URL (?coloris=002) pour qu'un lien partagé ouvre le bon coloris.
-export default function ProductView({ slug, name, category, badge, price, colorways, initialCode, isShoe, children }: Props) {
+export default function ProductView({ slug, name, category, badge, price, colorways, initialCode, sizeSystem, children }: Props) {
   const [code, setCode] = useState(initialCode);
   const colorway = colorways.find((c) => c.code === code) ?? colorways[0];
-  const oneSize = colorway.variants.length === 1;
+  const oneSize = sizeSystem === "ONE_SIZE" || colorway.variants.length === 1;
   const [size, setSize] = useState<string | null>(oneSize ? colorway.variants[0].size : null);
   const [imageIndex, setImageIndex] = useState(0);
   const [message, setMessage] = useState<{ kind: "error" | "info"; text: string } | null>(null);
@@ -33,7 +34,11 @@ export default function ProductView({ slug, name, category, badge, price, colorw
 
   const variant = colorway.variants.find((v) => v.size === size && v.stock > 0) ?? null;
   const soldOut = colorway.variants.every((v) => v.stock === 0);
-  const sizeWord = isShoe ? "pointure" : "taille";
+  const sizeWord = sizeSystems[sizeSystem].word;
+  const addLine = useCart((s) => s.add);
+  const openDrawer = useCart((s) => s.openDrawer);
+  // Quantité déjà au panier pour la taille choisie (plafonnée par le stock de cette taille)
+  const inCart = useCart((s) => (variant ? (s.lines.find((l) => l.sku === variant.sku)?.quantity ?? 0) : 0));
 
   function chooseColorway(next: ColorwayDetail) {
     setCode(next.code);
@@ -57,15 +62,30 @@ export default function ProductView({ slug, name, category, badge, price, colorw
       slug,
       name,
       colorway: colorway.name,
+      colorwayCode: colorway.code,
       size: variant.size,
+      sizeLabel: formatSize(sizeSystem, variant.size),
       priceCents: price.cents,
       currency: price.currency,
       image: colorway.images[0]?.url ?? null,
       quantity: 1,
+      stock: variant.stock,
     };
-    // Point de branchement du panier (étape 4) : remplacer par l'ajout au store Zustand.
-    void line;
-    setMessage({ kind: "info", text: "Le panier en ligne arrive très bientôt : la commande n'est pas encore ouverte." });
+    const result = addLine(line);
+    if (result.status === "added") {
+      setMessage(null);
+      openDrawer(variant.sku);
+    } else if (result.status === "capped") {
+      setMessage({
+        kind: "error",
+        text:
+          result.quantity >= variant.stock
+            ? `Vous avez déjà les ${result.quantity} derniers exemplaires de cette ${sizeWord} dans votre panier.`
+            : `Vous avez déjà ${result.quantity} exemplaires de cette ${sizeWord} dans votre panier (maximum par article).`,
+      });
+    } else {
+      setMessage({ kind: "error", text: `Cette ${sizeWord} est épuisée.` });
+    }
   }
 
   const image = colorway.images[imageIndex] ?? colorway.images[0];
@@ -161,7 +181,7 @@ export default function ProductView({ slug, name, category, badge, price, colorw
 
         {/* Taille */}
         <fieldset ref={sizesRef} className="m-0 flex flex-col gap-3 border-0 p-0">
-          <legend className="mb-3 text-base font-bold">{isShoe ? "Pointure (EU)" : "Taille"}</legend>
+          <legend className="mb-3 text-base font-bold">{sizeSystems[sizeSystem].legend}</legend>
           {oneSize ? (
             <p className="m-0 text-muted">Taille unique</p>
           ) : (
@@ -204,6 +224,7 @@ export default function ProductView({ slug, name, category, badge, price, colorw
                 <span className="text-teal dark:text-link">En stock, expédié sous 24 h</span>
               )
             ) : null}
+            {variant && inCart > 0 && <span className="text-muted"> · {inCart} dans votre panier</span>}
           </p>
         </fieldset>
 

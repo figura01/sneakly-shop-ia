@@ -13,6 +13,7 @@ datasource db {
 // Product   : le modèle (nom, univers, terrain, amorti…), commun à tous ses coloris
 // Colorway  : un coloris du modèle (couleurs, photos)
 // Variant   : une taille d'un coloris = l'article vendu (SKU), avec son stock
+//             (une pointure pour une chaussure, S/M/L pour un vêtement, « TU » pour une casquette)
 // Price     : un prix fixe par devise (pas de conversion à la volée)
 // ---------------------------------------------------------------------------
 
@@ -51,6 +52,14 @@ enum Cushion {
   HIGH // +++
 }
 
+// Grille de tailles du produit : dit comment lire Variant.size (« 42.5 », « M », « 39-42 », « TU »)
+enum SizeSystem {
+  SHOE_EU // pointures EU : 36, 36.5… (chaussures)
+  APPAREL // XS à XXL (vêtements)
+  SOCK // tranches de pointure : 35-38, 39-42… (chaussettes)
+  ONE_SIZE // taille unique (casquettes, sacs…)
+}
+
 enum Currency {
   EUR
   USD
@@ -64,6 +73,7 @@ model Product {
   name        String
   description String      @default("")
   type        ProductType @default(SHOES)
+  sizeSystem  SizeSystem  @default(SHOE_EU)
   activity    Activity
   gender      Gender
   // Propres aux chaussures : vides pour les vêtements et accessoires
@@ -126,13 +136,17 @@ model Variant {
   colorwayId String
   colorway   Colorway @relation(fields: [colorwayId], references: [id], onDelete: Cascade)
   sku        String   @unique
-  // Taille affichée : pointure EU (« 42.5 ») pour les chaussures, « M » pour les vêtements, « TU » sinon
+  // Taille affichée, à lire selon Product.sizeSystem : « 42.5 », « M », « 39-42 » ou « TU »
   size       String
+  // Ordre d'affichage dans la grille de tailles (les tailles sont du texte : « XS » avant « S »…)
+  position   Int      @default(0)
+  // Quantité disponible pour cette taille ; le panier ne peut pas en demander plus
   stock      Int      @default(0)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
   @@unique([colorwayId, size])
+  @@index([colorwayId, position])
   @@index([size, stock])
 }
 

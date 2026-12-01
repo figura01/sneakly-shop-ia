@@ -1,8 +1,8 @@
 // Libellés, slugs d'URL et formatage du catalogue.
 // Partagé entre serveur et client : aucune dépendance à Prisma ici, seulement des types.
-import type { Activity, Currency, Cushion, Gender, ProductType, Terrain } from "@/generated/prisma/enums";
+import type { Activity, Currency, Cushion, Gender, ProductType, SizeSystem, Terrain } from "@/generated/prisma/enums";
 
-export type { Activity, Currency, Cushion, Gender, ProductType, Terrain };
+export type { Activity, Currency, Cushion, Gender, ProductType, SizeSystem, Terrain };
 
 export const DEFAULT_CURRENCY: Currency = "EUR";
 
@@ -66,6 +66,20 @@ export type ProductSummary = {
   logoColor: string;
   image: { url: string; alt: string } | null;
 };
+
+// Grilles de tailles : titre du sélecteur de la fiche produit et libellé d'une taille (panier, commande)
+export const sizeSystems: Record<SizeSystem, { legend: string; word: string }> = {
+  SHOE_EU: { legend: "Pointure (EU)", word: "pointure" },
+  APPAREL: { legend: "Taille", word: "taille" },
+  SOCK: { legend: "Taille (pointure EU)", word: "taille" },
+  ONE_SIZE: { legend: "Taille", word: "taille" },
+};
+
+/** « Pointure 42.5 », « Taille M », « Taille 39-42 », « Taille unique » */
+export function formatSize(system: SizeSystem, size: string) {
+  if (system === "ONE_SIZE") return "Taille unique";
+  return `${system === "SHOE_EU" ? "Pointure" : "Taille"} ${size}`;
+}
 
 /** Seuil sous lequel la fiche produit affiche « Plus que N en stock ». */
 export const LOW_STOCK = 3;

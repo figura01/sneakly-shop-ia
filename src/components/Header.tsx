@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { navLinks } from "@/data/catalog";
-import { BagIcon, MenuIcon, SearchIcon, UserIcon } from "./Icons";
+import CartButton from "./cart/CartButton";
+import { MenuIcon, SearchIcon, UserIcon } from "./Icons";
 import ThemeToggle from "./ThemeToggle";
 
 const iconBtn = "flex h-11 w-11 cursor-pointer items-center justify-center text-ink";
@@ -38,9 +39,7 @@ export default function Header() {
           <Link href="/compte" aria-label="Mon compte" className={iconBtn}>
             <UserIcon />
           </Link>
-          <Link href="/panier" aria-label="Panier" className={iconBtn}>
-            <BagIcon />
-          </Link>
+          <CartButton className={iconBtn} />
         </div>
       </div>
     </header>
