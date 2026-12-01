@@ -5,6 +5,7 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type Currency } from "../src/generated/prisma/client";
+import { PRODUCT_IMAGE_FOLDER } from "../src/lib/cloudinary";
 import { pricesFor, products, stockFor } from "./seed-data";
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
@@ -15,6 +16,7 @@ const skuPart = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]+/g, "");
 async function main() {
   const now = Date.now();
   let variantCount = 0;
+  let imageCount = 0;
 
   for (const p of products) {
     const data = {
@@ -64,11 +66,21 @@ async function main() {
         });
         const { count } = await tx.variant.createMany({ data: variants, skipDuplicates: true });
         variantCount += count;
+
+        // Photo de profil sur Cloudinary (public_id = nom du fichier sans extension), ajoutée si absente
+        const url = `${PRODUCT_IMAGE_FOLDER}/${p.slug}-${c.code}-1`;
+        const hasImage = await tx.productImage.findFirst({ where: { colorwayId: colorway.id, url }, select: { id: true } });
+        if (!hasImage) {
+          await tx.productImage.create({
+            data: { colorwayId: colorway.id, url, alt: `${p.name}, coloris ${c.name}`, position: 0 },
+          });
+          imageCount += 1;
+        }
       }
     });
   }
 
-  console.log(`Seed : ${products.length} produits, ${variantCount} nouvelles tailles.`);
+  console.log(`Seed : ${products.length} produits, ${variantCount} nouvelles tailles, ${imageCount} nouvelles photos.`);
 }
 
 main()

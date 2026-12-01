@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import { formatPrice, type ProductSummary } from "@/lib/catalog";
+import CloudinaryImage from "./CloudinaryImage";
 import { HeartIcon } from "./Icons";
 import ShoeSilhouette from "./ShoeSilhouette";
 
@@ -14,13 +14,20 @@ export default function ProductCard({ product: p }: { product: ProductSummary })
         href={href}
         tabIndex={-1}
         aria-hidden="true"
-        className="relative flex aspect-square items-center justify-center bg-surface transition-colors hover:bg-surface-hover"
+        className="group relative flex aspect-square items-center justify-center overflow-hidden bg-surface transition-colors hover:bg-surface-hover"
       >
         {p.badge && (
-          <span className="absolute top-3 left-3 bg-chip px-2 py-1 text-xs font-bold text-ink">{p.badge}</span>
+          <span className="absolute top-3 left-3 z-10 bg-chip px-2 py-1 text-xs font-bold text-ink">{p.badge}</span>
         )}
         {p.image ? (
-          <Image src={p.image.url} alt={p.image.alt} fill sizes="(min-width: 640px) 260px, 240px" className="object-contain p-6" />
+          // Photo carrée, fond proche de Brume : elle couvre toute la tuile
+          <CloudinaryImage
+            src={p.image.url}
+            alt={p.image.alt}
+            fill
+            sizes="(min-width: 1080px) 25vw, (min-width: 640px) 33vw, 80vw"
+            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          />
         ) : (
           <ShoeSilhouette upper={p.upperColor} logo={p.logoColor} />
         )}
