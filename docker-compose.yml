@@ -41,6 +41,9 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: *database-url
+      SITE_URL: ${SITE_URL:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
     ports:
       - "${APP_PORT:-3000}:3000"
     depends_on:

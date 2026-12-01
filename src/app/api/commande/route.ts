@@ -1,0 +1,57 @@
+import { after, type NextRequest } from "next/server";
+import type { Currency } from "@/lib/catalog";
+import { isOrderId, type CheckoutRequest, type CheckoutResponse } from "@/lib/checkout";
+import { createCheckout, releaseStaleReservations } from "@/server/orders";
+
+const currencies: readonly Currency[] = ["EUR", "USD", "GBP", "CHF"];
+
+// POST /api/commande : { currency, items: [{ sku, quantity }], expectedTotalCents }
+// → 200 { status: "ok", url } (page de paiement Stripe)
+// → 409 { status: "changed", items } (stock ou prix changés : le panier se met à jour)
+export async function POST(request: NextRequest) {
+  const input = parse(await request.json().catch(() => null));
+  if (!input) return json({ status: "error", error: "Panier invalide." }, 400);
+
+  // Adresse publique du site pour les retours depuis Stripe (SITE_URL derrière un proxy)
+  const origin = (process.env.SITE_URL || request.nextUrl.origin).replace(/\/+$/, "");
+
+  // Après la réponse : rend le stock des paiements abandonnés dont le webhook se serait perdu
+  after(() => releaseStaleReservations().catch((error) => console.error("Nettoyage des réservations :", error)));
+
+  try {
+    const result = await createCheckout(input, origin);
+    switch (result.status) {
+      case "ok":
+        return json(result, 200);
+      case "changed":
+        return json(result, 409);
+      case "unconfigured":
+        return json({ status: "error", error: "Le paiement en ligne n'est pas encore activé." }, 503);
+      default:
+        return json(result, 400);
+    }
+  } catch (error) {
+    console.error("Création du paiement impossible :", error);
+    return json({ status: "error", error: "Le paiement est momentanément indisponible. Réessayez dans un instant." }, 502);
+  }
+}
+
+function json(body: CheckoutResponse, status: number) {
+  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+function parse(body: unknown): CheckoutRequest | null {
+  if (!body || typeof body !== "object") return null;
+  const { currency, items, expectedTotalCents, replaceOrderId } = body as Record<string, unknown>;
+  if (!currencies.includes(currency as Currency) || !Array.isArray(items)) return null;
+  const parsed: CheckoutRequest["items"] = [];
+  for (const item of items) {
+    const { sku, quantity } = (item ?? {}) as Record<string, unknown>;
+    if (typeof sku !== "string" || !sku || sku.length > 64) return null;
+    if (!Number.isInteger(quantity) || (quantity as number) < 1) return null;
+    parsed.push({ sku, quantity: quantity as number });
+  }
+  const expected = Number.isInteger(expectedTotalCents) ? (expectedTotalCents as number) : undefined;
+  const replace = typeof replaceOrderId === "string" && isOrderId(replaceOrderId) ? replaceOrderId : undefined;
+  return { currency: currency as Currency, items: parsed, expectedTotalCents: expected, replaceOrderId: replace };
+}

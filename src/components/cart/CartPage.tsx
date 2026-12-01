@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { subtotalCents } from "@/lib/cart";
+import { useEffect, useState } from "react";
+import { availableLines, subtotalCents } from "@/lib/cart";
 import { DEFAULT_CURRENCY, formatPrice } from "@/lib/catalog";
+import { PENDING_ORDER_KEY, type CheckoutRequest, type CheckoutResponse } from "@/lib/checkout";
 import { selectCount, useCart } from "@/stores/cart";
 import CartLineItem from "./CartLineItem";
 import { useCartCheck } from "./useCartCheck";
@@ -14,8 +15,19 @@ export default function CartPage() {
   const lines = useCart((s) => s.lines);
   const notices = useCart((s) => s.notices);
   const count = useCart(selectCount);
+  const reconcile = useCart((s) => s.reconcile);
   const check = useCartCheck();
-  const [checkoutMessage, setCheckoutMessage] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [checkoutMessage, setCheckoutMessage] = useState<string | null>(null);
+
+  // Retour depuis Stripe avec « Précédent » : la page sort du cache du navigateur, bouton réactivé
+  useEffect(() => {
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setSubmitting(false);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   if (!hydrated) return <CartSkeleton />;
 
@@ -39,6 +51,41 @@ export default function CartPage() {
   const currency = lines[0]?.currency ?? DEFAULT_CURRENCY;
   const subtotal = subtotalCents(lines);
   const unavailable = lines.filter((l) => l.stock === 0).length;
+
+  // « Commander » : le serveur relit prix et stock, réserve les articles et renvoie la page de
+  // paiement Stripe. Si quelque chose a changé, le panier est mis à jour et le client revérifie.
+  async function checkout() {
+    setSubmitting(true);
+    setCheckoutMessage(null);
+    const body: CheckoutRequest = {
+      currency,
+      items: availableLines(lines).map((l) => ({ sku: l.sku, quantity: l.quantity })),
+      expectedTotalCents: subtotal,
+      replaceOrderId: readSession(PENDING_ORDER_KEY),
+    };
+    try {
+      const res = await fetch("/api/commande", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = (await res.json()) as CheckoutResponse;
+      if (data.status === "ok") {
+        writeSession(PENDING_ORDER_KEY, data.orderId);
+        window.location.assign(data.url); // le bouton reste désactivé pendant la redirection
+        return;
+      }
+      if (data.status === "changed") {
+        reconcile(data.items);
+        setCheckoutMessage("Le stock ou les prix ont changé : votre panier est à jour, vérifiez-le puis commandez de nouveau.");
+      } else {
+        setCheckoutMessage(data.error);
+      }
+    } catch {
+      setCheckoutMessage("Connexion impossible. Vérifiez votre réseau et réessayez.");
+    }
+    setSubmitting(false);
+  }
 
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
@@ -72,10 +119,10 @@ export default function CartPage() {
           </div>
           <div className="flex justify-between">
             <dt>Livraison</dt>
-            <dd className="m-0 text-right text-muted">Calculée à l&apos;étape suivante</dd>
+            <dd className="m-0 font-semibold">Offerte</dd>
           </div>
           <div className="mt-2 flex justify-between border-t border-border pt-3 text-xl font-extrabold">
-            <dt>Total estimé</dt>
+            <dt>Total</dt>
             <dd className="m-0">{formatPrice(subtotal, currency)}</dd>
           </div>
         </dl>
@@ -89,26 +136,43 @@ export default function CartPage() {
         )}
         <button
           type="button"
-          disabled={unavailable > 0 || count === 0}
-          onClick={() => setCheckoutMessage(true)}
+          disabled={unavailable > 0 || count === 0 || submitting}
+          aria-busy={submitting}
+          onClick={checkout}
           className="h-14 cursor-pointer rounded-full bg-signal text-lg font-bold text-[#002F2F] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Commander
+          {submitting ? "Redirection vers le paiement…" : "Commander"}
         </button>
         <p role="status" className="m-0 min-h-5 text-sm font-semibold">
-          {checkoutMessage && "Le paiement en ligne ouvre très bientôt : votre panier reste enregistré sur cet appareil."}
+          {checkoutMessage}
         </p>
         <ul className="m-0 flex list-none flex-col gap-1.5 border-t border-border p-0 pt-4 text-sm">
           <li>
             <strong>Livraison offerte</strong> et retours gratuits pour les membres
           </li>
           <li>
-            <strong>Paiement sécurisé</strong> par carte bancaire
+            <strong>Paiement sécurisé</strong> par carte bancaire, via Stripe
           </li>
         </ul>
       </aside>
     </div>
   );
+}
+
+function readSession(key: string) {
+  try {
+    return sessionStorage.getItem(key) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeSession(key: string, value: string) {
+  try {
+    sessionStorage.setItem(key, value);
+  } catch {
+    // navigation privée stricte : sans effet, la réservation expirera d'elle-même
+  }
 }
 
 function CartSkeleton() {

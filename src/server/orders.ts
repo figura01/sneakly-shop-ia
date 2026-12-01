@@ -1,0 +1,370 @@
+import "server-only";
+import { connection } from "next/server";
+import type { Prisma } from "@/generated/prisma/client";
+import { MAX_QUANTITY } from "@/lib/cart";
+import { formatSize, type Currency } from "@/lib/catalog";
+import { CHECKOUT_TTL_MINUTES, formatOrderNumber, type CheckoutRequest, type CheckoutResponse } from "@/lib/checkout";
+import { cloudinaryUrl } from "@/lib/cloudinary";
+import { getCartItems, MAX_CART_SKUS } from "./cart";
+import { prisma } from "./db";
+import { getStripe, type Stripe } from "./stripe";
+
+// ---------------------------------------------------------------------------
+// Commande et paiement (Stripe Checkout, page de paiement hébergée par Stripe)
+//
+// 1. « Commander » : prix et stock relus en base (jamais ceux du navigateur), commande PENDING
+//    créée et stock réservé dans la même transaction, puis session Stripe de 35 minutes.
+// 2. Paiement accepté : le webhook (ou la page de confirmation, en secours) passe la commande en PAID.
+// 3. Paiement abandonné, annulé ou refusé : la commande passe en CANCELED et le stock est rendu.
+//
+// Chaque changement de statut est un UPDATE … WHERE status = <attendu> : un événement Stripe reçu
+// deux fois (Stripe renvoie tant qu'il n'a pas de réponse 2xx), ou traité en même temps par le
+// webhook et la page de confirmation, ne s'applique qu'une seule fois.
+// ---------------------------------------------------------------------------
+
+type AllowedCountry = Stripe.Checkout.SessionCreateParams.ShippingAddressCollection.AllowedCountry;
+
+/** Pays de livraison proposés sur la page de paiement. */
+const SHIPPING_COUNTRIES: AllowedCountry[] = ["FR", "BE", "LU", "MC", "CH", "DE", "NL", "AT", "ES", "IT", "PT", "IE", "GB"];
+
+/** Livraison offerte pour l'instant (frais à brancher ici plus tard). */
+const SHIPPING_CENTS = 0;
+
+/** Une commande en attente dont la session a expiré depuis ce délai est vérifiée auprès de Stripe. */
+const STALE_GRACE_MS = 5 * 60_000;
+
+class StockChanged extends Error {}
+
+export type CheckoutResult = CheckoutResponse | { status: "unconfigured" };
+
+/**
+ * Crée la commande, réserve le stock et ouvre la session de paiement Stripe.
+ * `origin` : adresse publique du site, pour les retours depuis Stripe.
+ */
+export async function createCheckout(input: CheckoutRequest, origin: string): Promise<CheckoutResult> {
+  const stripe = getStripe();
+  if (!stripe) return { status: "unconfigured" };
+
+  const { currency } = input;
+  if (input.replaceOrderId) await abandonCheckout(input.replaceOrderId);
+  // Une ligne par SKU (quantités additionnées), dans les limites du panier
+  const quantities = new Map<string, number>();
+  for (const { sku, quantity } of input.items) quantities.set(sku, (quantities.get(sku) ?? 0) + quantity);
+  const skus = [...quantities.keys()];
+  if (skus.length === 0) return { status: "error", error: "Votre panier est vide." };
+  if (skus.length > MAX_CART_SKUS) return { status: "error", error: `Au plus ${MAX_CART_SKUS} articles différents.` };
+  if ([...quantities.values()].some((q) => q > MAX_QUANTITY)) {
+    return { status: "error", error: `Au plus ${MAX_QUANTITY} exemplaires par article.` };
+  }
+
+  const variants = await prisma.variant.findMany({
+    where: { sku: { in: skus }, colorway: { product: { published: true } } },
+    select: {
+      id: true,
+      sku: true,
+      size: true,
+      stock: true,
+      colorway: {
+        select: {
+          name: true,
+          images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
+          product: {
+            select: { name: true, slug: true, sizeSystem: true, prices: { where: { currency }, select: { amountCents: true } } },
+          },
+        },
+      },
+    },
+  });
+  const bySku = new Map(variants.map((v) => [v.sku, v]));
+
+  const lines: (Prisma.OrderItemCreateManyOrderInput & { variantId: string })[] = [];
+  for (const [sku, quantity] of quantities) {
+    const v = bySku.get(sku);
+    const price = v?.colorway.product.prices[0]?.amountCents;
+    // Article retiré de la vente, sans prix dans la devise, ou stock insuffisant
+    if (!v || price == null || v.stock < quantity) return changed(skus, currency);
+    const product = v.colorway.product;
+    lines.push({
+      variantId: v.id,
+      sku,
+      productName: product.name,
+      productSlug: product.slug,
+      colorwayName: v.colorway.name,
+      sizeLabel: formatSize(product.sizeSystem, v.size),
+      image: v.colorway.images[0]?.url ?? null,
+      unitPriceCents: price,
+      quantity,
+    });
+  }
+  // Ordre fixe des mises à jour de stock : deux commandes simultanées ne se bloquent pas mutuellement
+  lines.sort((a, b) => a.variantId.localeCompare(b.variantId));
+
+  const subtotalCents = lines.reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0);
+  const totalCents = subtotalCents + SHIPPING_CENTS;
+  // Le panier affichait un autre total (prix modifié entre-temps) : on prévient avant de payer
+  if (input.expectedTotalCents != null && input.expectedTotalCents !== subtotalCents) return changed(skus, currency);
+
+  const expiresAt = new Date(Date.now() + CHECKOUT_TTL_MINUTES * 60_000);
+  let order: { id: string; number: number };
+  try {
+    order = await prisma.$transaction(async (tx) => {
+      for (const l of lines) {
+        // Réservation : ne décrémente que s'il reste assez de stock à cet instant
+        const { count } = await tx.variant.updateMany({
+          where: { id: l.variantId, stock: { gte: l.quantity } },
+          data: { stock: { decrement: l.quantity } },
+        });
+        if (count === 0) throw new StockChanged();
+      }
+      return tx.order.create({
+        data: { currency, subtotalCents, shippingCents: SHIPPING_CENTS, totalCents, expiresAt, items: { create: lines } },
+        select: { id: true, number: true },
+      });
+    });
+  } catch (error) {
+    if (error instanceof StockChanged) return changed(skus, currency);
+    throw error;
+  }
+
+  let session: Stripe.Checkout.Session;
+  try {
+    session = await stripe.checkout.sessions.create(
+      {
+        mode: "payment",
+        locale: "fr",
+        client_reference_id: order.id,
+        metadata: { orderId: order.id, orderNumber: formatOrderNumber(order.number) },
+        payment_intent_data: {
+          description: `Commande ${formatOrderNumber(order.number)}`,
+          metadata: { orderId: order.id },
+        },
+        line_items: lines.map((l) => ({
+          quantity: l.quantity,
+          price_data: {
+            currency: currency.toLowerCase(),
+            unit_amount: l.unitPriceCents,
+            product_data: {
+              name: `${l.productName} · ${l.colorwayName}`,
+              description: l.sizeLabel,
+              images: l.image ? [cloudinaryUrl(l.image, { width: 600 })] : undefined,
+              metadata: { sku: l.sku },
+            },
+          },
+        })),
+        shipping_address_collection: { allowed_countries: SHIPPING_COUNTRIES },
+        shipping_options: [
+          {
+            shipping_rate_data: {
+              type: "fixed_amount",
+              display_name: "Livraison standard offerte",
+              fixed_amount: { amount: SHIPPING_CENTS, currency: currency.toLowerCase() },
+              delivery_estimate: {
+                minimum: { unit: "business_day", value: 2 },
+                maximum: { unit: "business_day", value: 4 },
+              },
+            },
+          },
+        ],
+        phone_number_collection: { enabled: true },
+        expires_at: Math.floor(expiresAt.getTime() / 1000),
+        success_url: `${origin}/commande/confirmation?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${origin}/commande/annulee?commande=${order.id}`,
+      },
+      // Un nouvel essai réseau du SDK ne crée pas une seconde session pour la même commande
+      { idempotencyKey: `checkout-${order.id}` },
+    );
+  } catch (error) {
+    await cancelOrder(order.id);
+    throw error;
+  }
+  if (!session.url) {
+    await cancelOrder(order.id);
+    throw new Error(`Session Stripe ${session.id} sans URL de paiement`);
+  }
+  await prisma.order.update({ where: { id: order.id }, data: { stripeSessionId: session.id } });
+  return { status: "ok", url: session.url, orderId: order.id };
+}
+
+async function changed(skus: string[], currency: Currency): Promise<CheckoutResponse> {
+  return { status: "changed", items: await getCartItems(skus, currency) };
+}
+
+/**
+ * Annule une commande en attente et rend son stock. Sans effet si elle n'est plus en attente
+ * (déjà payée ou déjà annulée) : on peut l'appeler plusieurs fois sans risque.
+ */
+export async function cancelOrder(orderId: string): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.order.updateMany({ where: { id: orderId, status: "PENDING" }, data: { status: "CANCELED" } });
+    if (count === 0) return false;
+    const items = await tx.orderItem.findMany({
+      where: { orderId, variantId: { not: null } },
+      select: { variantId: true, quantity: true },
+      orderBy: { variantId: "asc" },
+    });
+    for (const item of items) {
+      await tx.variant.update({ where: { id: item.variantId! }, data: { stock: { increment: item.quantity } } });
+    }
+    return true;
+  });
+}
+
+/** Commande payée : enregistre le client et l'adresse saisis chez Stripe. Le stock est déjà réservé. */
+async function markPaid(orderId: string, session: Stripe.Checkout.Session) {
+  const customer = session.customer_details;
+  const shipping = session.collected_information?.shipping_details;
+  const paymentIntent = typeof session.payment_intent === "string" ? session.payment_intent : (session.payment_intent?.id ?? null);
+  const data = {
+    status: "PAID" as const,
+    paidAt: new Date(),
+    email: customer?.email ?? null,
+    customerName: shipping?.name ?? customer?.name ?? null,
+    phone: customer?.phone ?? null,
+    shippingAddress: shipping ? ({ name: shipping.name, ...shipping.address } satisfies Prisma.InputJsonValue) : undefined,
+    stripeSessionId: session.id,
+    stripePaymentIntentId: paymentIntent,
+  };
+
+  const { count } = await prisma.order.updateMany({ where: { id: orderId, status: "PENDING" }, data });
+  if (count === 0) {
+    // Cas anormal : paiement reçu pour une commande déjà annulée (réservation rendue). On la
+    // marque payée et on reprend le stock, quitte à le rendre négatif : la commande est à honorer
+    // ou à rembourser à la main, mais le paiement ne doit pas être perdu.
+    const revived = await prisma.$transaction(async (tx) => {
+      const res = await tx.order.updateMany({ where: { id: orderId, status: "CANCELED" }, data });
+      if (res.count === 0) return false;
+      const items = await tx.orderItem.findMany({
+        where: { orderId, variantId: { not: null } },
+        select: { variantId: true, quantity: true },
+        orderBy: { variantId: "asc" },
+      });
+      for (const item of items) {
+        await tx.variant.update({ where: { id: item.variantId! }, data: { stock: { decrement: item.quantity } } });
+      }
+      return true;
+    });
+    if (revived) console.error(`Commande ${orderId} payée après son annulation : stock repris, à vérifier.`);
+    return;
+  }
+
+  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { totalCents: true, currency: true } });
+  if (order && (session.amount_total !== order.totalCents || session.currency !== order.currency.toLowerCase())) {
+    console.error(
+      `Commande ${orderId} : montant payé ${session.amount_total} ${session.currency}, attendu ${order.totalCents} ${order.currency}.`,
+    );
+  }
+}
+
+/**
+ * Applique l'état d'une session Stripe à sa commande (webhook, page de confirmation, annulation).
+ * Renvoie l'id de la commande, ou null si la session n'en vient pas.
+ */
+export async function syncCheckoutSession(session: Stripe.Checkout.Session): Promise<string | null> {
+  const orderId = session.metadata?.orderId ?? session.client_reference_id;
+  if (!orderId) return null;
+  if (session.status === "complete" && (session.payment_status === "paid" || session.payment_status === "no_payment_required")) {
+    await markPaid(orderId, session);
+  } else if (session.status === "expired") {
+    await cancelOrder(orderId);
+  }
+  // complete + unpaid : paiement différé en cours (virement…), la commande reste en attente
+  return orderId;
+}
+
+/** Client revenu de Stripe par « Retour » : on ferme la session pour rendre le stock tout de suite. */
+export async function abandonCheckout(orderId: string) {
+  await connection(); // toujours au moment de la requête, jamais au prérendu
+  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { status: true, stripeSessionId: true } });
+  if (!order || order.status !== "PENDING") return order?.status ?? null;
+  const stripe = getStripe();
+  if (!order.stripeSessionId || !stripe) {
+    await cancelOrder(orderId);
+  } else {
+    try {
+      await syncCheckoutSession(await stripe.checkout.sessions.expire(order.stripeSessionId));
+    } catch {
+      // Session déjà payée ou déjà expirée : on relit son état réel
+      await syncCheckoutSession(await stripe.checkout.sessions.retrieve(order.stripeSessionId));
+    }
+  }
+  return (await prisma.order.findUnique({ where: { id: orderId }, select: { status: true } }))?.status ?? null;
+}
+
+/**
+ * Filet de sécurité si un webhook « session expirée » s'est perdu : les commandes encore en attente
+ * longtemps après la fin de leur session sont vérifiées auprès de Stripe (stock rendu si abandon).
+ */
+export async function releaseStaleReservations() {
+  const stripe = getStripe();
+  const stale = await prisma.order.findMany({
+    where: { status: "PENDING", expiresAt: { lt: new Date(Date.now() - STALE_GRACE_MS) } },
+    orderBy: { expiresAt: "asc" },
+    take: 20,
+    select: { id: true, stripeSessionId: true },
+  });
+  for (const order of stale) {
+    try {
+      if (!order.stripeSessionId) await cancelOrder(order.id);
+      else if (stripe) await syncCheckoutSession(await stripe.checkout.sessions.retrieve(order.stripeSessionId));
+    } catch (error) {
+      console.error(`Vérification de la commande en attente ${order.id} impossible :`, error);
+    }
+  }
+}
+
+const orderSelect = {
+  id: true,
+  number: true,
+  status: true,
+  currency: true,
+  subtotalCents: true,
+  shippingCents: true,
+  totalCents: true,
+  email: true,
+  customerName: true,
+  shippingAddress: true,
+  paidAt: true,
+  items: {
+    orderBy: { id: "asc" },
+    select: {
+      sku: true,
+      productName: true,
+      productSlug: true,
+      colorwayName: true,
+      sizeLabel: true,
+      image: true,
+      unitPriceCents: true,
+      quantity: true,
+    },
+  },
+} satisfies Prisma.OrderSelect;
+
+export type OrderSummary = Prisma.OrderGetPayload<{ select: typeof orderSelect }>;
+
+export type ConfirmationResult =
+  | { status: "unconfigured" }
+  | { status: "not-found" }
+  | { status: "ok"; order: OrderSummary; paymentPending: boolean };
+
+/**
+ * Page de confirmation : relit la session chez Stripe et met la commande à jour sans attendre le
+ * webhook (qui peut arriver quelques secondes plus tard, ou jamais en local sans `stripe listen`).
+ */
+export async function confirmCheckout(sessionId: string): Promise<ConfirmationResult> {
+  await connection(); // toujours au moment de la requête, jamais au prérendu
+  const stripe = getStripe();
+  if (!stripe) return { status: "unconfigured" };
+  if (!/^cs_[A-Za-z0-9_]+$/.test(sessionId)) return { status: "not-found" };
+  let session: Stripe.Checkout.Session;
+  try {
+    session = await stripe.checkout.sessions.retrieve(sessionId);
+  } catch (error) {
+    if (error instanceof Error && "statusCode" in error && error.statusCode === 404) return { status: "not-found" };
+    throw error;
+  }
+  const orderId = await syncCheckoutSession(session);
+  if (!orderId) return { status: "not-found" };
+  const order = await prisma.order.findUnique({ where: { id: orderId }, select: orderSelect });
+  if (!order) return { status: "not-found" };
+  return { status: "ok", order, paymentPending: session.status === "complete" && session.payment_status === "unpaid" };
+}
