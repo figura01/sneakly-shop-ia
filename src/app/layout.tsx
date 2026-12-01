@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Barlow } from "next/font/google";
+import CartProvider from "@/components/cart/CartProvider";
 import "./globals.css";
 
 const barlow = Barlow({
@@ -30,7 +31,9 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className={`${barlow.variable} antialiased`}>{children}</body>
+      <body className={`${barlow.variable} antialiased`}>
+        <CartProvider>{children}</CartProvider>
+      </body>
     </html>
   );
 }

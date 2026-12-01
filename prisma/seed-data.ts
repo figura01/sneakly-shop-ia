@@ -1,8 +1,10 @@
 // Catalogue de démonstration : modèles, coloris, tailles et prix fictifs mais cohérents.
 // Les 6 premiers produits sont les « meilleures ventes » de la page d'accueil.
-import type { Activity, Cushion, Gender, ProductType, Terrain } from "../src/generated/prisma/enums";
+import type { Activity, Cushion, Gender, ProductType, SizeSystem, Terrain } from "../src/generated/prisma/enums";
 
 export type SeedColorway = { code: string; name: string; upper: string; logo: string };
+
+export type SizeGrid = { system: SizeSystem; values: string[] };
 
 export type SeedProduct = {
   slug: string;
@@ -23,21 +25,24 @@ export type SeedProduct = {
   compareAt?: number;
   /** Jours écoulés depuis la sortie (pour « Nouveautés ») */
   releasedDaysAgo: number;
-  sizes: string[];
+  /** Grille de tailles : chaque taille devient un SKU par coloris, avec son propre stock */
+  sizes: SizeGrid;
   colorways: SeedColorway[];
 };
 
 const range = (from: number, to: number, step = 1) =>
   Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => String(from + i * step));
 
-// Pointures EU
-const MEN = range(40, 47, 0.5);
-const WOMEN = range(36, 42, 0.5);
-const UNISEX = range(36, 47, 0.5);
-const KIDS = range(28, 35);
-const APPAREL = ["XS", "S", "M", "L", "XL", "XXL"];
-const SOCKS = ["35-38", "39-42", "43-46"];
-const ONE_SIZE = ["TU"];
+// Pointures EU (chaussures)
+const shoe = (values: string[]): SizeGrid => ({ system: "SHOE_EU", values });
+const MEN = shoe(range(40, 47, 0.5));
+const WOMEN = shoe(range(36, 42, 0.5));
+const UNISEX = shoe(range(36, 47, 0.5));
+const KIDS = shoe(range(28, 35));
+// Vêtements, chaussettes (par tranche de pointure) et taille unique
+const APPAREL: SizeGrid = { system: "APPAREL", values: ["XS", "S", "M", "L", "XL", "XXL"] };
+const SOCKS: SizeGrid = { system: "SOCK", values: ["35-38", "39-42", "43-46"] };
+const ONE_SIZE: SizeGrid = { system: "ONE_SIZE", values: ["TU"] };
 
 export const products: SeedProduct[] = [
   // --- Meilleures ventes (page d'accueil) ---

@@ -145,7 +145,7 @@ async function findProductBySlug(slug: string) {
         orderBy: { position: "asc" },
         include: {
           images: { orderBy: { position: "asc" } },
-          variants: { orderBy: { createdAt: "asc" }, select: { sku: true, size: true, stock: true } },
+          variants: { orderBy: { position: "asc" }, select: { sku: true, size: true, stock: true } },
         },
       },
     },

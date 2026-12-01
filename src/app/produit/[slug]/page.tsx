@@ -151,7 +151,7 @@ async function Product({ params, searchParams }: Props) {
         price={price ? { cents: price.amountCents, compareAtCents: price.compareAtCents, currency } : null}
         colorways={colorways}
         initialCode={initialCode}
-        isShoe={isShoe}
+        sizeSystem={product.sizeSystem}
       >
         <div className="flex flex-col">
           {product.description && (
