@@ -59,11 +59,11 @@ Tout est dans Next.js (pas de backend séparé) :
 |---|---|
 | `Product` | le modèle : nom, type (chaussure, vêtement, accessoire), univers (Running, Trail, Lifestyle), genre, terrain, amorti, drop, poids, badge, meilleure vente, en ligne ou non, date de sortie |
 | `Colorway` | un coloris du modèle (code « 001 », nom, couleurs de la silhouette), le premier est celui par défaut |
-| `ProductImage` | les photos d'un coloris (aucune pour l'instant : la silhouette sert de visuel) |
+| `ProductImage` | les photos d'un coloris : `url` contient le public_id Cloudinary (`sneakly/products/<slug>-<code>-<n>`) ; sans photo, la silhouette sert de visuel |
 | `Variant` | une taille d'un coloris = l'article vendu (SKU unique) et son stock |
 | `Price` | un prix fixe par devise (EUR, USD, GBP, CHF), avec un prix barré facultatif |
 
-Libellés français, slugs d'URL des terrains et formatage des prix : `src/lib/catalog.ts`. Données de démonstration : `prisma/seed-data.ts`.
+Libellés français, slugs d'URL des terrains et formatage des prix : `src/lib/catalog.ts`. Images : Cloudinary (cloud `figura`, réglable avec `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`), via `src/components/CloudinaryImage.tsx` qui demande à Cloudinary la taille et le format (`f_auto`) de chaque image. Données de démonstration : `prisma/seed-data.ts`.
 
 ## Structure
 
