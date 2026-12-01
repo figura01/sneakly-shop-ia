@@ -1,8 +1,8 @@
 // Libellés, slugs d'URL et formatage du catalogue.
 // Partagé entre serveur et client : aucune dépendance à Prisma ici, seulement des types.
-import type { Activity, Currency, Cushion, Gender, Terrain } from "@/generated/prisma/enums";
+import type { Activity, Currency, Cushion, Gender, ProductType, Terrain } from "@/generated/prisma/enums";
 
-export type { Activity, Currency, Cushion, Gender, Terrain };
+export type { Activity, Currency, Cushion, Gender, ProductType, Terrain };
 
 export const DEFAULT_CURRENCY: Currency = "EUR";
 
@@ -65,4 +65,17 @@ export type ProductSummary = {
   upperColor: string;
   logoColor: string;
   image: { url: string; alt: string } | null;
+};
+
+/** Seuil sous lequel la fiche produit affiche « Plus que N en stock ». */
+export const LOW_STOCK = 3;
+
+/** Un coloris tel que la fiche produit l'affiche : photos et tailles avec leur stock. */
+export type ColorwayDetail = {
+  code: string;
+  name: string;
+  upperColor: string;
+  logoColor: string;
+  images: { url: string; alt: string }[];
+  variants: { sku: string; size: string; stock: number }[];
 };

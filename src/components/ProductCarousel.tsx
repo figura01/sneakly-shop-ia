@@ -8,7 +8,7 @@ import ProductCard from "./ProductCard";
 const arrow =
   "flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border bg-chip text-xl text-ink transition-colors hover:bg-surface";
 
-export default function ProductCarousel({ title, products, href }: { title: string; products: ProductSummary[]; href: string }) {
+export default function ProductCarousel({ title, products, href }: { title: string; products: ProductSummary[]; href?: string }) {
   const track = useRef<HTMLDivElement>(null);
   const scroll = (dir: 1 | -1) => {
     const el = track.current;
@@ -20,9 +20,11 @@ export default function ProductCarousel({ title, products, href }: { title: stri
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="m-0 text-[32px] font-bold tracking-[-0.02em]">{title}</h2>
         <div className="flex items-center gap-2">
-          <Link href={href} className="link-hover pr-2 font-semibold text-ink underline">
-            Voir tout
-          </Link>
+          {href && (
+            <Link href={href} className="link-hover pr-2 font-semibold text-ink underline">
+              Voir tout
+            </Link>
+          )}
           <button type="button" aria-label="Précédent" onClick={() => scroll(-1)} className={`${arrow} border-border`}>
             ‹
           </button>
