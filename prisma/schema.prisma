@@ -171,7 +171,7 @@ model Price {
 //
 // Order     : une commande, créée au clic sur « Commander » (statut PENDING), juste avant la page de
 //             paiement Stripe. Le stock est réservé dès sa création (35 min, durée de la session Stripe)
-//             et rendu si le paiement n'aboutit pas. userId la reliera plus tard à un compte client.
+//             et rendu si le paiement n'aboutit pas. Reliée au compte du client s'il était connecté.
 // OrderItem : une ligne, avec une copie des libellés et du prix au moment de l'achat
 //             (la commande reste lisible même si le produit change ou disparaît).
 // ---------------------------------------------------------------------------
@@ -191,8 +191,9 @@ model Order {
   subtotalCents         Int
   shippingCents         Int         @default(0)
   totalCents            Int
-  // Compte client : vide pour une commande invitée (les comptes viendront avec Better Auth)
+  // Compte client : vide pour une commande invitée. Le compte supprimé, la commande reste (sans compte).
   userId                String?
+  user                  User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
   // Coordonnées saisies sur la page de paiement Stripe
   email                 String?
   customerName          String?
@@ -232,4 +233,92 @@ model OrderItem {
 
   @@index([orderId])
   @@index([variantId])
+}
+
+// ---------------------------------------------------------------------------
+// Comptes clients (Better Auth, https://www.better-auth.com)
+//
+// User         : un compte (client ou administrateur), créé à l'inscription par e-mail ou à la
+//                première connexion Google / Facebook
+// Session      : une connexion ouverte (cookie de session httpOnly)
+// Account      : une méthode de connexion du compte : « credential » (e-mail + mot de passe haché),
+//                « google » ou « facebook ». Un même compte peut en avoir plusieurs.
+// Verification : jetons temporaires (vérification d'e-mail, réinitialisation de mot de passe)
+//
+// Noms de tables et de colonnes attendus par Better Auth : ne pas les renommer.
+// ---------------------------------------------------------------------------
+
+enum Role {
+  ADMIN // accès à l'administration (/admin)
+  CUSTOMER // client : son compte et ses commandes
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  role          Role      @default(CUSTOMER)
+  // Compte suspendu par un administrateur (plugin admin de Better Auth)
+  banned        Boolean   @default(false)
+  banReason     String?
+  banExpires    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions Session[]
+  accounts Account[]
+  orders   Order[]
+
+  @@map("user")
+}
+
+model Session {
+  id             String   @id
+  expiresAt      DateTime
+  token          String   @unique
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  ipAddress      String?
+  userAgent      String?
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Administrateur connecté « en tant que » ce client (plugin admin)
+  impersonatedBy String?
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
 }

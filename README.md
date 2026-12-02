@@ -97,6 +97,29 @@ Sans `STRIPE_SECRET_KEY`, le site fonctionne et « Commander » répond que le p
 
 Carte de test : `4242 4242 4242 4242`, date future quelconque, CVC quelconque. Paiement refusé : `4000 0000 0000 0002`.
 
+## Comptes clients (Better Auth)
+
+Connexion par e-mail + mot de passe, Google et Facebook ([Better Auth](https://www.better-auth.com), adaptateur Prisma, plugin admin).
+
+- Pages : `/connexion`, `/inscription`, `/compte` (commandes du client). Routes de l'API : `/api/auth/*`.
+- Rôles : `CUSTOMER` (par défaut) ou `ADMIN`. Donner le rôle admin à un compte existant :
+  `npm run admin:promote -- <e-mail>` (`--retirer` pour l'enlever).
+- `/admin` : le proxy (`src/proxy.ts`) renvoie vers `/connexion` sans session, puis chaque page, Server Action
+  ou route API d'administration appelle `requireAdmin()` (`src/server/auth.ts`). Un contrôle dans le layout ne suffit pas.
+- Commandes : un client connecté voit sa commande rattachée à son compte (e-mail prérempli chez Stripe) ;
+  la commande sans compte reste possible.
+- Pas encore d'envoi d'e-mails : ni vérification d'adresse, ni « mot de passe oublié » pour l'instant.
+
+### Variables
+
+| Variable | Rôle |
+| --- | --- |
+| `BETTER_AUTH_SECRET` | Obligatoire. Clé des sessions : `openssl rand -base64 32` |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Facultatif. Redirection autorisée : `<SITE_URL>/api/auth/callback/google` |
+| `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET` | Facultatif. Redirection OAuth valide : `<SITE_URL>/api/auth/callback/facebook` |
+
+Sans identifiants Google ou Facebook, le bouton correspondant n'est pas affiché.
+
 ## Structure
 
 - `src/app/page.tsx` : page d'accueil

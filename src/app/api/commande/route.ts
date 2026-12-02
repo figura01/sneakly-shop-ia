@@ -1,6 +1,7 @@
 import { after, type NextRequest } from "next/server";
 import type { Currency } from "@/lib/catalog";
 import { isOrderId, type CheckoutRequest, type CheckoutResponse } from "@/lib/checkout";
+import { auth } from "@/server/auth";
 import { createCheckout, releaseStaleReservations } from "@/server/orders";
 
 const currencies: readonly Currency[] = ["EUR", "USD", "GBP", "CHF"];
@@ -19,7 +20,10 @@ export async function POST(request: NextRequest) {
   after(() => releaseStaleReservations().catch((error) => console.error("Nettoyage des réservations :", error)));
 
   try {
-    const result = await createCheckout(input, origin);
+    // Client connecté : la commande rejoint son compte. Sinon, commande invitée.
+    const session = await auth.api.getSession({ headers: request.headers });
+    const customer = session ? { id: session.user.id, email: session.user.email } : undefined;
+    const result = await createCheckout(input, origin, customer);
     switch (result.status) {
       case "ok":
         return json(result, 200);
