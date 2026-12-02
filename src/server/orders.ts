@@ -37,11 +37,15 @@ class StockChanged extends Error {}
 
 export type CheckoutResult = CheckoutResponse | { status: "unconfigured" };
 
+/** Client connecté qui passe commande (absent pour une commande invitée). */
+export type CheckoutCustomer = { id: string; email: string };
+
 /**
  * Crée la commande, réserve le stock et ouvre la session de paiement Stripe.
  * `origin` : adresse publique du site, pour les retours depuis Stripe.
+ * `customer` : compte connecté, auquel la commande est rattachée (e-mail prérempli chez Stripe).
  */
-export async function createCheckout(input: CheckoutRequest, origin: string): Promise<CheckoutResult> {
+export async function createCheckout(input: CheckoutRequest, origin: string, customer?: CheckoutCustomer): Promise<CheckoutResult> {
   const stripe = getStripe();
   if (!stripe) return { status: "unconfigured" };
 
@@ -117,7 +121,15 @@ export async function createCheckout(input: CheckoutRequest, origin: string): Pr
         if (count === 0) throw new StockChanged();
       }
       return tx.order.create({
-        data: { currency, subtotalCents, shippingCents: SHIPPING_CENTS, totalCents, expiresAt, items: { create: lines } },
+        data: {
+          currency,
+          subtotalCents,
+          shippingCents: SHIPPING_CENTS,
+          totalCents,
+          expiresAt,
+          userId: customer?.id,
+          items: { create: lines },
+        },
         select: { id: true, number: true },
       });
     });
@@ -133,6 +145,7 @@ export async function createCheckout(input: CheckoutRequest, origin: string): Pr
         mode: "payment",
         locale: "fr",
         client_reference_id: order.id,
+        customer_email: customer?.email,
         metadata: { orderId: order.id, orderNumber: formatOrderNumber(order.number) },
         payment_intent_data: {
           description: `Commande ${formatOrderNumber(order.number)}`,
@@ -368,3 +381,25 @@ export async function confirmCheckout(sessionId: string): Promise<ConfirmationRe
   if (!order) return { status: "not-found" };
   return { status: "ok", order, paymentPending: session.status === "complete" && session.payment_status === "unpaid" };
 }
+
+/**
+ * Commandes d'un client pour sa page « Mon compte », les plus récentes d'abord (paiements abandonnés exclus).
+ * Si son adresse e-mail est vérifiée (connexion Google, par exemple), on y ajoute aussi les commandes
+ * passées en invité avec cette adresse avant la création du compte.
+ */
+export async function listCustomerOrders(user: { id: string; email: string; emailVerified: boolean }) {
+  return prisma.order.findMany({
+    where: {
+      status: { not: "CANCELED" },
+      OR: [
+        { userId: user.id },
+        ...(user.emailVerified ? [{ userId: null, email: { equals: user.email, mode: "insensitive" as const } }] : []),
+      ],
+    },
+    orderBy: { createdAt: "desc" },
+    take: 50,
+    select: { ...orderSelect, createdAt: true },
+  });
+}
+
+export type CustomerOrder = Awaited<ReturnType<typeof listCustomerOrders>>[number];
