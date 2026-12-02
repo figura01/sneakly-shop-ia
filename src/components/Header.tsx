@@ -1,41 +1,33 @@
 import Link from "next/link";
-import { navLinks } from "@/data/catalog";
+import { Suspense } from "react";
 import CartButton from "./cart/CartButton";
-import { MenuIcon, SearchIcon, UserIcon } from "./Icons";
+import { UserIcon } from "./Icons";
+import MainNav, { NavLinks } from "./nav/MainNav";
+import MobileMenu, { MobileMenuFallback } from "./nav/MobileMenu";
 import ThemeToggle from "./ThemeToggle";
 
 const iconBtn = "flex h-11 w-11 cursor-pointer items-center justify-center text-ink";
 
+// Une seule ligne à toutes les tailles, collée en haut de l'écran au défilement.
+// < 1024 px : burger, logo, compte, panier (catégories et mode sombre dans le tiroir).
+// ≥ 1024 px : logo, catégories, mode sombre, compte, panier.
 export default function Header() {
   return (
-    <header className="border-b border-line bg-bg">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3.5 sm:px-8">
-        <button type="button" aria-label="Ouvrir le menu" className={iconBtn}>
-          <MenuIcon />
-        </button>
-        <Link href="/" className="text-[30px] font-extrabold italic tracking-[-0.03em] text-ink">
+    <header className="sticky top-0 z-40 border-b border-line bg-bg">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-2 px-2 sm:px-6 lg:h-[72px] lg:gap-10 lg:px-8">
+        <Suspense fallback={<MobileMenuFallback />}>
+          <MobileMenu />
+        </Suspense>
+        <Link href="/" className="text-[26px] font-extrabold italic tracking-[-0.03em] text-ink lg:text-[30px]">
           sneakly<span className="text-signal">.</span>
         </Link>
-        <nav
-          aria-label="Catégories"
-          className="order-last flex basis-full flex-wrap gap-x-6 gap-y-1.5 text-base font-semibold md:order-none md:flex-[1_1_520px] md:basis-auto"
-        >
-          {navLinks.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              aria-current={l.active ? "page" : undefined}
-              className={`link-hover text-ink ${l.active ? "border-b-[3px] border-teal pb-0.5" : ""}`}
-            >
-              {l.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="ml-auto flex gap-1 md:ml-0">
-          <ThemeToggle />
-          <button type="button" aria-label="Rechercher" className={iconBtn}>
-            <SearchIcon />
-          </button>
+        <Suspense fallback={<NavLinks />}>
+          <MainNav />
+        </Suspense>
+        <div className="ml-auto flex items-center gap-1">
+          <div className="hidden lg:block">
+            <ThemeToggle />
+          </div>
           <Link href="/compte" aria-label="Mon compte" className={iconBtn}>
             <UserIcon />
           </Link>

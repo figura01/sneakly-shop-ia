@@ -14,7 +14,8 @@ const subscribe = (onChange: () => void) => {
 const getTheme = (): Theme => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
 const getServerTheme = (): Theme | null => null;
 
-export default function ThemeToggle() {
+// variant « row » : ligne pleine largeur avec libellé, pour le tiroir menu mobile.
+export default function ThemeToggle({ variant = "icon" }: { variant?: "icon" | "row" }) {
   const theme = useSyncExternalStore<Theme | null>(subscribe, getTheme, getServerTheme);
 
   const toggle = () => {
@@ -26,6 +27,19 @@ export default function ThemeToggle() {
   };
 
   const label = theme === "dark" ? "Passer en mode clair" : "Passer en mode sombre";
+
+  if (variant === "row") {
+    return (
+      <button
+        type="button"
+        onClick={toggle}
+        className="flex min-h-12 w-full cursor-pointer items-center gap-3 text-left font-semibold text-ink hover:text-link"
+      >
+        {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+        {theme === "dark" ? "Mode clair" : "Mode sombre"}
+      </button>
+    );
+  }
 
   return (
     <button

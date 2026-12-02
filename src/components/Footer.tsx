@@ -9,7 +9,7 @@ async function CurrentYear() {
 export default function Footer() {
   return (
     <footer className="bg-deeper text-footer-ink">
-      <div className="mx-auto grid max-w-[1440px] grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-8 px-4 pt-12 pb-6 text-sm sm:px-8">
+      <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4 px-4 pt-12 pb-6 text-sm sm:px-8">
         {footerColumns.map((col) => (
           <div key={col.title} className="flex flex-col gap-2.5">
             <span className="font-bold text-white">{col.title}</span>

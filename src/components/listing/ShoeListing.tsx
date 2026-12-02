@@ -194,6 +194,7 @@ export default async function ShoeListing({ searchParams }: { searchParams: Prom
   const results = applyFilters(items, f);
   const terrainCounts = facetCounts(items, f, "terrain", terrains.map((t) => t.slug));
   const n = activeCount(f);
+  const sort = <SortSelect value={f.tri} options={sortOptions.map((o) => ({ ...o, href: hrefFor(BASE, { ...f, tri: o.slug }) }))} />;
 
   return (
     <>
@@ -208,7 +209,7 @@ export default async function ShoeListing({ searchParams }: { searchParams: Prom
       <nav aria-label="Terrain" className="no-scrollbar -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
         {terrains.map((t) => {
           const active = f.terrain.includes(t.slug);
-          return (
+  return (
             <FilterLink
               key={t.slug}
               to={toggle(f, "terrain", t.slug)}
@@ -224,17 +225,15 @@ export default async function ShoeListing({ searchParams }: { searchParams: Prom
         })}
       </nav>
 
-      <div className="mt-8 flex flex-col gap-6 lg:flex-row lg:gap-10">
-        <FiltersDrawer activeCount={n - f.terrain.length} resultCount={results.length}>
+      <div className="mt-6 flex flex-col gap-5 lg:mt-8 lg:flex-row lg:gap-10">
+        <FiltersDrawer activeCount={n - f.terrain.length} resultCount={results.length} toolbar={sort}>
           <Facets items={items} f={f} />
         </FiltersDrawer>
 
         <section aria-label="Résultats" className="flex min-w-0 flex-1 flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <ActiveFilters f={f} />
-            <div className="ml-auto">
-              <SortSelect value={f.tri} options={sortOptions.map((o) => ({ ...o, href: hrefFor(BASE, { ...f, tri: o.slug }) }))} />
-            </div>
+            <div className="ml-auto hidden lg:block">{sort}</div>
           </div>
 
           {results.length > 0 ? (

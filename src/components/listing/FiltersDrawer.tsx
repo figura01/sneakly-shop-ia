@@ -8,25 +8,31 @@ import { CloseIcon, FilterIcon } from "../Icons";
 export default function FiltersDrawer({
   activeCount,
   resultCount,
+  toolbar,
   children,
 }: {
   activeCount: number;
   resultCount: number;
+  /** Affiché à droite du bouton « Filtrer » sous 1024 px (le tri). */
+  toolbar?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-expanded={open}
-        aria-controls="filtres"
-        className="flex h-11 cursor-pointer items-center gap-2 self-start rounded-full border border-ink px-5 font-semibold text-ink lg:hidden"
-      >
-        <FilterIcon />
-        Filtrer{activeCount > 0 && ` (${activeCount})`}
-      </button>
+      <div className="flex items-center justify-between gap-3 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-expanded={open}
+          aria-controls="filtres"
+          className="flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink px-5 font-semibold text-ink"
+        >
+          <FilterIcon />
+          Filtrer{activeCount > 0 && ` (${activeCount})`}
+        </button>
+        {toolbar}
+      </div>
       <aside
         id="filtres"
         aria-label="Filtres"
