@@ -1,5 +1,7 @@
 // Catalogue de démonstration (prisma/seed-data.ts). Rejouable sans risque :
-// - les produits, coloris et prix sont créés ou mis à jour (clés : slug, slug + code coloris, devise) ;
+// - les produits manquants sont créés avec leurs prix, les coloris manquants aussi (clés : slug, slug + code
+//   coloris) ; un produit, un prix ou un coloris existant n'est jamais modifié : le catalogue se gère dans
+//   l'administration (/admin/produits) ;
 // - les tailles (SKU) manquantes sont créées avec un stock de départ ; l'ordre des tailles est mis à jour,
 //   mais le stock d'une taille existante n'est jamais écrasé ;
 // - rien n'est supprimé ;
@@ -39,20 +41,21 @@ async function main() {
     };
 
     await prisma.$transaction(async (tx) => {
-      const product = await tx.product.upsert({
-        where: { slug: p.slug },
-        update: data,
-        create: { slug: p.slug, ...data },
-      });
+      // Produit existant : géré depuis l'administration, ni ses infos ni ses prix ne sont touchés
+      // (une devise retirée dans l'admin ne doit pas revenir au déploiement suivant)
+      const existing = await tx.product.findUnique({ where: { slug: p.slug }, select: { id: true } });
+      const product = existing ?? (await tx.product.create({ data: { slug: p.slug, ...data } }));
 
-      const prices = pricesFor(p.price);
-      const compareAt = p.compareAt ? pricesFor(p.compareAt) : null;
-      for (const [currency, amount] of Object.entries(prices) as [Currency, number][]) {
-        const values = { amountCents: amount * 100, compareAtCents: compareAt ? compareAt[currency] * 100 : null };
-        await tx.price.upsert({
-          where: { productId_currency: { productId: product.id, currency } },
-          update: values,
-          create: { productId: product.id, currency, ...values },
+      if (!existing) {
+        const prices = pricesFor(p.price);
+        const compareAt = p.compareAt ? pricesFor(p.compareAt) : null;
+        await tx.price.createMany({
+          data: (Object.entries(prices) as [Currency, number][]).map(([currency, amount]) => ({
+            productId: product.id,
+            currency,
+            amountCents: amount * 100,
+            compareAtCents: compareAt ? compareAt[currency] * 100 : null,
+          })),
         });
       }
 
@@ -60,7 +63,7 @@ async function main() {
         const values = { name: c.name, upperColor: c.upper, logoColor: c.logo, position };
         const colorway = await tx.colorway.upsert({
           where: { productId_code: { productId: product.id, code: c.code } },
-          update: values,
+          update: {}, // coloris existant : jamais écrasé
           create: { productId: product.id, code: c.code, ...values },
         });
 

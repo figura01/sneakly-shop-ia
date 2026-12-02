@@ -68,6 +68,7 @@ async function Dashboard() {
           icon={AlertTriangle}
           value={`${d.outOfStock} en rupture`}
           hint={`${d.lowStock} taille${d.lowStock > 1 ? "s" : ""} presque épuisée${d.lowStock > 1 ? "s" : ""}`}
+          href="/admin/produits?stock=rupture"
           highlight={d.outOfStock > 0}
         />
       </div>
@@ -168,7 +169,9 @@ async function Dashboard() {
                 {d.lowStockVariants.map((v) => (
                   <li key={v.sku} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                     <div className="min-w-0">
-                      <div className="truncate font-semibold">{v.colorway.product.name}</div>
+                      <Link href={`/admin/produits/${v.colorway.product.id}`} className="block truncate font-semibold hover:underline">
+                        {v.colorway.product.name}
+                      </Link>
                       <div className="truncate text-xs text-muted-foreground">
                         {v.colorway.name} · {formatSize(v.colorway.product.sizeSystem, v.size)}
                       </div>

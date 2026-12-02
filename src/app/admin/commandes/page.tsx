@@ -1,9 +1,10 @@
 import { Suspense } from "react";
-import OrdersPagination from "@/components/admin/orders/OrdersPagination";
+import DataPagination from "@/components/admin/DataPagination";
 import OrdersTable from "@/components/admin/orders/OrdersTable";
 import OrdersToolbar from "@/components/admin/orders/OrdersToolbar";
 import { Skeleton } from "@/components/admin/ui/skeleton";
-import { parseOrderListParams } from "@/lib/admin/orders";
+import { paginationHrefs } from "@/lib/admin/pagination";
+import { orderListHref, PAGE_SIZES, parseOrderListParams } from "@/lib/admin/orders";
 import { listAdminOrders } from "@/server/admin/orders";
 import { requireAdmin } from "@/server/auth";
 
@@ -34,7 +35,14 @@ async function Orders({ searchParams }: Props) {
     <>
       <OrdersToolbar params={current} />
       <OrdersTable rows={rows} params={current} />
-      <OrdersPagination params={current} page={page} pageCount={pageCount} total={total} />
+      <DataPagination
+        page={page}
+        pageCount={pageCount}
+        total={total}
+        perPage={params.perPage}
+        noun={["commande", "commandes"]}
+        {...paginationHrefs(current, pageCount, PAGE_SIZES, orderListHref)}
+      />
     </>
   );
 }

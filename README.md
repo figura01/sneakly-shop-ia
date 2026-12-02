@@ -142,6 +142,12 @@ Back-office réservé au rôle `ADMIN`, construit avec [shadcn/ui](https://ui.sh
   côté serveur (Prisma) et gardés dans l'URL (`?q=…&paiement=payee&expedition=a-expedier&tri=total&ordre=asc&page=2&par=50`).
 - `/admin/commandes/[id]` : articles, client, adresse, paiement (lien vers Stripe), historique, suivi d'expédition
   (statut, transporteur, n° de suivi), note interne, annulation d'une commande en attente (stock rendu).
+- `/admin/produits` : liste paginée côté serveur (recherche nom / slug / SKU, filtres univers, type, mise en ligne,
+  ruptures ; tri par nom, sortie, prix EUR ou stock total).
+- `/admin/produits/[id]` : informations, mise en ligne, prix fixes par devise (prix barré facultatif) et stock par
+  coloris et taille. Le stock enregistre la **différence** saisie (+3, −2), pas la valeur : une commande passée
+  pendant la saisie n'est pas annulée. Chaque modification vide le cache du catalogue (la boutique est à jour aussitôt).
+- Le seed ne crée que les produits, coloris, prix et tailles manquants : il ne modifie jamais ce qui a été changé ici.
 - Couleurs : jetons shadcn dans `src/app/globals.css`, actifs seulement quand la page contient `.admin-root`.
 - Ajouter un composant : `npx shadcn@latest add <composant>` (réglages dans `components.json`), puis vérifier
   que `globals.css` n'a pas été réécrit.

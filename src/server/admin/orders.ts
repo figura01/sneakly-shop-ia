@@ -171,7 +171,7 @@ export async function getDashboard() {
         sku: true,
         size: true,
         stock: true,
-        colorway: { select: { name: true, product: { select: { name: true, slug: true, sizeSystem: true } } } },
+        colorway: { select: { name: true, product: { select: { id: true, name: true, slug: true, sizeSystem: true } } } },
       },
     }),
   ]);

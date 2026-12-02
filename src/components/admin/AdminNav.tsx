@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const items = [
   { href: "/admin", label: "Tableau de bord", icon: LayoutDashboard, exact: true },
   { href: "/admin/commandes", label: "Commandes", icon: ShoppingBag },
-  { href: null, label: "Produits", icon: Package },
+  { href: "/admin/produits", label: "Produits", icon: Package },
   { href: null, label: "Factures", icon: FileText },
 ] as const;
 
