@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import PaymentReturn from "@/components/checkout/PaymentReturn";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import ShoeListing, { BASE, ShoeListingSkeleton } from "@/components/listing/ShoeListing";
@@ -40,6 +41,10 @@ export default function RunningPage({ searchParams }: Props) {
         </nav>
         <Suspense fallback={<ShoeListingSkeleton />}>
           <ShoeListing searchParams={searchParams} />
+        </Suspense>
+        {/* Retour de Stripe après paiement (?paiement=cs_…) : modale de confirmation */}
+        <Suspense fallback={null}>
+          <PaymentReturn searchParams={searchParams} />
         </Suspense>
       </main>
       <Footer />

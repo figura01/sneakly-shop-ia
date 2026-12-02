@@ -14,12 +14,12 @@ import { getStripe, type Stripe } from "./stripe";
 //
 // 1. « Commander » : prix et stock relus en base (jamais ceux du navigateur), commande PENDING
 //    créée et stock réservé dans la même transaction, puis session Stripe de 35 minutes.
-// 2. Paiement accepté : le webhook (ou la page de confirmation, en secours) passe la commande en PAID.
+// 2. Paiement accepté : le webhook (ou le retour de paiement sur le site, en secours) passe la commande en PAID.
 // 3. Paiement abandonné, annulé ou refusé : la commande passe en CANCELED et le stock est rendu.
 //
 // Chaque changement de statut est un UPDATE … WHERE status = <attendu> : un événement Stripe reçu
 // deux fois (Stripe renvoie tant qu'il n'a pas de réponse 2xx), ou traité en même temps par le
-// webhook et la page de confirmation, ne s'applique qu'une seule fois.
+// webhook et le retour de paiement, ne s'applique qu'une seule fois.
 // ---------------------------------------------------------------------------
 
 type AllowedCountry = Stripe.Checkout.SessionCreateParams.ShippingAddressCollection.AllowedCountry;
@@ -180,7 +180,8 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
         ],
         phone_number_collection: { enabled: true },
         expires_at: Math.floor(expiresAt.getTime() / 1000),
-        success_url: `${origin}/commande/confirmation?session_id={CHECKOUT_SESSION_ID}`,
+        // Retour sur le catalogue, où une modale confirme la commande (voir PaymentReturn)
+        success_url: `${origin}/running?paiement={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/commande/annulee?commande=${order.id}`,
       },
       // Un nouvel essai réseau du SDK ne crée pas une seconde session pour la même commande
@@ -269,7 +270,7 @@ async function markPaid(orderId: string, session: Stripe.Checkout.Session) {
 }
 
 /**
- * Applique l'état d'une session Stripe à sa commande (webhook, page de confirmation, annulation).
+ * Applique l'état d'une session Stripe à sa commande (webhook, retour de paiement, annulation).
  * Renvoie l'id de la commande, ou null si la session n'en vient pas.
  */
 export async function syncCheckoutSession(session: Stripe.Checkout.Session): Promise<string | null> {
@@ -337,6 +338,7 @@ const orderSelect = {
   customerName: true,
   shippingAddress: true,
   paidAt: true,
+  userId: true,
   items: {
     orderBy: { id: "asc" },
     select: {
@@ -360,7 +362,7 @@ export type ConfirmationResult =
   | { status: "ok"; order: OrderSummary; paymentPending: boolean };
 
 /**
- * Page de confirmation : relit la session chez Stripe et met la commande à jour sans attendre le
+ * Retour de paiement (modale sur /running) : relit la session chez Stripe et met la commande à jour sans attendre le
  * webhook (qui peut arriver quelques secondes plus tard, ou jamais en local sans `stripe listen`).
  */
 export async function confirmCheckout(sessionId: string): Promise<ConfirmationResult> {
