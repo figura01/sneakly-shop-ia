@@ -131,6 +131,18 @@ Sans identifiants Google ou Facebook, le bouton correspondant n'est pas affiché
   sont renseignés. Le compte de développement n'y est jamais créé.
 - Un compte qui existe déjà reçoit le rôle `ADMIN`, son mot de passe n'est jamais modifié.
 
+## Factures
+
+- Une facture par commande payée, émise automatiquement au paiement (webhook Stripe), ou à la première ouverture pour
+  une commande payée plus ancienne. Numéro `FA-2026-000001` : continu et sans trou par année (heure de Paris), protégé
+  par un verrou Postgres contre deux paiements simultanés.
+- Le contenu (vendeur, client, lignes, TVA) est figé dans `Invoice.data` à l'émission : modifier les paramètres ou
+  un produit ne change pas une facture déjà émise. Le PDF (`@react-pdf/renderer`) est rendu à la demande.
+- TVA : prix TTC, TVA comprise calculée sur le total (20 % par défaut), ou franchise en base (« TVA non applicable,
+  art. 293 B du CGI »), au choix dans `/admin/parametres`.
+- Client : lien « Télécharger la facture » dans `/compte` (route `/compte/commandes/<id>/facture`, réservée au client
+  de la commande). Administration : fiche commande et `/admin/factures`.
+
 ## Administration (`/admin`)
 
 Back-office réservé au rôle `ADMIN`, construit avec [shadcn/ui](https://ui.shadcn.com) (composants copiés dans
@@ -148,6 +160,10 @@ Back-office réservé au rôle `ADMIN`, construit avec [shadcn/ui](https://ui.sh
   coloris et taille. Le stock enregistre la **différence** saisie (+3, −2), pas la valeur : une commande passée
   pendant la saisie n'est pas annulée. Chaque modification vide le cache du catalogue (la boutique est à jour aussitôt).
 - Le seed ne crée que les produits, coloris, prix et tailles manquants : il ne modifie jamais ce qui a été changé ici.
+- `/admin/factures` : factures émises (recherche, année, pagination), PDF, export CSV pour la comptabilité, et
+  émission des factures manquantes pour les commandes payées avant leur mise en place.
+- `/admin/parametres` : identité légale du vendeur (raison sociale, SIRET, adresse, TVA…) et préfixe des factures.
+  Valeurs de démonstration fictives au départ (créées par la migration `factures`).
 - Couleurs : jetons shadcn dans `src/app/globals.css`, actifs seulement quand la page contient `.admin-root`.
 - Ajouter un composant : `npx shadcn@latest add <composant>` (réglages dans `components.json`), puis vérifier
   que `globals.css` n'a pas été réécrit.

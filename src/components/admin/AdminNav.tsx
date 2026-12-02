@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, LayoutDashboard, Package, ShoppingBag, Store } from "lucide-react";
+import { FileText, LayoutDashboard, Package, Settings, ShoppingBag, Store } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -9,7 +9,8 @@ const items = [
   { href: "/admin", label: "Tableau de bord", icon: LayoutDashboard, exact: true },
   { href: "/admin/commandes", label: "Commandes", icon: ShoppingBag },
   { href: "/admin/produits", label: "Produits", icon: Package },
-  { href: null, label: "Factures", icon: FileText },
+  { href: "/admin/factures", label: "Factures", icon: FileText },
+  { href: "/admin/parametres", label: "Paramètres", icon: Settings },
 ] as const;
 
 /** Menu de l'administration (barre latérale sur ordinateur, tiroir sur mobile). */
@@ -18,15 +19,6 @@ export default function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav aria-label="Administration" className="flex flex-col gap-1">
       {items.map(({ href, label, icon: Icon, ...rest }) => {
-        if (!href) {
-          return (
-            <span key={label} className="flex h-9 items-center gap-3 rounded-md px-3 text-sm text-muted-foreground/70">
-              <Icon className="size-4" aria-hidden="true" />
-              {label}
-              <span className="ml-auto rounded bg-muted px-1.5 py-0.5 text-[11px] font-semibold">Bientôt</span>
-            </span>
-          );
-        }
         const active = "exact" in rest ? pathname === href : pathname.startsWith(href);
         return (
           <Link

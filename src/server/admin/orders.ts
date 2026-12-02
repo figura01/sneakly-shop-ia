@@ -107,6 +107,7 @@ export async function getAdminOrder(id: string) {
     where: { id },
     include: {
       items: { orderBy: { id: "asc" } },
+      invoice: { select: { number: true, issuedAt: true } },
       user: { select: { id: true, name: true, email: true, createdAt: true, _count: { select: { orders: true } } } },
     },
   });
