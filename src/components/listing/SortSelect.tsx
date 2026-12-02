@@ -9,7 +9,7 @@ export default function SortSelect({ value, options }: { value: string; options:
   const [pending, startTransition] = useTransition();
   return (
     <label className="flex items-center gap-2 text-sm font-semibold">
-      <span className="text-muted">Trier par</span>
+      <span className="text-muted max-sm:sr-only">Trier par</span>
       <select
         value={value}
         aria-busy={pending}

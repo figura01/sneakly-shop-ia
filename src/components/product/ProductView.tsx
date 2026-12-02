@@ -103,9 +103,9 @@ export default function ProductView({ slug, name, category, badge, price, colorw
   const discount = price?.compareAtCents ? Math.round((1 - price.cents / price.compareAtCents) * 100) : 0;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(340px,1fr)] lg:gap-12">
+    <div className="grid gap-8 md:grid-cols-[minmax(0,1.1fr)_minmax(300px,1fr)] md:gap-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(340px,1fr)] lg:gap-12">
       {/* Galerie */}
-      <div className="flex flex-col gap-3 lg:sticky lg:top-6 lg:self-start">
+      <div className="flex flex-col gap-3 md:sticky md:top-24 md:self-start">
         <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-surface">
           {badge && <span className="absolute top-4 left-4 z-10 bg-chip px-2.5 py-1 text-sm font-bold text-ink">{badge}</span>}
           {image ? (

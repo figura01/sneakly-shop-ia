@@ -8,9 +8,9 @@ export default function PromoBar() {
   const [open, setOpen] = useState(true);
   if (!open) return null;
   return (
-    <div className="relative bg-deep px-14 py-2.5 text-center text-sm text-white">
+    <div className="relative bg-deep px-12 py-2.5 text-center text-[13px] sm:text-sm text-white">
       Livraison offerte et retours gratuits pour les membres ·{" "}
-      <Link href="/membre" className="text-white underline">
+      <Link href="/inscription" className="text-white underline">
         Devenir membre
       </Link>
       <button

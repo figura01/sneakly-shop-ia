@@ -13,14 +13,14 @@ export const categories = [
   { name: "Accessoires", href: "/running/accessoires", img: "/images/cat-accessoires.jpg", alt: "Accessoires de sport disposés à plat", pos: "center" },
 ];
 
+// Menu principal. Tant que seule la page /running existe, chaque entrée pointe vers elle avec le bon filtre.
 export const navLinks = [
-  { label: "Nouveautés", href: "/nouveautes" },
-  { label: "Hommes", href: "/hommes" },
-  { label: "Femmes", href: "/femmes" },
-  { label: "Enfants", href: "/enfants" },
-  { label: "Running", href: "/running", active: true },
-  { label: "Trail", href: "/trail" },
-  { label: "Promotions", href: "/promotions" },
+  { label: "Nouveautés", href: "/running?tri=nouveautes" },
+  { label: "Hommes", href: "/running?genre=hommes" },
+  { label: "Femmes", href: "/running?genre=femmes" },
+  { label: "Enfants", href: "/running?genre=enfants" },
+  { label: "Running", href: "/running" },
+  { label: "Trail", href: "/running?terrain=trail" },
 ];
 
 export const footerColumns = [

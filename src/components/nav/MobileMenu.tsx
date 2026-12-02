@@ -1,0 +1,151 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { navLinks } from "@/data/catalog";
+import { authClient } from "@/lib/auth-client";
+import { selectCount, useCart } from "@/stores/cart";
+import { BagIcon, ChevronRightIcon, CloseIcon, MenuIcon, UserIcon } from "../Icons";
+import ThemeToggle from "../ThemeToggle";
+import { useActiveNav } from "./useActiveNav";
+
+const burger = "flex h-11 w-11 cursor-pointer items-center justify-center text-ink lg:hidden";
+
+// Bouton burger + tiroir de navigation (à gauche), sous 1024 px.
+// <dialog> modal comme le tiroir panier : focus piégé, fond inerte, Échap pour fermer.
+export default function MobileMenu() {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const active = useActiveNav();
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+  const { data: session, isPending } = authClient.useSession();
+  const count = useCart(selectCount);
+  const hydrated = useCart((s) => s.hydrated);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  // Referme le tiroir après une navigation (y compris retour arrière)
+  const [lastUrl, setLastUrl] = useState(`${pathname}?${search}`);
+  if (lastUrl !== `${pathname}?${search}`) {
+    setLastUrl(`${pathname}?${search}`);
+    setOpen(false);
+  }
+
+  const close = () => setOpen(false);
+  const user = session?.user as { name?: string; role?: string } | undefined;
+  const row = "flex min-h-12 items-center gap-3 font-semibold text-ink hover:text-link";
+
+  return (
+    <>
+      <button type="button" aria-label="Ouvrir le menu" aria-haspopup="dialog" onClick={() => setOpen(true)} className={burger}>
+        <MenuIcon />
+      </button>
+      <dialog
+        ref={ref}
+        aria-label="Menu"
+        onClose={close}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) close(); // clic sur le fond
+        }}
+        className="fixed inset-y-0 right-auto left-0 m-0 h-dvh max-h-none w-[88vw] max-w-[400px] bg-bg p-0 text-ink shadow-2xl backdrop:bg-[#001f1f]/60"
+      >
+        <div className="flex h-full flex-col">
+          <div className="flex items-center justify-between border-b border-line py-2.5 pr-2 pl-5">
+            <Link href="/" onClick={close} className="text-[26px] font-extrabold italic tracking-[-0.03em] text-ink">
+              sneakly<span className="text-signal">.</span>
+            </Link>
+            <button type="button" onClick={close} aria-label="Fermer le menu" className="flex h-11 w-11 cursor-pointer items-center justify-center text-ink">
+              <CloseIcon size={22} />
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto">
+            <nav aria-label="Catégories" className="px-5 py-3">
+              <ul className="m-0 list-none p-0">
+                {navLinks.map((l) => {
+                  const current = l.href === active;
+                  return (
+                    <li key={l.href} className="border-b border-line last:border-b-0">
+                      <Link
+                        href={l.href}
+                        onClick={close}
+                        aria-current={current ? "page" : undefined}
+                        className={`flex min-h-14 items-center justify-between text-[22px] font-bold tracking-[-0.01em] ${
+                          current ? "text-link" : "text-ink"
+                        }`}
+                      >
+                        <span className={current ? "border-b-[3px] border-teal" : ""}>{l.label}</span>
+                        <ChevronRightIcon />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+
+            <div className="mx-5 flex flex-col border-t-2 border-ink py-3">
+              {isPending ? (
+                <span className={`${row} text-muted`}>
+                  <UserIcon /> Mon compte
+                </span>
+              ) : user ? (
+                <>
+                  <Link href="/compte" onClick={close} className={row}>
+                    <UserIcon />
+                    <span>
+                      Mon compte
+                      {user.name && <span className="block text-sm font-normal text-muted">{user.name}</span>}
+                    </span>
+                  </Link>
+                  {user.role === "ADMIN" && (
+                    <Link href="/admin" onClick={close} className={`${row} pl-[34px]`}>
+                      Back-office
+                    </Link>
+                  )}
+                </>
+              ) : (
+                <Link href="/connexion" onClick={close} className={row}>
+                  <UserIcon /> Se connecter
+                </Link>
+              )}
+              <Link href="/panier" onClick={close} className={row}>
+                <BagIcon />
+                Panier{hydrated && count > 0 && <span className="text-muted"> ({count})</span>}
+              </Link>
+              <ThemeToggle variant="row" />
+            </div>
+          </div>
+
+          {!isPending && !user && (
+            <div className="bg-deep px-5 py-5 text-white">
+              <p className="m-0 font-bold">Livraison offerte et retours gratuits pour les membres</p>
+              <Link
+                href="/inscription"
+                onClick={close}
+                className="mt-3 inline-flex h-12 items-center rounded-full bg-signal px-6 font-bold text-[#002F2F] hover:opacity-90"
+              >
+                Devenir membre
+              </Link>
+            </div>
+          )}
+        </div>
+      </dialog>
+    </>
+  );
+}
+
+// Rendu avant lecture de l'URL (Suspense) : même bouton, tiroir pas encore disponible.
+export function MobileMenuFallback() {
+  return (
+    <button type="button" aria-label="Ouvrir le menu" className={burger}>
+      <MenuIcon />
+    </button>
+  );
+}

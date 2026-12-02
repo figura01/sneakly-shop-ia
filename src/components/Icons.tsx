@@ -21,3 +21,4 @@ export const CheckIcon = ({ size = 14 }: P) => (<svg {...base(size)} strokeWidth
 export const FilterIcon = ({ size = 20 }: P) => (<svg {...base(size)}><path d="M4 6h16M7 12h10M10 18h4" /></svg>);
 export const PlusIcon = ({ size = 18 }: P) => (<svg {...base(size)} strokeWidth={2}><path d="M12 5v14M5 12h14" /></svg>);
 export const MinusIcon = ({ size = 18 }: P) => (<svg {...base(size)} strokeWidth={2}><path d="M5 12h14" /></svg>);
+export const ChevronRightIcon = ({ size = 20 }: P) => (<svg {...base(size)}><path d="M9 5l7 7-7 7" /></svg>);
