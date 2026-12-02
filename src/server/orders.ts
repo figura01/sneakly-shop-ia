@@ -8,6 +8,7 @@ import { cloudinaryUrl } from "@/lib/cloudinary";
 import { getCartItems, MAX_CART_SKUS } from "./cart";
 import { prisma } from "./db";
 import { ensureInvoice } from "./invoices";
+import { sendOrderConfirmation } from "./order-emails";
 import { getStripe, getStripePublishableKey, type Stripe } from "./stripe";
 
 // ---------------------------------------------------------------------------
@@ -275,11 +276,11 @@ async function markPaid(orderId: string, session: Stripe.Checkout.Session) {
     });
     if (revived) {
       console.error(`Commande ${orderId} payée après son annulation : stock repris, à vérifier.`);
-      await issueInvoice(orderId);
+      await afterPayment(orderId);
     }
     return;
   }
-  await issueInvoice(orderId);
+  await afterPayment(orderId);
 
   const order = await prisma.order.findUnique({ where: { id: orderId }, select: { totalCents: true, currency: true } });
   if (order && (session.amount_total !== order.totalCents || session.currency !== order.currency.toLowerCase())) {
@@ -289,13 +290,17 @@ async function markPaid(orderId: string, session: Stripe.Checkout.Session) {
   }
 }
 
-/** Facture émise au paiement. Un échec ne bloque pas le paiement : elle sera émise à la première demande. */
-async function issueInvoice(orderId: string) {
+/**
+ * Suites du paiement : facture puis e-mail de confirmation (facture jointe). Un échec ne bloque pas
+ * le paiement : la facture sera émise à la première demande, l'e-mail peut être renvoyé depuis l'administration.
+ */
+async function afterPayment(orderId: string) {
   try {
     await ensureInvoice(orderId);
   } catch (error) {
     console.error(`Facture de la commande ${orderId} non émise :`, error);
   }
+  await sendOrderConfirmation(orderId);
 }
 
 /**

@@ -220,6 +220,9 @@ model Order {
   deliveredAt           DateTime?
   // Note interne, jamais montrée au client
   adminNote             String?
+  // E-mails envoyés au client (un seul envoi automatique de chaque)
+  confirmationEmailAt   DateTime?
+  shippingEmailAt       DateTime?
   createdAt             DateTime          @default(now())
   updatedAt             DateTime          @updatedAt
 

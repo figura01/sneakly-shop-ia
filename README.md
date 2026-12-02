@@ -143,6 +143,15 @@ Sans identifiants Google ou Facebook, le bouton correspondant n'est pas affiché
 - Client : lien « Télécharger la facture » dans `/compte` (route `/compte/commandes/<id>/facture`, réservée au client
   de la commande). Administration : fiche commande et `/admin/factures`.
 
+## E-mails de commande
+
+- Confirmation au paiement (récapitulatif, adresse, facture PDF jointe) et avis d'expédition au premier passage en
+  « Expédiée » ou « Livrée » (transporteur, numéro et lien de suivi pour Colissimo, Chronopost, UPS, DHL, Mondial Relay).
+- Envoi par SMTP (n'importe quel fournisseur) : variables `SMTP_URL` et `MAIL_FROM`. Sans `SMTP_URL`, rien ne part,
+  l'e-mail est seulement résumé dans les logs.
+- Chaque e-mail automatique part une seule fois (webhook reçu deux fois compris) ; un échec n'empêche ni le paiement
+  ni l'expédition. La fiche commande montre les dates d'envoi et permet de renvoyer chaque e-mail.
+
 ## Administration (`/admin`)
 
 Back-office réservé au rôle `ADMIN`, construit avec [shadcn/ui](https://ui.shadcn.com) (composants copiés dans

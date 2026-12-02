@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
-import { cancelPendingOrder, saveAdminNote, updateFulfillment, type ActionState } from "@/app/admin/commandes/[id]/actions";
+import { startTransition, useActionState, useState, useTransition } from "react";
+import { cancelPendingOrder, resendOrderEmail, saveAdminNote, updateFulfillment, type ActionState } from "@/app/admin/commandes/[id]/actions";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,10 +46,20 @@ export function FulfillmentForm({
   const [state, action, pending] = useActionState(updateFulfillment.bind(null, orderId), idle);
   const [value, setValue] = useState<FulfillmentStatus>(status);
   return (
-    <form action={action} className="flex flex-col gap-4">
+    // Envoi sans `action={…}` : React réinitialiserait le formulaire après l'action, et le Select Radix
+    // reviendrait alors sur le statut chargé avec la page (un 2e enregistrement repassait la commande « À préparer »).
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => action(data));
+      }}
+      className="flex flex-col gap-4"
+    >
       <div className="flex flex-col gap-2">
         <Label htmlFor="fulfillmentStatus">Statut</Label>
-        <Select name="fulfillmentStatus" value={value} onValueChange={(v) => setValue(v as FulfillmentStatus)}>
+        <input type="hidden" name="fulfillmentStatus" value={value} />
+        <Select value={value} onValueChange={(v) => setValue(v as FulfillmentStatus)}>
           <SelectTrigger id="fulfillmentStatus" className="w-full">
             <SelectValue />
           </SelectTrigger>
@@ -130,6 +140,25 @@ export function CancelOrderButton({ orderId }: { orderId: string }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <Feedback state={state} />
+    </div>
+  );
+}
+
+export function ResendEmailButton({ orderId, kind, label }: { orderId: string; kind: "confirmation" | "shipping"; label: string }) {
+  const [state, setState] = useState<ActionState>(idle);
+  const [pending, startTransition] = useTransition();
+  return (
+    <div className="flex flex-col gap-1">
+      <Button
+        variant="outline"
+        size="sm"
+        className="w-fit"
+        disabled={pending}
+        onClick={() => startTransition(async () => setState(await resendOrderEmail(orderId, kind)))}
+      >
+        {pending ? "Envoi…" : label}
+      </Button>
       <Feedback state={state} />
     </div>
   );
