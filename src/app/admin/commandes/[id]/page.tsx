@@ -1,10 +1,10 @@
-import { ArrowLeft, Download, ExternalLink, FileText, UserRound } from "lucide-react";
+import { ArrowLeft, Download, ExternalLink, FileText, Mail, UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import CloudinaryImage from "@/components/CloudinaryImage";
-import { CancelOrderButton, FulfillmentForm, NoteForm } from "@/components/admin/orders/OrderForms";
+import { CancelOrderButton, FulfillmentForm, NoteForm, ResendEmailButton } from "@/components/admin/orders/OrderForms";
 import { FulfillmentBadge, PaymentBadge } from "@/components/admin/StatusBadges";
 import { Button } from "@/components/admin/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/admin/ui/card";
@@ -16,6 +16,7 @@ import { formatOrderNumber, isOrderId } from "@/lib/checkout";
 import { cn } from "@/lib/utils";
 import { getAdminOrder, type AdminOrder } from "@/server/admin/orders";
 import { requireAdmin } from "@/server/auth";
+import { isMailConfigured } from "@/server/mail";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -51,6 +52,7 @@ async function OrderDetail({ params }: Props) {
   await requireAdmin(`/admin/commandes/${id}`);
   const order = isOrderId(id) ? await getAdminOrder(id) : null;
   if (!order) notFound();
+  const mailConfigured = isMailConfigured();
 
   const number = formatOrderNumber(order.number);
   const address = order.shippingAddress as Address | null;
@@ -126,7 +128,7 @@ async function OrderDetail({ params }: Props) {
             <Card className="gap-4">
               <CardHeader>
                 <CardTitle>Expédition</CardTitle>
-                <CardDescription>Le client ne reçoit pas encore d&apos;e-mail à ce changement.</CardDescription>
+                <CardDescription>Au passage en « Expédiée », le client reçoit un e-mail avec le suivi (une seule fois).</CardDescription>
               </CardHeader>
               <CardContent>
                 <FulfillmentForm orderId={order.id} status={order.fulfillmentStatus} carrier={order.carrier} trackingNumber={order.trackingNumber} />
@@ -235,6 +237,29 @@ async function OrderDetail({ params }: Props) {
                     <Download /> Télécharger
                   </a>
                 </Button>
+              </CardContent>
+            </Card>
+          )}
+
+          {order.status === "PAID" && (
+            <Card className="gap-4">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Mail className="size-4" aria-hidden="true" /> E-mails au client
+                </CardTitle>
+                {!mailConfigured && <CardDescription>Envoi désactivé : SMTP_URL n&apos;est pas configuré sur le serveur.</CardDescription>}
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4 text-sm">
+                <div className="flex flex-col gap-2">
+                  <Row label="Confirmation">{order.confirmationEmailAt ? `envoyée le ${formatAdminDate(order.confirmationEmailAt)}` : "non envoyée"}</Row>
+                  <ResendEmailButton orderId={order.id} kind="confirmation" label={order.confirmationEmailAt ? "Renvoyer la confirmation" : "Envoyer la confirmation"} />
+                </div>
+                {(order.fulfillmentStatus === "SHIPPED" || order.fulfillmentStatus === "DELIVERED") && (
+                  <div className="flex flex-col gap-2">
+                    <Row label="Expédition">{order.shippingEmailAt ? `envoyé le ${formatAdminDate(order.shippingEmailAt)}` : "non envoyé"}</Row>
+                    <ResendEmailButton orderId={order.id} kind="shipping" label={order.shippingEmailAt ? "Renvoyer l'avis d'expédition" : "Envoyer l'avis d'expédition"} />
+                  </div>
+                )}
               </CardContent>
             </Card>
           )}

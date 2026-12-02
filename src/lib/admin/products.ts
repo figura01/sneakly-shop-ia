@@ -1,4 +1,4 @@
-import type { Activity, Currency, ProductType } from "@/generated/prisma/enums";
+import type { Activity, Currency, Gender, ProductType, SizeSystem } from "@/generated/prisma/enums";
 
 // ---------------------------------------------------------------------------
 // Administration des produits : paramètres d'URL de la liste et limites des formulaires
@@ -125,3 +125,75 @@ export const MAX_BADGE = 24;
 export const MAX_STOCK = 9999;
 /** Prix maximal saisi, en unités (garde-fou). */
 export const MAX_PRICE = 9999;
+
+// ---------------------------------------------------------------------------
+// Création de produits, coloris et tailles
+// ---------------------------------------------------------------------------
+
+export const MAX_COLORWAY_NAME = 60;
+export const MAX_SLUG = 60;
+/** Photos par coloris (garde-fou). */
+export const MAX_IMAGES = 12;
+/** Taille maximale d'une photo envoyée (limite du plan gratuit Cloudinary). */
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
+const range = (from: number, to: number, step = 1) =>
+  Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => String(from + i * step));
+
+/** Toutes les tailles possibles, dans l'ordre d'affichage, par grille. */
+export const sizeGrids: Record<SizeSystem, string[]> = {
+  SHOE_EU: range(28, 48, 0.5),
+  APPAREL: ["XS", "S", "M", "L", "XL", "XXL"],
+  SOCK: ["35-38", "39-42", "43-46"],
+  ONE_SIZE: ["TU"],
+};
+
+/** Tailles cochées par défaut pour un premier coloris (mêmes plages que le catalogue de départ). */
+export function defaultSizes(system: SizeSystem, gender: Gender): string[] {
+  if (system !== "SHOE_EU") return sizeGrids[system];
+  if (gender === "MEN") return range(40, 47, 0.5);
+  if (gender === "WOMEN") return range(36, 42, 0.5);
+  if (gender === "KIDS") return range(28, 35);
+  return range(36, 47, 0.5);
+}
+
+/** Grille imposée par le type ; les accessoires choisissent entre chaussettes et taille unique. */
+export const sizeSystemsFor: Record<ProductType, SizeSystem[]> = {
+  SHOES: ["SHOE_EU"],
+  APPAREL: ["APPAREL"],
+  ACCESSORY: ["ONE_SIZE", "SOCK"],
+};
+export const sizeSystemLabels: Record<SizeSystem, string> = {
+  SHOE_EU: "Pointures EU (28 à 48)",
+  APPAREL: "Tailles XS à XXL",
+  SOCK: "Tranches de pointure (chaussettes)",
+  ONE_SIZE: "Taille unique",
+};
+
+/** « Pace 3 Trail ! » → « pace-3-trail » (adresse de la fiche produit). */
+export function slugify(s: string) {
+  return s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, MAX_SLUG)
+    .replace(/-+$/, "");
+}
+export const isSlug = (s: string) => s.length > 0 && s.length <= MAX_SLUG && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s);
+
+const skuPart = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]+/g, "");
+/** Même format que le catalogue de départ : SNK-PACE3-001-425 */
+export const skuFor = (slug: string, colorwayCode: string, size: string) => `SNK-${skuPart(slug)}-${colorwayCode}-${skuPart(size)}`;
+
+export const isHexColor = (s: string) => /^#[0-9a-f]{6}$/i.test(s);
+
+/** « 149 », « 149,90 » ou « 149.9 » → centimes ; vide → null. */
+export function parseCents(v: string): number | null | "invalid" {
+  if (v === "") return null;
+  const m = /^(\d{1,4})(?:[.,](\d{1,2}))?$/.exec(v.replace(/\s/g, ""));
+  if (!m) return "invalid";
+  const cents = Number(m[1]) * 100 + Number((m[2] ?? "0").padEnd(2, "0"));
+  return cents > 0 && cents <= MAX_PRICE * 100 ? cents : "invalid";
+}

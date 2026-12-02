@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { saveSettings } from "@/app/admin/parametres/actions";
-import FormFeedback, { type FormState } from "@/components/admin/FormFeedback";
+import FormFeedback from "@/components/admin/FormFeedback";
+import { useFormSubmit } from "@/components/admin/useFormSubmit";
 import { Button } from "@/components/admin/ui/button";
 import { Input } from "@/components/admin/ui/input";
 import { Label } from "@/components/admin/ui/label";
@@ -26,7 +27,6 @@ export type SettingsValues = {
   invoiceNote: string | null;
 };
 
-const idle: FormState = { status: "idle" };
 
 function Field({ id, label, hint, children }: { id: string; label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -39,10 +39,10 @@ function Field({ id, label, hint, children }: { id: string; label: string; hint?
 }
 
 export default function SettingsForm({ values }: { values: SettingsValues }) {
-  const [state, action, pending] = useActionState(saveSettings, idle);
+  const { state, pending, onSubmit } = useFormSubmit(saveSettings);
   const [vatMode, setVatMode] = useState(values.vatMode);
   return (
-    <form action={action} className="flex flex-col gap-8">
+    <form onSubmit={onSubmit} className="flex flex-col gap-8">
       <section className="flex flex-col gap-5">
         <h2 className="m-0 text-base font-bold">Identité légale</h2>
         <div className="grid gap-5 sm:grid-cols-2">

@@ -145,7 +145,7 @@ export async function getAdminProduct(id: string) {
       colorways: {
         orderBy: { position: "asc" },
         include: {
-          images: { orderBy: { position: "asc" }, take: 1 },
+          images: { orderBy: [{ position: "asc" }, { id: "asc" }], select: { id: true, url: true, alt: true } },
           variants: { orderBy: { position: "asc" }, select: { id: true, sku: true, size: true, stock: true } },
         },
       },

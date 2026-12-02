@@ -6,6 +6,7 @@ import { fulfillmentStatuses, MAX_CARRIER, MAX_NOTE, MAX_TRACKING } from "@/lib/
 import { isOrderId } from "@/lib/checkout";
 import { requireAdmin } from "@/server/auth";
 import { prisma } from "@/server/db";
+import { sendOrderConfirmation, sendShippingNotice, type EmailResult } from "@/server/order-emails";
 import { abandonCheckout } from "@/server/orders";
 
 // Actions de la fiche commande. Chacune vérifie d'abord le rôle ADMIN : une Server Action est une
@@ -44,8 +45,32 @@ export async function updateFulfillment(orderId: string, _prev: ActionState, for
       deliveredAt: status === "DELIVERED" ? (order.deliveredAt ?? now) : null,
     },
   });
+  // Premier passage en « Expédiée » (ou directement « Livrée ») : avis d'expédition au client, une seule fois
+  const mail = shipped ? await sendShippingNotice(orderId) : "skipped";
   refresh();
-  return { status: "ok", message: "Suivi d'expédition enregistré." };
+  const suffix: Record<EmailResult, string> = {
+    sent: " E-mail d'expédition envoyé au client.",
+    disabled: " E-mail d'expédition non envoyé : SMTP non configuré.",
+    failed: " L'e-mail d'expédition n'a pas pu partir, renvoyez-le plus tard.",
+    skipped: "",
+  };
+  return { status: mail === "failed" ? "error" : "ok", message: `Suivi d'expédition enregistré.${suffix[mail]}` };
+}
+
+const resendMessages: Record<EmailResult, ActionState> = {
+  sent: { status: "ok", message: "E-mail renvoyé au client." },
+  disabled: { status: "error", message: "Envoi désactivé : SMTP_URL n'est pas configuré sur le serveur." },
+  failed: { status: "error", message: "Le serveur d'e-mails a refusé l'envoi, consultez les logs." },
+  skipped: { status: "error", message: "Rien à envoyer : commande non payée, non expédiée ou sans adresse e-mail." },
+};
+
+/** Renvoi manuel d'un e-mail de commande (confirmation avec facture, ou avis d'expédition). */
+export async function resendOrderEmail(orderId: string, kind: "confirmation" | "shipping"): Promise<ActionState> {
+  await requireAdmin();
+  if (!isOrderId(orderId)) return { status: "error", message: "Commande inconnue." };
+  const result = kind === "confirmation" ? await sendOrderConfirmation(orderId, { force: true }) : await sendShippingNotice(orderId, { force: true });
+  if (result === "sent") refresh();
+  return resendMessages[result];
 }
 
 /** Note interne (jamais montrée au client). */

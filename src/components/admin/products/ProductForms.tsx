@@ -3,6 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { savePrices, saveProductInfo, saveStock, setPublished, type ActionState } from "@/app/admin/produits/[id]/actions";
 import FormFeedback from "@/components/admin/FormFeedback";
+import { useFormSubmit } from "@/components/admin/useFormSubmit";
 import { Button } from "@/components/admin/ui/button";
 import { Input } from "@/components/admin/ui/input";
 import { Label } from "@/components/admin/ui/label";
@@ -60,10 +61,10 @@ export type ProductInfo = {
 };
 
 export function ProductInfoForm({ product }: { product: ProductInfo }) {
-  const [state, action, pending] = useActionState(saveProductInfo.bind(null, product.id), idle);
+  const { state, pending, onSubmit } = useFormSubmit(saveProductInfo.bind(null, product.id));
   const shoes = product.type === "SHOES";
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form onSubmit={onSubmit} className="flex flex-col gap-5">
       <div className="grid gap-5 sm:grid-cols-[1fr_200px]">
         <Field label="Nom" htmlFor="name">
           <Input id="name" name="name" defaultValue={product.name} maxLength={MAX_NAME} required />
@@ -152,9 +153,9 @@ export function PricesForm({
   productId: string;
   prices: Partial<Record<Currency, { amountCents: number; compareAtCents: number | null }>>;
 }) {
-  const [state, action, pending] = useActionState(savePrices.bind(null, productId), idle);
+  const { state, pending, onSubmit } = useFormSubmit(savePrices.bind(null, productId));
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <div className="grid grid-cols-[56px_1fr_1fr] items-center gap-x-3 gap-y-2 text-sm">
         <span />
         <span className="font-semibold">Prix</span>

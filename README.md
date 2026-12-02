@@ -143,6 +143,15 @@ Sans identifiants Google ou Facebook, le bouton correspondant n'est pas affiché
 - Client : lien « Télécharger la facture » dans `/compte` (route `/compte/commandes/<id>/facture`, réservée au client
   de la commande). Administration : fiche commande et `/admin/factures`.
 
+## E-mails de commande
+
+- Confirmation au paiement (récapitulatif, adresse, facture PDF jointe) et avis d'expédition au premier passage en
+  « Expédiée » ou « Livrée » (transporteur, numéro et lien de suivi pour Colissimo, Chronopost, UPS, DHL, Mondial Relay).
+- Envoi par SMTP (n'importe quel fournisseur) : variables `SMTP_URL` et `MAIL_FROM`. Sans `SMTP_URL`, rien ne part,
+  l'e-mail est seulement résumé dans les logs.
+- Chaque e-mail automatique part une seule fois (webhook reçu deux fois compris) ; un échec n'empêche ni le paiement
+  ni l'expédition. La fiche commande montre les dates d'envoi et permet de renvoyer chaque e-mail.
+
 ## Administration (`/admin`)
 
 Back-office réservé au rôle `ADMIN`, construit avec [shadcn/ui](https://ui.shadcn.com) (composants copiés dans
@@ -159,6 +168,15 @@ Back-office réservé au rôle `ADMIN`, construit avec [shadcn/ui](https://ui.sh
 - `/admin/produits/[id]` : informations, mise en ligne, prix fixes par devise (prix barré facultatif) et stock par
   coloris et taille. Le stock enregistre la **différence** saisie (+3, −2), pas la valeur : une commande passée
   pendant la saisie n'est pas annulée. Chaque modification vide le cache du catalogue (la boutique est à jour aussitôt).
+- `/admin/produits/nouveau` : création d'un produit (nom, adresse, type et grille de tailles, univers, public, prix EUR),
+  toujours **hors ligne** au départ. Sur sa fiche : ajout de coloris (code 001, 002… et SKU `SNK-<PRODUIT>-<COLORIS>-<TAILLE>`
+  générés), choix des tailles (une taille ne se retire qu'à stock 0), photos et suppression d'un coloris jamais commandé.
+  La mise en ligne exige un prix EUR et un coloris avec des tailles.
+- Photos : envoyées par le navigateur **directement à Cloudinary** (`sneakly/products/<produit>-<coloris>-<aléa>`),
+  avec une signature calculée par le serveur (`CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` ; le secret ne quitte
+  jamais le serveur). JPEG, PNG, WebP ou AVIF, 10 Mo et 12 photos par coloris au plus ; la première est la photo
+  principale. Sans clés, une photo déjà sur Cloudinary s'ajoute par son identifiant. Retirer une photo ne la supprime
+  pas de Cloudinary.
 - Le seed ne crée que les produits, coloris, prix et tailles manquants : il ne modifie jamais ce qui a été changé ici.
 - `/admin/factures` : factures émises (recherche, année, pagination), PDF, export CSV pour la comptabilité, et
   émission des factures manquantes pour les commandes payées avant leur mise en place.
