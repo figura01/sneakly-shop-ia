@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/admin/ui/textarea";
 import { fulfillmentStatuses, MAX_CARRIER, MAX_NOTE, MAX_TRACKING, type FulfillmentStatus } from "@/lib/admin/orders";
 import { cn } from "@/lib/utils";
+import { useFormSubmit } from "@/components/admin/useFormSubmit";
 
 const idle: ActionState = { status: "idle" };
 
@@ -93,9 +94,9 @@ export function FulfillmentForm({
 }
 
 export function NoteForm({ orderId, note }: { orderId: string; note: string | null }) {
-  const [state, action, pending] = useActionState(saveAdminNote.bind(null, orderId), idle);
+  const { state, pending, onSubmit } = useFormSubmit(saveAdminNote.bind(null, orderId));
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form onSubmit={onSubmit} className="flex flex-col gap-3">
       <Label htmlFor="adminNote" className="sr-only">
         Note interne
       </Label>

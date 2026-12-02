@@ -4,16 +4,24 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import CloudinaryImage from "@/components/CloudinaryImage";
+import {
+  ColorwayInfoForm,
+  DeleteColorwayButton,
+  ImageManager,
+  NewColorwayForm,
+  SizesForm,
+} from "@/components/admin/products/ColorwayForms";
 import { PricesForm, ProductInfoForm, PublishToggle, StockForm } from "@/components/admin/products/ProductForms";
 import { Badge } from "@/components/admin/ui/badge";
 import { Button } from "@/components/admin/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/admin/ui/card";
 import { Skeleton } from "@/components/admin/ui/skeleton";
 import { formatAdminDate } from "@/lib/admin/orders";
-import { productTypeLabels } from "@/lib/admin/products";
+import { defaultSizes, productTypeLabels, sizeGrids, sizeSystemLabels } from "@/lib/admin/products";
 import { activityLabels, formatSize, LOW_STOCK, type Currency } from "@/lib/catalog";
 import { getAdminProduct } from "@/server/admin/products";
 import { requireAdmin } from "@/server/auth";
+import { isCloudinaryUploadConfigured } from "@/server/cloudinary";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -49,6 +57,9 @@ async function ProductDetail({ params }: Props) {
     Record<Currency, { amountCents: number; compareAtCents: number | null }>
   >;
   const image = product.colorways.find((c) => c.images.length)?.images[0]?.url;
+  const grid = sizeGrids[product.sizeSystem];
+  const uploadEnabled = isCloudinaryUploadConfigured();
+  const firstSizes = product.colorways.find((c) => c.variants.length)?.variants.map((v) => v.size);
 
   return (
     <>
@@ -90,7 +101,10 @@ async function ProductDetail({ params }: Props) {
             <CardDescription>Visibles sur la fiche produit et dans les listes.</CardDescription>
           </CardHeader>
           <CardContent>
+            {/* Remonté quand la mise en ligne change par le bouton de l'en-tête : sinon l'interrupteur garderait
+                l'ancien état et « Enregistrer » annulerait la mise en ligne */}
             <ProductInfoForm
+              key={String(product.published)}
               product={{
                 id: product.id,
                 name: product.name,
@@ -122,18 +136,24 @@ async function ProductDetail({ params }: Props) {
       <section aria-labelledby="stock-title" className="flex flex-col gap-4">
         <div>
           <h2 id="stock-title" className="m-0 text-lg font-bold">
-            Stock par coloris et taille
+            Coloris, tailles, stock et photos
           </h2>
           <p className="m-0 text-sm text-muted-foreground">
             Les exemplaires réservés (commande en attente de paiement) sont déjà déduits ; ils reviennent si le paiement n&apos;aboutit pas.
           </p>
         </div>
+        {product.colorways.length === 0 && (
+          <p className="m-0 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+            Étape suivante : ajoutez un premier coloris avec ses tailles, puis son stock et ses photos. Le produit reste hors ligne
+            jusqu&apos;à ce que vous le mettiez en ligne.
+          </p>
+        )}
         {product.colorways.map((c) => {
           const cwImage = c.images[0]?.url;
           const cwTotal = c.variants.reduce((n, v) => n + Math.max(0, v.stock), 0);
           return (
             <Card key={c.id} className="gap-4">
-              <CardHeader className="flex flex-row items-center gap-3">
+              <CardHeader className="flex flex-row flex-wrap items-center gap-3">
                 <div className="relative size-12 shrink-0 overflow-hidden rounded-md bg-muted">
                   {cwImage ? (
                     <CloudinaryImage src={cwImage} alt="" fill sizes="48px" className="object-contain" />
@@ -144,25 +164,63 @@ async function ProductDetail({ params }: Props) {
                 <div>
                   <CardTitle>{c.name}</CardTitle>
                   <CardDescription>
-                    Coloris {c.code} · {cwTotal} en stock
+                    Coloris {c.code} · {c.variants.length} taille{c.variants.length > 1 ? "s" : ""} · {cwTotal} en stock · {c.images.length} photo
+                    {c.images.length > 1 ? "s" : ""}
                   </CardDescription>
                 </div>
+                <div className="ml-auto">
+                  <DeleteColorwayButton colorwayId={c.id} name={c.name} />
+                </div>
               </CardHeader>
-              <CardContent>
-                <StockForm
-                  colorwayId={c.id}
-                  variants={c.variants.map((v) => ({
-                    id: v.id,
-                    sku: v.sku,
-                    label: formatSize(product.sizeSystem, v.size).replace(/^(Pointure|Taille) /, ""),
-                    stock: v.stock,
-                    reserved: reserved[v.id] ?? 0,
-                  }))}
-                />
+              <CardContent className="flex flex-col gap-6">
+                {c.variants.length > 0 ? (
+                  <StockForm
+                    colorwayId={c.id}
+                    variants={c.variants.map((v) => ({
+                      id: v.id,
+                      sku: v.sku,
+                      label: formatSize(product.sizeSystem, v.size).replace(/^(Pointure|Taille) /, ""),
+                      stock: v.stock,
+                      reserved: reserved[v.id] ?? 0,
+                    }))}
+                  />
+                ) : (
+                  <p className="m-0 text-sm text-destructive">Aucune taille : cochez-en ci-dessous pour vendre ce coloris.</p>
+                )}
+                <div className="grid gap-6 border-t pt-5 lg:grid-cols-[1fr_minmax(280px,380px)]">
+                  <div className="flex flex-col gap-2">
+                    <h3 className="m-0 text-sm font-semibold">Photos</h3>
+                    <ImageManager colorwayId={c.id} images={c.images} uploadEnabled={uploadEnabled} />
+                  </div>
+                  <div className="flex flex-col gap-6">
+                    <div className="flex flex-col gap-2">
+                      <h3 className="m-0 text-sm font-semibold">Tailles proposées</h3>
+                      <SizesForm
+                        colorwayId={c.id}
+                        grid={grid}
+                        sizes={c.variants.map((v) => v.size)}
+                        inStock={c.variants.filter((v) => v.stock > 0).map((v) => v.size)}
+                      />
+                    </div>
+                    <ColorwayInfoForm colorwayId={c.id} name={c.name} upperColor={c.upperColor} logoColor={c.logoColor} />
+                  </div>
+                </div>
               </CardContent>
             </Card>
           );
         })}
+        <Card className="gap-4">
+          <CardHeader>
+            <CardTitle>Ajouter un coloris</CardTitle>
+            <CardDescription>
+              {sizeSystemLabels[product.sizeSystem]}. Les tailles démarrent avec un stock de 0 ; les couleurs servent à la silhouette affichée
+              tant qu&apos;il n&apos;y a pas de photo.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <NewColorwayForm productId={product.id} grid={grid} defaultSizes={firstSizes ?? defaultSizes(product.sizeSystem, product.gender)} />
+          </CardContent>
+        </Card>
       </section>
     </>
   );

@@ -1,4 +1,7 @@
+import { Plus } from "lucide-react";
+import Link from "next/link";
 import { Suspense } from "react";
+import { Button } from "@/components/admin/ui/button";
 import DataPagination from "@/components/admin/DataPagination";
 import ProductsTable from "@/components/admin/products/ProductsTable";
 import ProductsToolbar from "@/components/admin/products/ProductsToolbar";
@@ -15,9 +18,16 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default function AdminProductsPage({ searchParams }: Props) {
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-5">
-      <div>
-        <h1 className="m-0 text-2xl font-bold tracking-tight">Produits et stock</h1>
-        <p className="m-0 text-sm text-muted-foreground">Stock total = somme des tailles de tous les coloris.</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="m-0 text-2xl font-bold tracking-tight">Produits et stock</h1>
+          <p className="m-0 text-sm text-muted-foreground">Stock total = somme des tailles de tous les coloris.</p>
+        </div>
+        <Button asChild>
+          <Link href="/admin/produits/nouveau">
+            <Plus /> Nouveau produit
+          </Link>
+        </Button>
       </div>
       <Suspense fallback={<ProductsSkeleton />}>
         <Products searchParams={searchParams} />

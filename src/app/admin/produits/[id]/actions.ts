@@ -2,7 +2,7 @@
 
 import { refresh, updateTag } from "next/cache";
 import type { Activity, Cushion, Gender, Terrain } from "@/generated/prisma/enums";
-import { activities, CURRENCIES, MAX_BADGE, MAX_DESCRIPTION, MAX_NAME, MAX_PRICE, MAX_STOCK } from "@/lib/admin/products";
+import { activities, CURRENCIES, MAX_BADGE, MAX_DESCRIPTION, MAX_NAME, MAX_STOCK, parseCents } from "@/lib/admin/products";
 import { cushionLabels, genderLabels, terrainLabels } from "@/lib/catalog";
 import { requireAdmin } from "@/server/auth";
 import { prisma } from "@/server/db";
@@ -23,13 +23,16 @@ function optionalInt(v: string, max: number): number | null | "invalid" {
   return Number.isInteger(n) && n >= 0 && n <= max ? n : "invalid";
 }
 
-/** « 149 », « 149,90 » ou « 149.9 » → centimes ; vide → null. */
-function parseCents(v: string): number | null | "invalid" {
-  if (v === "") return null;
-  const m = /^(\d{1,4})(?:[.,](\d{1,2}))?$/.exec(v.replace(/\s/g, ""));
-  if (!m) return "invalid";
-  const cents = Number(m[1]) * 100 + Number((m[2] ?? "0").padEnd(2, "0"));
-  return cents > 0 && cents <= MAX_PRICE * 100 ? cents : "invalid";
+
+/** Un produit ne peut être en ligne qu'avec un prix en euros et au moins un coloris doté de tailles. */
+async function publishBlocker(productId: string): Promise<string | null> {
+  const [eur, sized] = await Promise.all([
+    prisma.price.count({ where: { productId, currency: "EUR" } }),
+    prisma.colorway.count({ where: { productId, variants: { some: {} } } }),
+  ]);
+  if (!eur) return "Ajoutez un prix en euros avant de mettre le produit en ligne.";
+  if (!sized) return "Ajoutez un coloris avec ses tailles avant de mettre le produit en ligne.";
+  return null;
 }
 
 function done(slug: string, message: string): ActionState {
@@ -66,6 +69,10 @@ export async function saveProductInfo(productId: string, _prev: ActionState, for
   if (dropMm === "invalid") return { status: "error", message: "Drop : nombre entier de 0 à 20 mm." };
   if (weightGrams === "invalid") return { status: "error", message: "Poids : nombre entier de 0 à 2000 g." };
 
+  const published = form.get("published") === "on";
+  const blocker = published ? await publishBlocker(productId) : null;
+  if (blocker) return { status: "error", message: blocker };
+
   await prisma.product.update({
     where: { id: productId },
     data: {
@@ -79,7 +86,7 @@ export async function saveProductInfo(productId: string, _prev: ActionState, for
       dropMm,
       weightGrams,
       bestSeller: form.get("bestSeller") === "on",
-      published: form.get("published") === "on",
+      published,
     },
   });
   return done(product.slug, "Produit enregistré.");
@@ -89,6 +96,8 @@ export async function saveProductInfo(productId: string, _prev: ActionState, for
 export async function setPublished(productId: string, published: boolean): Promise<ActionState> {
   await requireAdmin();
   if (!isId(productId)) return { status: "error", message: "Produit inconnu." };
+  const blocker = published ? await publishBlocker(productId) : null;
+  if (blocker) return { status: "error", message: blocker };
   const product = await prisma.product.update({ where: { id: productId }, data: { published }, select: { slug: true } }).catch(() => null);
   if (!product) return { status: "error", message: "Produit introuvable." };
   return done(product.slug, published ? "Produit en ligne." : "Produit retiré de la boutique.");
