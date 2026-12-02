@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { MAX_QUANTITY } from "@/lib/cart";
 import { formatSize, type Currency } from "@/lib/catalog";
-import { CHECKOUT_TTL_MINUTES, formatOrderNumber, type CheckoutRequest, type CheckoutResponse } from "@/lib/checkout";
+import { CHECKOUT_TTL_MINUTES, formatOrderNumber, SHIPPING_COUNTRIES, type CheckoutRequest, type CheckoutResponse } from "@/lib/checkout";
 import { cloudinaryUrl } from "@/lib/cloudinary";
 import { getCartItems, MAX_CART_SKUS } from "./cart";
 import { prisma } from "./db";
@@ -29,7 +29,7 @@ import { getStripe, getStripePublishableKey, type Stripe } from "./stripe";
 type AllowedCountry = Stripe.Checkout.SessionCreateParams.ShippingAddressCollection.AllowedCountry;
 
 /** Pays de livraison proposés sur la page de paiement. */
-const SHIPPING_COUNTRIES: AllowedCountry[] = ["FR", "BE", "LU", "MC", "CH", "DE", "NL", "AT", "ES", "IT", "PT", "IE", "GB"];
+const STRIPE_SHIPPING_COUNTRIES: AllowedCountry[] = [...SHIPPING_COUNTRIES];
 
 /** Livraison offerte pour l'instant (frais à brancher ici plus tard). */
 const SHIPPING_CENTS = 0;
@@ -175,7 +175,7 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
             },
           },
         })),
-        shipping_address_collection: { allowed_countries: SHIPPING_COUNTRIES },
+        shipping_address_collection: { allowed_countries: STRIPE_SHIPPING_COUNTRIES },
         shipping_options: [
           {
             shipping_rate_data: {

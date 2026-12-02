@@ -33,3 +33,6 @@ export const formatOrderNumber = (n: number) => `SNK-${String(n).padStart(6, "0"
 export const PENDING_ORDER_KEY = "sneakly-pending-order";
 
 export const isOrderId = (id: string) => /^[a-z0-9]{20,40}$/.test(id);
+
+/** Pays livrés (adresse demandée au paiement Stripe, et liste affichée dans les CGV). */
+export const SHIPPING_COUNTRIES = ["FR", "BE", "LU", "MC", "CH", "DE", "NL", "AT", "ES", "IT", "PT", "IE", "GB"] as const;
