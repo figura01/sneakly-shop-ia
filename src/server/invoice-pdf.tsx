@@ -19,15 +19,15 @@ const MUTED = "#5A6B6A";
 const LINE = "#DCE6E2";
 
 const s = StyleSheet.create({
-  page: { padding: 44, fontSize: 9.5, fontFamily: "Helvetica", color: INK, lineHeight: 1.4 },
+  page: { padding: 44, fontSize: 9.5, fontFamily: "Helvetica", color: INK },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 28 },
-  brand: { fontSize: 22, fontFamily: "Helvetica-Bold", letterSpacing: -0.5, lineHeight: 1.2 },
+  brand: { fontSize: 22, fontFamily: "Helvetica-Bold", letterSpacing: -0.5 },
   bar: { width: 36, height: 4, backgroundColor: "#F5C518", marginTop: 4 },
-  title: { fontSize: 16, fontFamily: "Helvetica-Bold", textAlign: "right", lineHeight: 1.2, marginBottom: 4 },
+  title: { fontSize: 16, fontFamily: "Helvetica-Bold", textAlign: "right", marginBottom: 6 },
   muted: { color: MUTED },
   bold: { fontFamily: "Helvetica-Bold" },
   parties: { flexDirection: "row", gap: 24, marginBottom: 24 },
-  party: { flex: 1, padding: 12, backgroundColor: "#F3F7F6", borderRadius: 4 },
+  party: { flex: 1, padding: 12, backgroundColor: "#F3F7F6", borderRadius: 4, gap: 2 },
   label: { fontSize: 8, color: MUTED, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 4 },
   th: { flexDirection: "row", borderBottomWidth: 1.5, borderBottomColor: INK, paddingBottom: 5, fontFamily: "Helvetica-Bold" },
   tr: { flexDirection: "row", borderBottomWidth: 0.75, borderBottomColor: LINE, paddingVertical: 7 },
@@ -59,7 +59,7 @@ function InvoiceDocument({ number, issuedAt, d }: { number: string; issuedAt: st
             <Text style={s.brand}>Sneakly</Text>
             <View style={s.bar} />
           </View>
-          <View>
+          <View style={{ alignItems: "flex-end" }}>
             <Text style={s.title}>Facture</Text>
             <Text style={{ textAlign: "right" }}>N° {number}</Text>
             <Text style={[s.muted, { textAlign: "right" }]}>Émise le {date(issuedAt)}</Text>
