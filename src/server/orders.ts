@@ -7,13 +7,15 @@ import { CHECKOUT_TTL_MINUTES, formatOrderNumber, type CheckoutRequest, type Che
 import { cloudinaryUrl } from "@/lib/cloudinary";
 import { getCartItems, MAX_CART_SKUS } from "./cart";
 import { prisma } from "./db";
-import { getStripe, type Stripe } from "./stripe";
+import { getStripe, getStripePublishableKey, type Stripe } from "./stripe";
 
 // ---------------------------------------------------------------------------
-// Commande et paiement (Stripe Checkout, page de paiement hébergée par Stripe)
+// Commande et paiement (Stripe Checkout intégré au site, page /paiement)
 //
 // 1. « Commander » : prix et stock relus en base (jamais ceux du navigateur), commande PENDING
 //    créée et stock réservé dans la même transaction, puis session Stripe de 35 minutes.
+//    Le formulaire de paiement Stripe s'affiche dans la page /paiement du site (« embedded checkout »).
+//    Sans clé publique Stripe configurée, repli sur la page de paiement hébergée par Stripe.
 // 2. Paiement accepté : le webhook (ou le retour de paiement sur le site, en secours) passe la commande en PAID.
 // 3. Paiement abandonné, annulé ou refusé : la commande passe en CANCELED et le stock est rendu.
 //
@@ -138,11 +140,18 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
     throw error;
   }
 
+  // Formulaire intégré au site si la clé publique est là, sinon page hébergée par Stripe
+  const embedded = Boolean(getStripePublishableKey());
+  // Retour sur le catalogue, où une modale confirme la commande (voir PaymentReturn)
+  const returnUrl = `${origin}/running?paiement={CHECKOUT_SESSION_ID}`;
   let session: Stripe.Checkout.Session;
   try {
     session = await stripe.checkout.sessions.create(
       {
         mode: "payment",
+        ...(embedded
+          ? { ui_mode: "embedded_page", return_url: returnUrl }
+          : { success_url: returnUrl, cancel_url: `${origin}/commande/annulee?commande=${order.id}` }),
         locale: "fr",
         client_reference_id: order.id,
         customer_email: customer?.email,
@@ -179,10 +188,15 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
           },
         ],
         phone_number_collection: { enabled: true },
+        // Couleurs de la boutique sur le formulaire Stripe (Barlow n'est pas proposée par Stripe)
+        branding_settings: {
+          display_name: "Sneakly",
+          background_color: "#ffffff",
+          button_color: "#002F2F",
+          border_style: "pill",
+          font_family: "inter",
+        },
         expires_at: Math.floor(expiresAt.getTime() / 1000),
-        // Retour sur le catalogue, où une modale confirme la commande (voir PaymentReturn)
-        success_url: `${origin}/running?paiement={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${origin}/commande/annulee?commande=${order.id}`,
       },
       // Un nouvel essai réseau du SDK ne crée pas une seconde session pour la même commande
       { idempotencyKey: `checkout-${order.id}` },
@@ -191,12 +205,13 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
     await cancelOrder(order.id);
     throw error;
   }
-  if (!session.url) {
+  const url = embedded ? `/paiement?commande=${order.id}` : session.url;
+  if (!url || (embedded && !session.client_secret)) {
     await cancelOrder(order.id);
-    throw new Error(`Session Stripe ${session.id} sans URL de paiement`);
+    throw new Error(`Session Stripe ${session.id} sans page de paiement`);
   }
   await prisma.order.update({ where: { id: order.id }, data: { stripeSessionId: session.id } });
-  return { status: "ok", url: session.url, orderId: order.id };
+  return { status: "ok", url, orderId: order.id };
 }
 
 async function changed(skus: string[], currency: Currency): Promise<CheckoutResponse> {
@@ -302,6 +317,42 @@ export async function abandonCheckout(orderId: string) {
     }
   }
   return (await prisma.order.findUnique({ where: { id: orderId }, select: { status: true } }))?.status ?? null;
+}
+
+export type PaymentPage =
+  | { status: "open"; clientSecret: string; orderNumber: string; expiresAt: Date | null }
+  | { status: "complete"; sessionId: string }
+  | { status: "closed" }
+  | { status: "not-found" }
+  | { status: "unconfigured" };
+
+/**
+ * Page /paiement?commande=… : session Stripe de la commande, pour afficher le formulaire de paiement intégré.
+ * Si la commande est déjà payée (ou en cours), on renvoie vers la confirmation ; si elle est annulée ou
+ * expirée, le client repasse par son panier.
+ */
+export async function getPaymentPage(orderId: string): Promise<PaymentPage> {
+  await connection(); // toujours au moment de la requête, jamais au prérendu
+  const stripe = getStripe();
+  if (!stripe || !getStripePublishableKey()) return { status: "unconfigured" };
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: { status: true, number: true, stripeSessionId: true, expiresAt: true },
+  });
+  if (!order?.stripeSessionId) return { status: "not-found" };
+  if (order.status === "CANCELED") return { status: "closed" };
+  const session = await stripe.checkout.sessions.retrieve(order.stripeSessionId);
+  if (order.status === "PAID" || session.status === "complete") return { status: "complete", sessionId: session.id };
+  if (session.status !== "open" || !session.client_secret) {
+    await syncCheckoutSession(session); // session expirée : stock rendu tout de suite
+    return { status: "closed" };
+  }
+  return {
+    status: "open",
+    clientSecret: session.client_secret,
+    orderNumber: formatOrderNumber(order.number),
+    expiresAt: order.expiresAt,
+  };
 }
 
 /**
