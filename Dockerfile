@@ -24,7 +24,9 @@ RUN npm run build
 # À retirer quand le catalogue sera géré depuis une administration.
 FROM node:22-alpine AS migrate
 WORKDIR /app
-ENV NEXT_TELEMETRY_DISABLED=1
+# NODE_ENV=production : le seed ne crée pas le compte admin de développement (voir prisma/seed-admin.ts)
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1
 COPY --from=build /app ./
 CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed"]
 

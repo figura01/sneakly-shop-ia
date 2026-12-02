@@ -84,3 +84,101 @@ a {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* ---------------------------------------------------------------------------
+   Administration (/admin) : jetons de couleur de shadcn/ui
+   Actifs seulement quand la page contient .admin-root (sélecteur :has sur <html>), y compris pour
+   les menus et fenêtres que Radix affiche hors de la page (portails sous <body>).
+   --muted et --border existent déjà côté boutique avec un autre sens : ils sont redéfinis ici.
+   --------------------------------------------------------------------------- */
+:root:has(.admin-root) {
+  --background: #ffffff;
+  --foreground: #0f2121;
+  --card: #ffffff;
+  --card-foreground: #0f2121;
+  --popover: #ffffff;
+  --popover-foreground: #0f2121;
+  --primary: #002f2f;
+  --primary-foreground: #ffffff;
+  --secondary: #eef3f1;
+  --secondary-foreground: #002f2f;
+  --muted: #f1f5f4;
+  --muted-foreground: #5a6b6a;
+  --accent: #e6eeeb;
+  --accent-foreground: #002f2f;
+  --destructive: #c62828;
+  --success: #15803d;
+  --warning: #f5c518;
+  --warning-foreground: #6b5300;
+  --info: #046380;
+  --border: #dfe7e4;
+  --input: #d3dedb;
+  --ring: #046380;
+  --sidebar: #f6f9f8;
+  --chart: #046380;
+}
+
+:root[data-theme="dark"]:has(.admin-root) {
+  --background: #0b1515;
+  --foreground: #e6efed;
+  --card: #101c1c;
+  --card-foreground: #e6efed;
+  --popover: #101c1c;
+  --popover-foreground: #e6efed;
+  --primary: #e6efed;
+  --primary-foreground: #0b1717;
+  --secondary: #1a2a29;
+  --secondary-foreground: #e6efed;
+  --muted: #162423;
+  --muted-foreground: #93a8a5;
+  --accent: #1c2e2d;
+  --accent-foreground: #e6efed;
+  --destructive: #f26d6d;
+  --success: #4ade80;
+  --warning: #f5c518;
+  --warning-foreground: #f5d76a;
+  --info: #6cc7da;
+  --border: #223433;
+  --input: #2a3d3c;
+  --ring: #6cc7da;
+  --sidebar: #0e1919;
+  --chart: #6cc7da;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-chart: var(--chart);
+}
+
+@layer base {
+  .admin-root,
+  .admin-root *,
+  [data-slot] {
+    border-color: var(--border);
+    outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+  }
+  :root:has(.admin-root) body {
+    background: var(--background);
+    color: var(--foreground);
+  }
+}

@@ -2,11 +2,13 @@
 // - les produits, coloris et prix sont créés ou mis à jour (clés : slug, slug + code coloris, devise) ;
 // - les tailles (SKU) manquantes sont créées avec un stock de départ ; l'ordre des tailles est mis à jour,
 //   mais le stock d'une taille existante n'est jamais écrasé ;
-// - rien n'est supprimé.
+// - rien n'est supprimé ;
+// - un compte administrateur est créé (voir prisma/seed-admin.ts : jamais de mot de passe par défaut en production).
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type Currency } from "../src/generated/prisma/client";
 import { PRODUCT_IMAGE_FOLDER } from "../src/lib/cloudinary";
+import { seedAdmin } from "./seed-admin";
 import { pricesFor, products, stockFor } from "./seed-data";
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
@@ -85,6 +87,8 @@ async function main() {
       }
     });
   }
+
+  await seedAdmin(prisma);
 
   console.log(`Seed : ${products.length} produits, ${variantCount} nouvelles tailles, ${imageCount} nouvelles photos.`);
 }

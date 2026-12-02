@@ -182,34 +182,51 @@ enum OrderStatus {
   CANCELED // paiement abandonné, expiré ou refusé : stock rendu
 }
 
+// Préparation et livraison d'une commande payée, suivies depuis l'administration
+enum FulfillmentStatus {
+  UNFULFILLED // à préparer
+  PREPARING // en préparation
+  SHIPPED // expédiée (numéro de suivi facultatif)
+  DELIVERED // livrée
+}
+
 model Order {
-  id                    String      @id @default(cuid())
+  id                    String            @id @default(cuid())
   // Numéro lisible donné au client (affiché « SNK-001042 »)
-  number                Int         @unique @default(autoincrement())
-  status                OrderStatus @default(PENDING)
+  number                Int               @unique @default(autoincrement())
+  status                OrderStatus       @default(PENDING)
   currency              Currency
   subtotalCents         Int
-  shippingCents         Int         @default(0)
+  shippingCents         Int               @default(0)
   totalCents            Int
   // Compte client : vide pour une commande invitée. Le compte supprimé, la commande reste (sans compte).
   userId                String?
-  user                  User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user                  User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
   // Coordonnées saisies sur la page de paiement Stripe
   email                 String?
   customerName          String?
   phone                 String?
   shippingAddress       Json?
-  stripeSessionId       String?     @unique
-  stripePaymentIntentId String?     @unique
+  stripeSessionId       String?           @unique
+  stripePaymentIntentId String?           @unique
   // Fin de validité de la session Stripe (et de la réservation du stock)
   expiresAt             DateTime?
   paidAt                DateTime?
-  createdAt             DateTime    @default(now())
-  updatedAt             DateTime    @updatedAt
+  // Suivi d'expédition (administration)
+  fulfillmentStatus     FulfillmentStatus @default(UNFULFILLED)
+  carrier               String?
+  trackingNumber        String?
+  shippedAt             DateTime?
+  deliveredAt           DateTime?
+  // Note interne, jamais montrée au client
+  adminNote             String?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
 
   items OrderItem[]
 
   @@index([status, createdAt])
+  @@index([status, fulfillmentStatus, createdAt])
   @@index([status, expiresAt])
   @@index([userId])
   @@index([email])
