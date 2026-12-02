@@ -118,8 +118,39 @@ Connexion par e-mail + mot de passe, Google et Facebook ([Better Auth](https://w
 | `BETTER_AUTH_SECRET` | Obligatoire. Clé des sessions : `openssl rand -base64 32` |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Facultatif. Redirection autorisée : `<SITE_URL>/api/auth/callback/google` |
 | `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET` | Facultatif. Redirection OAuth valide : `<SITE_URL>/api/auth/callback/facebook` |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Facultatif. Compte administrateur créé par le seed (voir ci-dessous) |
 
 Sans identifiants Google ou Facebook, le bouton correspondant n'est pas affiché.
+
+### Compte administrateur du seed
+
+`npm run db:seed` (et le service Docker `migrate`) crée un compte administrateur (`prisma/seed-admin.ts`) :
+
+- **En local** : `admin@admin.com` / `admin1234`, sauf si `ADMIN_EMAIL` et `ADMIN_PASSWORD` sont renseignés.
+- **En production** (`NODE_ENV=production`, image `migrate` comprise) : seulement si `ADMIN_EMAIL` et `ADMIN_PASSWORD`
+  sont renseignés. Le compte de développement n'y est jamais créé.
+- Un compte qui existe déjà reçoit le rôle `ADMIN`, son mot de passe n'est jamais modifié.
+
+## Administration (`/admin`)
+
+Back-office réservé au rôle `ADMIN`, construit avec [shadcn/ui](https://ui.shadcn.com) (composants copiés dans
+`src/components/admin/ui`, utilisés seulement sous `/admin` : la boutique garde son propre design).
+
+- Tableau de bord : chiffre d'affaires et commandes payées sur 30 jours (comparés aux 30 jours précédents),
+  commandes à expédier, ruptures et stock faible, commandes payées par jour, dernières commandes.
+- `/admin/commandes` : tableau [TanStack Table](https://tanstack.com/table) v9, pagination, tri et filtres faits
+  côté serveur (Prisma) et gardés dans l'URL (`?q=…&paiement=payee&expedition=a-expedier&tri=total&ordre=asc&page=2&par=50`).
+- `/admin/commandes/[id]` : articles, client, adresse, paiement (lien vers Stripe), historique, suivi d'expédition
+  (statut, transporteur, n° de suivi), note interne, annulation d'une commande en attente (stock rendu).
+- `/admin/produits` : liste paginée côté serveur (recherche nom / slug / SKU, filtres univers, type, mise en ligne,
+  ruptures ; tri par nom, sortie, prix EUR ou stock total).
+- `/admin/produits/[id]` : informations, mise en ligne, prix fixes par devise (prix barré facultatif) et stock par
+  coloris et taille. Le stock enregistre la **différence** saisie (+3, −2), pas la valeur : une commande passée
+  pendant la saisie n'est pas annulée. Chaque modification vide le cache du catalogue (la boutique est à jour aussitôt).
+- Le seed ne crée que les produits, coloris, prix et tailles manquants : il ne modifie jamais ce qui a été changé ici.
+- Couleurs : jetons shadcn dans `src/app/globals.css`, actifs seulement quand la page contient `.admin-root`.
+- Ajouter un composant : `npx shadcn@latest add <composant>` (réglages dans `components.json`), puis vérifier
+  que `globals.css` n'a pas été réécrit.
 
 ## Structure
 

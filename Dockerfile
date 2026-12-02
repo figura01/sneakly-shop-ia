@@ -19,12 +19,14 @@ RUN npm run build
 
 # ---- Migrations ----
 # Image utilitaire avec toutes les dépendances : lancée une fois avant l'app.
-# Applique les migrations puis le catalogue de démonstration (seed rejouable :
-# il crée ou met à jour les produits, sans jamais écraser un stock ni rien supprimer).
-# À retirer quand le catalogue sera géré depuis une administration.
+# Applique les migrations puis le catalogue de démonstration (seed rejouable : il ne crée que ce qui
+# manque, sans jamais modifier un produit, un prix ou un stock existant, ni rien supprimer ; le catalogue
+# se gère dans /admin/produits).
 FROM node:22-alpine AS migrate
 WORKDIR /app
-ENV NEXT_TELEMETRY_DISABLED=1
+# NODE_ENV=production : le seed ne crée pas le compte admin de développement (voir prisma/seed-admin.ts)
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1
 COPY --from=build /app ./
 CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed"]
 
