@@ -7,6 +7,7 @@ import { CHECKOUT_TTL_MINUTES, formatOrderNumber, type CheckoutRequest, type Che
 import { cloudinaryUrl } from "@/lib/cloudinary";
 import { getCartItems, MAX_CART_SKUS } from "./cart";
 import { prisma } from "./db";
+import { ensureInvoice } from "./invoices";
 import { getStripe, getStripePublishableKey, type Stripe } from "./stripe";
 
 // ---------------------------------------------------------------------------
@@ -272,15 +273,28 @@ async function markPaid(orderId: string, session: Stripe.Checkout.Session) {
       }
       return true;
     });
-    if (revived) console.error(`Commande ${orderId} payée après son annulation : stock repris, à vérifier.`);
+    if (revived) {
+      console.error(`Commande ${orderId} payée après son annulation : stock repris, à vérifier.`);
+      await issueInvoice(orderId);
+    }
     return;
   }
+  await issueInvoice(orderId);
 
   const order = await prisma.order.findUnique({ where: { id: orderId }, select: { totalCents: true, currency: true } });
   if (order && (session.amount_total !== order.totalCents || session.currency !== order.currency.toLowerCase())) {
     console.error(
       `Commande ${orderId} : montant payé ${session.amount_total} ${session.currency}, attendu ${order.totalCents} ${order.currency}.`,
     );
+  }
+}
+
+/** Facture émise au paiement. Un échec ne bloque pas le paiement : elle sera émise à la première demande. */
+async function issueInvoice(orderId: string) {
+  try {
+    await ensureInvoice(orderId);
+  } catch (error) {
+    console.error(`Facture de la commande ${orderId} non émise :`, error);
   }
 }
 
@@ -390,6 +404,9 @@ const orderSelect = {
   shippingAddress: true,
   paidAt: true,
   userId: true,
+  fulfillmentStatus: true,
+  carrier: true,
+  trackingNumber: true,
   items: {
     orderBy: { id: "asc" },
     select: {
@@ -440,15 +457,25 @@ export async function confirmCheckout(sessionId: string): Promise<ConfirmationRe
  * Si son adresse e-mail est vérifiée (connexion Google, par exemple), on y ajoute aussi les commandes
  * passées en invité avec cette adresse avant la création du compte.
  */
-export async function listCustomerOrders(user: { id: string; email: string; emailVerified: boolean }) {
+type CustomerRef = { id: string; email: string; emailVerified: boolean };
+
+/** Commandes visibles par un client : les siennes, et ses commandes invitées si son adresse est vérifiée. */
+const customerOrdersWhere = (user: CustomerRef) => ({
+  status: { not: "CANCELED" as const },
+  OR: [
+    { userId: user.id },
+    ...(user.emailVerified ? [{ userId: null, email: { equals: user.email, mode: "insensitive" as const } }] : []),
+  ],
+});
+
+/** La commande appartient-elle à ce client (même règle que la page /compte) ? */
+export async function isCustomerOrder(user: CustomerRef, orderId: string) {
+  return (await prisma.order.count({ where: { id: orderId, ...customerOrdersWhere(user) } })) > 0;
+}
+
+export async function listCustomerOrders(user: CustomerRef) {
   return prisma.order.findMany({
-    where: {
-      status: { not: "CANCELED" },
-      OR: [
-        { userId: user.id },
-        ...(user.emailVerified ? [{ userId: null, email: { equals: user.email, mode: "insensitive" as const } }] : []),
-      ],
-    },
+    where: customerOrdersWhere(user),
     orderBy: { createdAt: "desc" },
     take: 50,
     select: { ...orderSelect, createdAt: true },

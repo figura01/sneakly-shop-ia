@@ -11,6 +11,14 @@ import { formatOrderNumber } from "@/lib/checkout";
 import { getSession, isAdmin } from "@/server/auth";
 import { listCustomerOrders, type CustomerOrder } from "@/server/orders";
 
+/** Suivi d'expédition vu par le client. */
+const fulfillmentLabels = {
+  UNFULFILLED: "En préparation",
+  PREPARING: "En préparation",
+  SHIPPED: "Expédiée",
+  DELIVERED: "Livrée",
+} as const;
+
 export const metadata: Metadata = {
   title: "Mon compte · Sneakly",
   robots: { index: false },
@@ -102,7 +110,20 @@ function OrderRow({ order }: { order: CustomerOrder }) {
           {order.items.map((i) => i.productName).join(", ")}
         </p>
       </div>
-      <p className="m-0 text-xl font-extrabold">{formatPrice(order.totalCents, order.currency)}</p>
+      <div className="flex flex-col gap-1 sm:items-end">
+        <p className="m-0 text-xl font-extrabold">{formatPrice(order.totalCents, order.currency)}</p>
+        {order.status === "PAID" && (
+          <>
+            <p className="m-0 text-sm text-muted">
+              {fulfillmentLabels[order.fulfillmentStatus]}
+              {order.trackingNumber && ` · ${[order.carrier, order.trackingNumber].filter(Boolean).join(" ")}`}
+            </p>
+            <a href={`/compte/commandes/${order.id}/facture`} target="_blank" className="link-hover text-sm font-semibold text-link">
+              Télécharger la facture (PDF)
+            </a>
+          </>
+        )}
+      </div>
     </li>
   );
 }

@@ -223,7 +223,8 @@ model Order {
   createdAt             DateTime          @default(now())
   updatedAt             DateTime          @updatedAt
 
-  items OrderItem[]
+  items   OrderItem[]
+  invoice Invoice?
 
   @@index([status, createdAt])
   @@index([status, fulfillmentStatus, createdAt])
@@ -338,4 +339,55 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+// ---------------------------------------------------------------------------
+// Paramètres de la boutique et factures
+//
+// ShopSettings : une seule ligne (id = 1), modifiable dans /admin/parametres : identité légale du
+//                vendeur (factures, mentions légales) et régime de TVA.
+// Invoice      : facture d'une commande payée, numérotée sans trou par année (FA-2026-000001).
+//                `data` fige vendeur, client, lignes et TVA au moment de l'émission : une facture
+//                émise ne change plus, même si les paramètres ou le produit changent ensuite.
+// ---------------------------------------------------------------------------
+
+enum VatMode {
+  STANDARD // prix TTC, TVA à `vatRateBps` incluse
+  EXEMPT // franchise en base : « TVA non applicable, art. 293 B du CGI »
+}
+
+model ShopSettings {
+  id            Int      @id @default(1)
+  legalName     String
+  legalForm     String
+  shareCapital  String?
+  address       String // plusieurs lignes
+  siret         String
+  rcs           String?
+  vatNumber     String?
+  vatMode       VatMode  @default(STANDARD)
+  vatRateBps    Int      @default(2000) // 20 % = 2000 points de base
+  email         String
+  phone         String?
+  invoicePrefix String   @default("FA")
+  invoiceNote   String? // mention libre en bas des factures
+  updatedAt     DateTime @updatedAt
+}
+
+model Invoice {
+  id         String   @id @default(cuid())
+  // Numéro affiché « FA-2026-000001 » : préfixe, année d'émission, rang dans l'année
+  number     String   @unique
+  year       Int
+  sequence   Int
+  orderId    String   @unique
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  issuedAt   DateTime @default(now())
+  currency   Currency
+  totalCents Int
+  vatCents   Int
+  data       Json
+
+  @@unique([year, sequence])
+  @@index([issuedAt])
 }

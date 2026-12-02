@@ -1,4 +1,4 @@
-import { ArrowLeft, ExternalLink, UserRound } from "lucide-react";
+import { ArrowLeft, Download, ExternalLink, FileText, UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -213,6 +213,31 @@ async function OrderDetail({ params }: Props) {
               )}
             </CardContent>
           </Card>
+
+          {order.status === "PAID" && (
+            <Card className="gap-4">
+              <CardHeader>
+                <CardTitle>Facture</CardTitle>
+                <CardDescription>
+                  {order.invoice
+                    ? `N° ${order.invoice.number}, émise le ${formatAdminDate(order.invoice.issuedAt, false)}`
+                    : "Pas encore émise : elle le sera à la première ouverture."}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-wrap gap-2">
+                <Button asChild variant="outline" size="sm">
+                  <a href={`/admin/commandes/${order.id}/facture`} target="_blank" rel="noreferrer">
+                    <FileText /> {order.invoice ? "Voir la facture" : "Émettre et voir la facture"}
+                  </a>
+                </Button>
+                <Button asChild variant="ghost" size="sm">
+                  <a href={`/admin/commandes/${order.id}/facture?telecharger`}>
+                    <Download /> Télécharger
+                  </a>
+                </Button>
+              </CardContent>
+            </Card>
+          )}
 
           <Card className="gap-4">
             <CardHeader>
