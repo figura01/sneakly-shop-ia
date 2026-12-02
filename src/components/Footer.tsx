@@ -1,6 +1,14 @@
 import Link from "next/link";
 import { footerColumns } from "@/data/catalog";
 
+// Liens déjà en place ; les autres attendront leur page
+const hrefs: Record<string, string> = {
+  Contact: "/mentions-legales#contact",
+  Livraison: "/cgv#livraison",
+  Retours: "/cgv#retractation",
+  Suivi: "/compte",
+};
+
 async function CurrentYear() {
   "use cache";
   return new Date().getFullYear();
@@ -14,7 +22,7 @@ export default function Footer() {
           <div key={col.title} className="flex flex-col gap-2.5">
             <span className="font-bold text-white">{col.title}</span>
             {col.links.map((l) => (
-              <Link key={l} href="#" className="text-footer-ink hover:text-white hover:underline">
+              <Link key={l} href={hrefs[l] ?? "#"} className="text-footer-ink hover:text-white hover:underline">
                 {l}
               </Link>
             ))}
@@ -23,7 +31,17 @@ export default function Footer() {
       </div>
       <div className="mx-auto flex max-w-[1440px] flex-wrap justify-between gap-3 border-t border-[#0D4040] px-4 pt-5 pb-9 text-xs sm:px-8">
         <span>© <CurrentYear /> Sneakly</span>
-        <span>Confidentialité · Conditions · Cookies</span>
+        <nav aria-label="Informations légales" className="flex flex-wrap gap-x-4 gap-y-1">
+          <Link href="/mentions-legales" className="text-footer-ink hover:text-white hover:underline">
+            Mentions légales
+          </Link>
+          <Link href="/cgv" className="text-footer-ink hover:text-white hover:underline">
+            CGV
+          </Link>
+          <Link href="/confidentialite" className="text-footer-ink hover:text-white hover:underline">
+            Confidentialité et cookies
+          </Link>
+        </nav>
       </div>
     </footer>
   );

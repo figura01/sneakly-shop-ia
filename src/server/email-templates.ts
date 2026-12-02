@@ -8,7 +8,9 @@ import { formatPrice, type Currency } from "@/lib/catalog";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export const siteUrl = () => (process.env.SITE_URL || "https://sneakly-shop.laurent-vuillaume.ovh").replace(/\/$/, "");
+import { siteUrl } from "@/lib/site";
+
+export { siteUrl };
 
 type Shop = { legalName: string; address: string; email: string };
 

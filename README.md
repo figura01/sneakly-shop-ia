@@ -152,6 +152,20 @@ Sans identifiants Google ou Facebook, le bouton correspondant n'est pas affiché
 - Chaque e-mail automatique part une seule fois (webhook reçu deux fois compris) ; un échec n'empêche ni le paiement
   ni l'expédition. La fiche commande montre les dates d'envoi et permet de renvoyer chaque e-mail.
 
+## Pages légales et SEO
+
+- `/mentions-legales`, `/cgv`, `/confidentialite` : textes alimentés par les paramètres de la boutique
+  (`/admin/parametres` : raison sociale, SIRET, adresse, TVA…), mis en cache et rafraîchis à l'enregistrement.
+  Liens dans le pied de page, mention des CGV sous le bouton « Commander » du panier. Projet fictif : les textes le
+  signalent ; une vraie boutique doit les faire relire et désigner un médiateur de la consommation.
+- Pas de bandeau cookies : seuls le cookie de session, ceux de Stripe au paiement et le stockage local (panier, thème)
+  sont utilisés, tous exemptés de consentement. Ajouter un outil de mesure d'audience ou publicitaire imposerait un bandeau.
+- `/sitemap.xml` (accueil, `/running` et ses pages par terrain, fiches en ligne, pages légales) et `/robots.txt`
+  (pages privées exclues), générés à la demande avec `SITE_URL`.
+- Données structurées : `Product` sur chaque fiche (prix, disponibilité, livraison offerte, retour sous 14 jours),
+  `WebSite` et `OnlineStore` sur l'accueil. Balises canonical et Open Graph sur les pages publiques, `noindex` sur les
+  pages privées et les combinaisons fines de filtres.
+
 ## Administration (`/admin`)
 
 Back-office réservé au rôle `ADMIN`, construit avec [shadcn/ui](https://ui.shadcn.com) (composants copiés dans

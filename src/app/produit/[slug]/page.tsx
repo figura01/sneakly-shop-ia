@@ -18,6 +18,7 @@ import {
   type ProductType,
 } from "@/lib/catalog";
 import { cloudinaryUrl } from "@/lib/cloudinary";
+import { absoluteUrl } from "@/lib/site";
 import { getProductBySlug, getRelatedProducts } from "@/server/products";
 
 // Typé à la main (voir /running) : PageProps<…> n'est généré qu'au build, après la vérification des types en CI.
@@ -112,6 +113,8 @@ async function Product({ params, searchParams }: Props) {
     name: product.name,
     description: product.description,
     brand: { "@type": "Brand", name: "Sneakly" },
+    url: absoluteUrl(`/produit/${product.slug}`),
+    sku: product.colorways[0]?.variants[0]?.sku,
     image: product.colorways.flatMap((c) => c.images.map((i) => cloudinaryUrl(i.url, { width: 1200 }))),
     ...(price && {
       offers: {
@@ -119,7 +122,26 @@ async function Product({ params, searchParams }: Props) {
         price: (price.amountCents / 100).toFixed(2),
         priceCurrency: currency,
         availability: `https://schema.org/${inStock ? "InStock" : "OutOfStock"}`,
-        url: `/produit/${product.slug}`,
+        url: absoluteUrl(`/produit/${product.slug}`),
+        seller: { "@type": "Organization", name: "Sneakly" },
+        // Livraison offerte et retour sous 14 jours (CGV) : affichés dans les résultats enrichis
+        shippingDetails: {
+          "@type": "OfferShippingDetails",
+          shippingRate: { "@type": "MonetaryAmount", value: 0, currency },
+          shippingDestination: { "@type": "DefinedRegion", addressCountry: "FR" },
+          deliveryTime: {
+            "@type": "ShippingDeliveryTime",
+            handlingTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 2, unitCode: "DAY" },
+            transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 4, unitCode: "DAY" },
+          },
+        },
+        hasMerchantReturnPolicy: {
+          "@type": "MerchantReturnPolicy",
+          applicableCountry: "FR",
+          returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+          merchantReturnDays: 14,
+          returnMethod: "https://schema.org/ReturnByMail",
+        },
       },
     }),
   };

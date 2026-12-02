@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Barlow } from "next/font/google";
 import CartProvider from "@/components/cart/CartProvider";
+import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const barlow = Barlow({
@@ -12,10 +13,13 @@ const barlow = Barlow({
 
 export const metadata: Metadata = {
   // Base des URL absolues (balises canonical, Open Graph). SITE_URL permet de la changer sans toucher au code.
-  metadataBase: new URL(process.env.SITE_URL ?? "https://sneakly-shop.laurent-vuillaume.ovh"),
+  metadataBase: new URL(siteUrl()),
   title: "Sneakly · Sneakers et chaussures de running",
   description:
     "Sneakers urbaines et chaussures de running : trouvez la paire adaptée à votre terrain.",
+  // Valeurs par défaut des aperçus de partage (chaque page peut les compléter)
+  openGraph: { siteName: "Sneakly", locale: "fr_FR", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 // Applique le thème avant le premier rendu pour éviter un flash clair/sombre.

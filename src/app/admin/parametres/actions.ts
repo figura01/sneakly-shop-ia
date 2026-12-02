@@ -1,9 +1,10 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import type { FormState } from "@/components/admin/FormFeedback";
 import { requireAdmin } from "@/server/auth";
 import { prisma } from "@/server/db";
+import { SETTINGS_TAG } from "@/server/settings";
 
 const text = (v: FormDataEntryValue | null, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
@@ -44,6 +45,7 @@ export async function saveSettings(_prev: FormState, form: FormData): Promise<Fo
       invoiceNote: optional("invoiceNote", 500),
     },
   });
+  updateTag(SETTINGS_TAG);
   refresh();
   return { status: "ok", message: "Paramètres enregistrés. Ils s'appliquent aux prochaines factures." };
 }

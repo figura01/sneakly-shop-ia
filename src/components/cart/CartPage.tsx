@@ -143,6 +143,13 @@ export default function CartPage() {
         >
           {submitting ? "Redirection vers le paiement…" : "Commander"}
         </button>
+        <p className="m-0 text-xs text-muted">
+          En commandant, vous acceptez nos{" "}
+          <Link href="/cgv" className="text-link underline">
+            conditions générales de vente
+          </Link>{" "}
+          et reconnaissez votre droit de rétractation de 14 jours.
+        </p>
         <p role="status" className="m-0 min-h-5 text-sm font-semibold">
           {checkoutMessage}
         </p>
