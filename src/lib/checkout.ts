@@ -17,7 +17,7 @@ export type CheckoutRequest = {
 };
 
 export type CheckoutResponse =
-  // Session Stripe créée : le navigateur part sur la page de paiement
+  // Session Stripe créée : le navigateur part sur la page de paiement (/paiement du site, ou Stripe en repli)
   | { status: "ok"; url: string; orderId: string }
   // Stock ou prix changés depuis l'affichage du panier : état à jour des articles, pour le corriger
   | { status: "changed"; items: CartItemInfo[] }

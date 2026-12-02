@@ -67,11 +67,11 @@ Libellés français, slugs d'URL des terrains et formatage des prix : `src/lib/c
 
 ## Paiement (Stripe Checkout)
 
-Commande invitée, payée sur la page de paiement hébergée par Stripe (carte, Apple Pay, Google Pay… selon les moyens activés dans le tableau de bord Stripe). Aucune donnée de carte ne passe par le site.
+Commande invitée ou rattachée au compte, payée sur la page `/paiement` du site, où s'affiche le formulaire de paiement Stripe intégré (Embedded Checkout ; repli sur la page hébergée par Stripe sans clé publique) (carte, Apple Pay, Google Pay… selon les moyens activés dans le tableau de bord Stripe). Aucune donnée de carte ne passe par le site.
 
 1. **« Commander »** (`/panier`) envoie seulement les SKU et quantités à `POST /api/commande`. Le serveur relit prix et stock en base (jamais ceux du navigateur), crée la commande `PENDING` et **réserve le stock** dans la même transaction, puis ouvre une session Stripe de 35 minutes. Si le stock ou un prix a changé, le panier est mis à jour et le client revérifie avant de payer.
 2. **Paiement accepté** : le webhook `checkout.session.completed` passe la commande en `PAID` (coordonnées et adresse de livraison saisies chez Stripe). La page `/commande/confirmation` relit aussi la session chez Stripe, au cas où le webhook arriverait après le client, et vide le panier.
-3. **Paiement abandonné** : bouton retour de Stripe (`/commande/annulee`, la session est fermée tout de suite) ou session expirée (webhook `checkout.session.expired`) : la commande passe en `CANCELED` et le stock est rendu. Filet de sécurité : à chaque nouvelle commande, les réservations expirées depuis plus de 5 min sont revérifiées auprès de Stripe.
+3. **Paiement abandonné** : bouton « Modifier mon panier » de `/paiement` (ou retour de la page hébergée, `/commande/annulee`) : la session est fermée tout de suite ; ou session expirée (webhook `checkout.session.expired`) : la commande passe en `CANCELED` et le stock est rendu. Filet de sécurité : à chaque nouvelle commande, les réservations expirées depuis plus de 5 min sont revérifiées auprès de Stripe.
 
 Chaque changement de statut est conditionnel (`UPDATE … WHERE status = 'PENDING'`) : un événement reçu deux fois, ou traité en même temps par le webhook et la page de confirmation, ne s'applique qu'une fois. Code : `src/server/orders.ts`, `src/app/api/commande/route.ts`, `src/app/api/stripe/webhook/route.ts`.
 
@@ -85,6 +85,7 @@ Chaque changement de statut est conditionnel (`UPDATE … WHERE status = 'PENDIN
 | Variable | Valeur |
 |---|---|
 | `STRIPE_SECRET_KEY` | clé secrète de **test** `sk_test_…` (Stripe > Développeurs > Clés API, mode test) |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | clé publique de **test** `pk_test_…` : formulaire de paiement intégré au site (page `/paiement`). Lue par le serveur au démarrage, pas au build. Sans elle, repli sur la page de paiement hébergée par Stripe |
 | `STRIPE_WEBHOOK_SECRET` | secret de signature `whsec_…` du webhook (voir ci-dessous) |
 | `SITE_URL` | adresse publique du site, sans `/` final (`https://sneakly-shop.laurent-vuillaume.ovh` en production) |
 
