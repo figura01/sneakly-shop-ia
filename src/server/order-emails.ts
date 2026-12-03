@@ -49,6 +49,58 @@ async function loadOrder(orderId: string) {
 
 export type EmailResult = "sent" | "disabled" | "skipped" | "failed";
 
+export type EmailKind = "confirmation" | "shipping";
+
+export type EmailPreview =
+  | { ok: true; to: string; from: string; subject: string; html: string; attachment: string | null; sentAt: Date | null; canSend: boolean; note: string | null }
+  | { ok: false; message: string };
+
+/**
+ * Aperçu d'un e-mail de commande, tel qu'il partirait maintenant (sans rien envoyer ni émettre de facture :
+ * une facture pas encore émise le sera à l'envoi, avec le numéro suivant).
+ */
+export async function previewOrderEmail(orderId: string, kind: EmailKind): Promise<EmailPreview> {
+  const loaded = await loadOrder(orderId);
+  if (!loaded) return { ok: false, message: "Commande introuvable." };
+  if (!loaded.to) return { ok: false, message: "Pas d'adresse e-mail pour cette commande." };
+  const { order } = loaded;
+  const shop = await getShopSettings();
+  const from = process.env.MAIL_FROM || "(MAIL_FROM non configuré)";
+  if (kind === "confirmation") {
+    const invoice = await prisma.invoice.findUnique({ where: { orderId }, select: { number: true } });
+    const mail = orderConfirmationEmail(loaded.email, shop, invoice?.number ?? null);
+    const paid = order.status === "PAID";
+    return {
+      ok: true,
+      to: loaded.to,
+      from,
+      subject: mail.subject,
+      html: mail.html,
+      attachment: invoice ? `facture-${invoice.number}.pdf` : "Facture PDF (émise à l'envoi)",
+      sentAt: order.confirmationEmailAt,
+      canSend: paid,
+      note: paid ? null : "Commande non payée : la confirmation ne peut pas être envoyée.",
+    };
+  }
+  const shipped = order.status === "PAID" && ["SHIPPED", "DELIVERED"].includes(order.fulfillmentStatus);
+  const mail = shippingEmail(loaded.email, shop, order.carrier, order.trackingNumber);
+  return {
+    ok: true,
+    to: loaded.to,
+    from,
+    subject: mail.subject,
+    html: mail.html,
+    attachment: null,
+    sentAt: order.shippingEmailAt,
+    canSend: shipped,
+    note: shipped
+      ? order.trackingNumber
+        ? null
+        : "Pas de numéro de suivi : l'e-mail partira sans lien de suivi."
+      : "Commande pas encore expédiée : passez-la en « Expédiée » pour envoyer cet avis (il part alors automatiquement).",
+  };
+}
+
 /** Confirmation de commande payée, facture PDF jointe. `force` : renvoi manuel depuis l'administration. */
 export async function sendOrderConfirmation(orderId: string, { force = false } = {}): Promise<EmailResult> {
   try {

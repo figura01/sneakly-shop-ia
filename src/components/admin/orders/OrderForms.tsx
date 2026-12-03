@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useState, useTransition } from "react";
-import { cancelPendingOrder, resendOrderEmail, saveAdminNote, updateFulfillment, type ActionState } from "@/app/admin/commandes/[id]/actions";
+import { cancelPendingOrder, saveAdminNote, updateFulfillment, type ActionState } from "@/app/admin/commandes/[id]/actions";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -146,21 +146,3 @@ export function CancelOrderButton({ orderId }: { orderId: string }) {
   );
 }
 
-export function ResendEmailButton({ orderId, kind, label }: { orderId: string; kind: "confirmation" | "shipping"; label: string }) {
-  const [state, setState] = useState<ActionState>(idle);
-  const [pending, startTransition] = useTransition();
-  return (
-    <div className="flex flex-col gap-1">
-      <Button
-        variant="outline"
-        size="sm"
-        className="w-fit"
-        disabled={pending}
-        onClick={() => startTransition(async () => setState(await resendOrderEmail(orderId, kind)))}
-      >
-        {pending ? "Envoi…" : label}
-      </Button>
-      <Feedback state={state} />
-    </div>
-  );
-}

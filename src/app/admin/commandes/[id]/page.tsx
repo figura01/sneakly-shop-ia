@@ -4,7 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import CloudinaryImage from "@/components/CloudinaryImage";
-import { CancelOrderButton, FulfillmentForm, NoteForm, ResendEmailButton } from "@/components/admin/orders/OrderForms";
+import EmailPreviewButton from "@/components/admin/orders/EmailPreview";
+import { CancelOrderButton, FulfillmentForm, NoteForm } from "@/components/admin/orders/OrderForms";
 import { FulfillmentBadge, PaymentBadge } from "@/components/admin/StatusBadges";
 import { Button } from "@/components/admin/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/admin/ui/card";
@@ -252,14 +253,12 @@ async function OrderDetail({ params }: Props) {
               <CardContent className="flex flex-col gap-4 text-sm">
                 <div className="flex flex-col gap-2">
                   <Row label="Confirmation">{order.confirmationEmailAt ? `envoyée le ${formatAdminDate(order.confirmationEmailAt)}` : "non envoyée"}</Row>
-                  <ResendEmailButton orderId={order.id} kind="confirmation" label={order.confirmationEmailAt ? "Renvoyer la confirmation" : "Envoyer la confirmation"} />
+                  <EmailPreviewButton orderId={order.id} kind="confirmation" sent={order.confirmationEmailAt != null} />
                 </div>
-                {(order.fulfillmentStatus === "SHIPPED" || order.fulfillmentStatus === "DELIVERED") && (
-                  <div className="flex flex-col gap-2">
-                    <Row label="Expédition">{order.shippingEmailAt ? `envoyé le ${formatAdminDate(order.shippingEmailAt)}` : "non envoyé"}</Row>
-                    <ResendEmailButton orderId={order.id} kind="shipping" label={order.shippingEmailAt ? "Renvoyer l'avis d'expédition" : "Envoyer l'avis d'expédition"} />
-                  </div>
-                )}
+                <div className="flex flex-col gap-2">
+                  <Row label="Expédition">{order.shippingEmailAt ? `envoyé le ${formatAdminDate(order.shippingEmailAt)}` : "non envoyé"}</Row>
+                  <EmailPreviewButton orderId={order.id} kind="shipping" sent={order.shippingEmailAt != null} />
+                </div>
               </CardContent>
             </Card>
           )}
