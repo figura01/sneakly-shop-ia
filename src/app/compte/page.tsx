@@ -97,7 +97,9 @@ function OrderRow({ order }: { order: CustomerOrder }) {
     <li className="flex flex-col gap-3 border border-line p-5 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex flex-col gap-1">
         <p className="m-0 text-lg font-bold">
-          Commande {formatOrderNumber(order.number)}
+          <Link href={`/compte/commandes/${order.id}`} className="link-hover">
+            Commande {formatOrderNumber(order.number)}
+          </Link>
           <span
             className={`ml-3 inline-block rounded-full px-3 py-0.5 align-middle text-sm font-semibold ${
               order.status === "PAID" ? "bg-surface text-ink" : "bg-warm text-ink"
@@ -119,19 +121,10 @@ function OrderRow({ order }: { order: CustomerOrder }) {
               {fulfillmentLabels[order.fulfillmentStatus]}
               {order.trackingNumber && ` · ${[order.carrier, order.trackingNumber].filter(Boolean).join(" ")}`}
             </p>
-            {order.trackingStatus && (
-              <p className="m-0 text-sm font-semibold">
-                Colis : {trackingLabel(order.trackingStatus)}
-                {order.trackingUrl && (
-                  <>
-                    {" · "}
-                    <a href={order.trackingUrl} target="_blank" rel="noreferrer" className="link-hover text-link">
-                      Suivre mon colis
-                    </a>
-                  </>
-                )}
-              </p>
-            )}
+            {order.trackingStatus && <p className="m-0 text-sm font-semibold">Colis : {trackingLabel(order.trackingStatus)}</p>}
+            <Link href={`/compte/commandes/${order.id}`} className="link-hover text-sm font-semibold text-link">
+              Suivre ma commande
+            </Link>
             <a href={`/compte/commandes/${order.id}/facture`} target="_blank" className="link-hover text-sm font-semibold text-link">
               Télécharger la facture (PDF)
             </a>
