@@ -297,7 +297,7 @@ function Summary({ order, invoiceHref }: { order: TrackedOrder; invoiceHref: str
       )}
 
       {order.status === "PAID" && (
-        <a href={invoiceHref} target="_blank" className="link-hover w-fit font-semibold text-link">
+        <a href={`${invoiceHref}?telecharger`} className="link-hover w-fit font-semibold text-link">
           Télécharger la facture (PDF)
         </a>
       )}

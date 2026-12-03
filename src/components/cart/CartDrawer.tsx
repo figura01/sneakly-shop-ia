@@ -27,6 +27,11 @@ export default function CartDrawer() {
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
+    // Page masquée par une navigation (Next.js garde les pages quittées, cachées, pour le retour arrière) :
+    // une <dialog> modale restée ouverte y deviendrait un calque invisible qui bloque tout le site.
+    return () => {
+      if (dialog.open) dialog.close();
+    };
   }, [open]);
 
   const added = lastAddedSku ? lines.find((l) => l.sku === lastAddedSku) : undefined;

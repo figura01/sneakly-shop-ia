@@ -128,7 +128,7 @@ function OrderRow({ order }: { order: CustomerOrder }) {
             <Link href={`/compte/commandes/${order.id}`} className="link-hover text-sm font-semibold text-link">
               Suivre ma commande
             </Link>
-            <a href={`/compte/commandes/${order.id}/facture`} target="_blank" className="link-hover text-sm font-semibold text-link">
+            <a href={`/compte/commandes/${order.id}/facture?telecharger`} className="link-hover text-sm font-semibold text-link">
               Télécharger la facture (PDF)
             </a>
           </>
