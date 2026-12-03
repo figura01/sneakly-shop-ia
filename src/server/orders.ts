@@ -4,8 +4,10 @@ import type { Prisma } from "@/generated/prisma/client";
 import { MAX_QUANTITY } from "@/lib/cart";
 import { formatSize, type Currency } from "@/lib/catalog";
 import { CHECKOUT_TTL_MINUTES, formatOrderNumber, SHIPPING_COUNTRIES, type CheckoutRequest, type CheckoutResponse } from "@/lib/checkout";
+import { countryName } from "@/lib/addresses";
 import { cloudinaryUrl } from "@/lib/cloudinary";
 import { getCartItems, MAX_CART_SKUS } from "./cart";
+import { deliveryAddress, getCustomerAddresses } from "./addresses";
 import { prisma } from "./db";
 import { ensureInvoice } from "./invoices";
 import { sendOrderConfirmation } from "./order-emails";
@@ -112,6 +114,10 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
   // Le panier affichait un autre total (prix modifié entre-temps) : on prévient avant de payer
   if (input.expectedTotalCents != null && input.expectedTotalCents !== subtotalCents) return changed(skus, currency);
 
+  // Client connecté avec une adresse dans son profil : livraison à son adresse de livraison, sinon à son
+  // domicile, sans la ressaisir chez Stripe. Sinon, Stripe demande l'adresse au paiement.
+  const ship = customer ? deliveryAddress(await getCustomerAddresses(customer.id)) : null;
+
   const expiresAt = new Date(Date.now() + CHECKOUT_TTL_MINUTES * 60_000);
   let order: { id: string; number: number };
   try {
@@ -132,6 +138,18 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
           totalCents,
           expiresAt,
           userId: customer?.id,
+          ...(ship && {
+            customerName: ship.name,
+            phone: ship.phone,
+            shippingAddress: {
+              name: ship.name,
+              line1: ship.line1,
+              line2: ship.line2,
+              postal_code: ship.postalCode,
+              city: ship.city,
+              country: ship.country,
+            },
+          }),
           items: { create: lines },
         },
         select: { id: true, number: true },
@@ -157,10 +175,28 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
         locale: "fr",
         client_reference_id: order.id,
         customer_email: customer?.email,
-        metadata: { orderId: order.id, orderNumber: formatOrderNumber(order.number) },
+        metadata: {
+          orderId: order.id,
+          orderNumber: formatOrderNumber(order.number),
+          ...(ship && { addressSource: "profile" }),
+        },
         payment_intent_data: {
           description: `Commande ${formatOrderNumber(order.number)}`,
           metadata: { orderId: order.id },
+          // Adresse du profil transmise à Stripe (contrôles anti-fraude, reçu)
+          ...(ship && {
+            shipping: {
+              name: ship.name,
+              phone: ship.phone ?? undefined,
+              address: {
+                line1: ship.line1,
+                line2: ship.line2 ?? undefined,
+                postal_code: ship.postalCode,
+                city: ship.city,
+                country: ship.country,
+              },
+            },
+          }),
         },
         line_items: lines.map((l) => ({
           quantity: l.quantity,
@@ -175,8 +211,8 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
             },
           },
         })),
-        shipping_address_collection: { allowed_countries: STRIPE_SHIPPING_COUNTRIES },
-        shipping_options: [
+        ...(!ship && { shipping_address_collection: { allowed_countries: STRIPE_SHIPPING_COUNTRIES } }),
+        shipping_options: ship ? undefined : [
           {
             shipping_rate_data: {
               type: "fixed_amount",
@@ -189,7 +225,7 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
             },
           },
         ],
-        phone_number_collection: { enabled: true },
+        phone_number_collection: { enabled: !ship?.phone },
         // Couleurs de la boutique sur le formulaire Stripe (Barlow n'est pas proposée par Stripe)
         branding_settings: {
           display_name: "Sneakly",
@@ -240,17 +276,19 @@ export async function cancelOrder(orderId: string): Promise<boolean> {
   });
 }
 
-/** Commande payée : enregistre le client et l'adresse saisis chez Stripe. Le stock est déjà réservé. */
+/** Commande payée : enregistre le client et l'adresse saisis chez Stripe (sauf adresse venue du profil). Le stock est déjà réservé. */
 async function markPaid(orderId: string, session: Stripe.Checkout.Session) {
   const customer = session.customer_details;
   const shipping = session.collected_information?.shipping_details;
   const paymentIntent = typeof session.payment_intent === "string" ? session.payment_intent : (session.payment_intent?.id ?? null);
+  // Adresse du profil : déjà enregistrée sur la commande à sa création, on ne la remplace pas
+  const fromProfile = session.metadata?.addressSource === "profile";
   const data = {
     status: "PAID" as const,
     paidAt: new Date(),
     email: customer?.email ?? null,
-    customerName: shipping?.name ?? customer?.name ?? null,
-    phone: customer?.phone ?? null,
+    customerName: fromProfile ? undefined : (shipping?.name ?? customer?.name ?? null),
+    phone: fromProfile ? (customer?.phone ?? undefined) : (customer?.phone ?? null),
     shippingAddress: shipping ? ({ name: shipping.name, ...shipping.address } satisfies Prisma.InputJsonValue) : undefined,
     stripeSessionId: session.id,
     stripePaymentIntentId: paymentIntent,
@@ -339,7 +377,14 @@ export async function abandonCheckout(orderId: string) {
 }
 
 export type PaymentPage =
-  | { status: "open"; clientSecret: string; orderNumber: string; expiresAt: Date | null }
+  | {
+      status: "open";
+      clientSecret: string;
+      orderNumber: string;
+      expiresAt: Date | null;
+      /** Adresse prise dans le profil du client (Stripe ne la demande pas), sinon null */
+      shippingTo: string[] | null;
+    }
   | { status: "complete"; sessionId: string }
   | { status: "closed" }
   | { status: "not-found" }
@@ -356,7 +401,7 @@ export async function getPaymentPage(orderId: string): Promise<PaymentPage> {
   if (!stripe || !getStripePublishableKey()) return { status: "unconfigured" };
   const order = await prisma.order.findUnique({
     where: { id: orderId },
-    select: { status: true, number: true, stripeSessionId: true, expiresAt: true },
+    select: { status: true, number: true, stripeSessionId: true, expiresAt: true, shippingAddress: true },
   });
   if (!order?.stripeSessionId) return { status: "not-found" };
   if (order.status === "CANCELED") return { status: "closed" };
@@ -371,7 +416,17 @@ export async function getPaymentPage(orderId: string): Promise<PaymentPage> {
     clientSecret: session.client_secret,
     orderNumber: formatOrderNumber(order.number),
     expiresAt: order.expiresAt,
+    shippingTo: session.metadata?.addressSource === "profile" ? jsonAddressLines(order.shippingAddress) : null,
   };
+}
+
+/** Lignes d'une adresse enregistrée sur une commande (format Stripe : line1, postal_code…). */
+function jsonAddressLines(json: Prisma.JsonValue | null) {
+  if (!json || typeof json !== "object" || Array.isArray(json)) return null;
+  const a = json as Record<string, string | null | undefined>;
+  return [a.name, a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(" "), a.country ? countryName(a.country) : null].filter(
+    (l): l is string => Boolean(l),
+  );
 }
 
 /**

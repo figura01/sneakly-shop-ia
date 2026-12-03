@@ -36,8 +36,9 @@ async function Content() {
         </li>
         <li>
           <strong>Compte client</strong> (facultatif) : nom, e-mail, mot de passe (enregistré chiffré, jamais lisible), ou
-          identifiant transmis par Google ou Facebook si vous vous connectez avec eux. Pour accéder à vos commandes et factures
-          (exécution du contrat).
+          identifiant transmis par Google ou Facebook si vous vous connectez avec eux, et les adresses de domicile et de
+          livraison (avec un téléphone facultatif) que vous enregistrez dans votre profil. Pour accéder à vos commandes et
+          factures, et livrer vos commandes sans ressaisir votre adresse (exécution du contrat).
         </li>
         <li>
           <strong>Paiement</strong> : saisi directement chez Stripe. Sneakly ne voit ni ne conserve vos données de carte, seulement

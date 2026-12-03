@@ -295,9 +295,10 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  sessions Session[]
-  accounts Account[]
-  orders   Order[]
+  sessions  Session[]
+  accounts  Account[]
+  orders    Order[]
+  addresses CustomerAddress[]
 
   @@map("user")
 }
@@ -400,4 +401,34 @@ model Invoice {
 
   @@unique([year, sequence])
   @@index([issuedAt])
+}
+
+// ---------------------------------------------------------------------------
+// Adresses du profil client : domicile (adresse civile) et, facultative, une adresse de livraison.
+// Au paiement, la commande part à l'adresse de livraison si elle existe, sinon au domicile.
+// ---------------------------------------------------------------------------
+
+enum AddressKind {
+  HOME // domicile
+  SHIPPING // livraison, si différente du domicile
+}
+
+model CustomerAddress {
+  id         String      @id @default(cuid())
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       AddressKind
+  // Destinataire (nom affiché sur le colis)
+  name       String
+  line1      String
+  line2      String?
+  postalCode String
+  city       String
+  // Code pays ISO 3166-1 alpha-2 (FR, BE…)
+  country    String
+  phone      String?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@unique([userId, kind])
 }

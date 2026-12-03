@@ -56,6 +56,9 @@ async function Account() {
           <p className="m-0 text-lg text-muted">{user.email}</p>
         </div>
         <div className="flex flex-wrap gap-3">
+          <Link href="/compte/profil" className="rounded-full border border-ink px-6 py-3 font-bold text-ink">
+            Mon profil et mes adresses
+          </Link>
           {isAdmin(user) && (
             <Link href="/admin" className="rounded-full bg-ink px-6 py-3 font-bold text-bg">
               Administration
