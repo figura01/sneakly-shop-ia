@@ -490,3 +490,21 @@ export async function listCustomerOrders(user: CustomerRef) {
 }
 
 export type CustomerOrder = Awaited<ReturnType<typeof listCustomerOrders>>[number];
+
+/** Une commande du client, avec son suivi complet, pour la page « Suivi de commande ». Null si elle n'est pas à lui. */
+export async function getCustomerOrder(user: CustomerRef, orderId: string) {
+  return prisma.order.findFirst({
+    where: { id: orderId, ...customerOrdersWhere(user) },
+    select: {
+      ...orderSelect,
+      createdAt: true,
+      shippedAt: true,
+      deliveredAt: true,
+      trackingEvents: true,
+      trackingEstDelivery: true,
+      trackingUpdatedAt: true,
+    },
+  });
+}
+
+export type CustomerOrderDetail = NonNullable<Awaited<ReturnType<typeof getCustomerOrder>>>;
