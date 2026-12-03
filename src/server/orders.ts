@@ -412,6 +412,8 @@ const orderSelect = {
   fulfillmentStatus: true,
   carrier: true,
   trackingNumber: true,
+  trackingStatus: true,
+  trackingUrl: true,
   items: {
     orderBy: { id: "asc" },
     select: {

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { trackingLabel } from "@/lib/tracking";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -118,6 +119,19 @@ function OrderRow({ order }: { order: CustomerOrder }) {
               {fulfillmentLabels[order.fulfillmentStatus]}
               {order.trackingNumber && ` · ${[order.carrier, order.trackingNumber].filter(Boolean).join(" ")}`}
             </p>
+            {order.trackingStatus && (
+              <p className="m-0 text-sm font-semibold">
+                Colis : {trackingLabel(order.trackingStatus)}
+                {order.trackingUrl && (
+                  <>
+                    {" · "}
+                    <a href={order.trackingUrl} target="_blank" rel="noreferrer" className="link-hover text-link">
+                      Suivre mon colis
+                    </a>
+                  </>
+                )}
+              </p>
+            )}
             <a href={`/compte/commandes/${order.id}/facture`} target="_blank" className="link-hover text-sm font-semibold text-link">
               Télécharger la facture (PDF)
             </a>

@@ -83,7 +83,7 @@ export async function previewOrderEmail(orderId: string, kind: EmailKind): Promi
     };
   }
   const shipped = order.status === "PAID" && ["SHIPPED", "DELIVERED"].includes(order.fulfillmentStatus);
-  const mail = shippingEmail(loaded.email, shop, order.carrier, order.trackingNumber);
+  const mail = shippingEmail(loaded.email, shop, order.carrier, order.trackingNumber, order.trackingUrl);
   return {
     ok: true,
     to: loaded.to,
@@ -145,7 +145,7 @@ export async function sendShippingNotice(orderId: string, { force = false } = {}
     }
     try {
       const shop = await getShopSettings();
-      const sent = await sendMail({ to: loaded.to, ...shippingEmail(loaded.email, shop, loaded.order.carrier, loaded.order.trackingNumber) });
+      const sent = await sendMail({ to: loaded.to, ...shippingEmail(loaded.email, shop, loaded.order.carrier, loaded.order.trackingNumber, loaded.order.trackingUrl) });
       // SMTP non configuré : rien n'est parti, la commande ne doit pas apparaître comme prévenue
       if (sent && force) await prisma.order.update({ where: { id: orderId }, data: { shippingEmailAt: new Date() } });
       if (!sent && !force) await prisma.order.update({ where: { id: orderId }, data: { shippingEmailAt: null } });

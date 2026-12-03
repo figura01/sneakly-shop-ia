@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import CloudinaryImage from "@/components/CloudinaryImage";
 import EmailPreviewButton from "@/components/admin/orders/EmailPreview";
 import { CancelOrderButton, FulfillmentForm, NoteForm } from "@/components/admin/orders/OrderForms";
+import TrackingActions from "@/components/admin/orders/TrackingActions";
 import { FulfillmentBadge, PaymentBadge } from "@/components/admin/StatusBadges";
 import { Button } from "@/components/admin/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/admin/ui/card";
@@ -18,6 +19,8 @@ import { cn } from "@/lib/utils";
 import { getAdminOrder, type AdminOrder } from "@/server/admin/orders";
 import { requireAdmin } from "@/server/auth";
 import { isMailConfigured } from "@/server/mail";
+import { isEasyPostConfigured, isEasyPostTestMode } from "@/server/easypost";
+import { parseTrackingEvents, trackingLabel, trackingProblem, TEST_TRACKING_STEPS } from "@/lib/tracking";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -129,13 +132,21 @@ async function OrderDetail({ params }: Props) {
             <Card className="gap-4">
               <CardHeader>
                 <CardTitle>Expédition</CardTitle>
-                <CardDescription>Au passage en « Expédiée », le client reçoit un e-mail avec le suivi (une seule fois).</CardDescription>
+                <CardDescription>Au passage en « Expédiée », le client reçoit un e-mail avec le suivi (une seule fois). Un numéro de suivi est suivi automatiquement via EasyPost.</CardDescription>
               </CardHeader>
               <CardContent>
-                <FulfillmentForm orderId={order.id} status={order.fulfillmentStatus} carrier={order.carrier} trackingNumber={order.trackingNumber} />
+                {/* Remonté quand le suivi transporteur change l'état côté serveur (colis livré…) */}
+                <FulfillmentForm
+                  key={`${order.fulfillmentStatus}|${order.carrier}|${order.trackingNumber}`}
+                  orderId={order.id}
+                  status={order.fulfillmentStatus}
+                  carrier={order.carrier}
+                  trackingNumber={order.trackingNumber}
+                />
               </CardContent>
             </Card>
           )}
+          {order.status === "PAID" && <TrackingCard order={order} />}
           {order.status === "PENDING" && (
             <Card className="gap-4">
               <CardHeader>
@@ -324,5 +335,67 @@ function Timeline({ order }: { order: AdminOrder }) {
         );
       })}
     </ol>
+  );
+}
+
+/** Suivi transporteur (EasyPost) : statut, livraison estimée, étapes, lien public et actions. */
+function TrackingCard({ order }: { order: AdminOrder }) {
+  const configured = isEasyPostConfigured();
+  const testMode = isEasyPostTestMode();
+  const events = parseTrackingEvents(order.trackingEvents);
+  const label = trackingLabel(order.trackingStatus);
+  return (
+    <Card className="gap-4">
+      <CardHeader>
+        <CardTitle>Suivi du colis</CardTitle>
+        <CardDescription>
+          {!configured
+            ? "Suivi automatique désactivé : EASYPOST_API_KEY n'est pas configuré sur le serveur."
+            : order.trackerId
+              ? `Mis à jour ${order.trackingUpdatedAt ? `le ${formatAdminDate(order.trackingUpdatedAt)}` : ""} via EasyPost${testMode ? " (mode test)" : ""}.`
+              : "Renseignez un numéro de suivi : EasyPost suivra le colis et passera la commande en « Livrée » à la livraison."}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4 text-sm">
+        {label && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", trackingProblem(order.trackingStatus) ? "bg-destructive/10 text-destructive" : order.trackingStatus === "delivered" ? "bg-success/10 text-success" : "bg-info/10 text-info")}>
+              {label}
+            </span>
+            {order.trackingEstDelivery && order.trackingStatus !== "delivered" && (
+              <span className="text-muted-foreground">Livraison estimée le {formatAdminDate(order.trackingEstDelivery, false)}</span>
+            )}
+          </div>
+        )}
+        {events.length > 0 && (
+          <ol className="m-0 flex list-none flex-col gap-2 border-l pl-4">
+            {events.map((e) => (
+              <li key={`${e.datetime}-${e.status}-${e.message}`} className="relative">
+                <span className="absolute top-1.5 -left-[21px] size-2.5 rounded-full border-2 border-background bg-muted-foreground" aria-hidden="true" />
+                <div className="font-medium">{e.message || trackingLabel(e.status)}</div>
+                <div className="text-xs text-muted-foreground">
+                  {formatAdminDate(new Date(e.datetime))}
+                  {e.location ? ` · ${e.location}` : ""}
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+        {order.trackingUrl && (
+          <a href={order.trackingUrl} target="_blank" rel="noreferrer" className="w-fit text-info hover:underline">
+            Page de suivi publique (envoyée au client) <ExternalLink className="inline size-3.5" />
+          </a>
+        )}
+        {configured && (
+          <TrackingActions
+            orderId={order.id}
+            canRefresh={Boolean(order.trackingNumber)}
+            testMode={testMode}
+            delivered={order.trackingNumber === TEST_TRACKING_STEPS.at(-1) || order.trackingStatus === "delivered"}
+            started={TEST_TRACKING_STEPS.includes(order.trackingNumber as (typeof TEST_TRACKING_STEPS)[number])}
+          />
+        )}
+      </CardContent>
+    </Card>
   );
 }

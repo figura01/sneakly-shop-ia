@@ -166,6 +166,18 @@ Sans identifiants Google ou Facebook, le bouton correspondant n'est pas affiché
   `WebSite` et `OnlineStore` sur l'accueil. Balises canonical et Open Graph sur les pages publiques, `noindex` sur les
   pages privées et les combinaisons fines de filtres.
 
+## Suivi des colis (EasyPost)
+
+- À l'enregistrement d'un numéro de suivi (fiche commande), un « tracker » [EasyPost](https://docs.easypost.com/docs/trackers)
+  est créé. Chaque changement arrive par webhook (`/api/easypost/webhook`, signature HMAC vérifiée, tracker relu chez
+  EasyPost) ou par le bouton « Actualiser ». Colis en transit : la commande passe en « Expédiée » ; colis livré : en
+  « Livrée ». L'avis d'expédition (une seule fois) contient le lien vers la page de suivi publique d'EasyPost.
+- Étapes, statut et lien visibles dans l'administration et dans `/compte`.
+- Variables : `EASYPOST_API_KEY` (sans elle, pas de suivi automatique) et `EASYPOST_WEBHOOK_SECRET`.
+- Mode test (clé `EZTK…`) : EasyPost ne fait pas avancer un colis ; chaque numéro de test a un statut fixe
+  (`EZ1000000001` étiquette créée … `EZ4000000004` livré). Les boutons « Simuler l'envoi » puis « Étape suivante »
+  enchaînent ces numéros pour parcourir tout le cycle jusqu'à « Livrée ».
+
 ## Administration (`/admin`)
 
 Back-office réservé au rôle `ADMIN`, construit avec [shadcn/ui](https://ui.shadcn.com) (composants copiés dans
