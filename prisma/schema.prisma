@@ -218,6 +218,13 @@ model Order {
   trackingNumber        String?
   shippedAt             DateTime?
   deliveredAt           DateTime?
+  // Suivi transporteur via EasyPost (tracker trk_…) : dernier statut, étapes cumulées, page de suivi publique
+  trackerId             String?           @unique
+  trackingStatus        String?
+  trackingEvents        Json?
+  trackingUrl           String?
+  trackingEstDelivery   DateTime?
+  trackingUpdatedAt     DateTime?
   // Note interne, jamais montrée au client
   adminNote             String?
   // E-mails envoyés au client (un seul envoi automatique de chaque)

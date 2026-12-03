@@ -117,8 +117,9 @@ export function trackingUrl(carrier: string | null, tracking: string) {
   return null;
 }
 
-export function shippingEmail(o: EmailOrder, shop: Shop, carrier: string | null, tracking: string | null) {
-  const url = tracking ? trackingUrl(carrier, tracking) : null;
+export function shippingEmail(o: EmailOrder, shop: Shop, carrier: string | null, tracking: string | null, publicUrl: string | null = null) {
+  // Page de suivi EasyPost si le colis est suivi, sinon le site du transporteur
+  const url = publicUrl ?? (tracking ? trackingUrl(carrier, tracking) : null);
   const title = `Votre commande ${o.number} est en route`;
   const trackingHtml = tracking
     ? `<p style="margin:0 0 16px;font-size:15px;line-height:1.5">Transporteur : <strong>${esc(carrier ?? "—")}</strong><br>Numéro de suivi : <strong>${esc(tracking)}</strong></p>

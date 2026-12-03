@@ -8,6 +8,10 @@ import { requireAdmin } from "@/server/auth";
 import { prisma } from "@/server/db";
 import { previewOrderEmail, sendOrderConfirmation, sendShippingNotice, type EmailPreview, type EmailResult } from "@/server/order-emails";
 import { abandonCheckout } from "@/server/orders";
+import { isEasyPostConfigured } from "@/server/easypost";
+import { refreshTracking, simulateNextStep, startTracking, type TrackingResult } from "@/server/tracking";
+import { trackingLabel } from "@/lib/tracking";
+import { Prisma } from "@/generated/prisma/client";
 
 // Actions de la fiche commande. Chacune vérifie d'abord le rôle ADMIN : une Server Action est une
 // route publique, la protection de la page ne suffit pas.
@@ -28,7 +32,10 @@ export async function updateFulfillment(orderId: string, _prev: ActionState, for
     return { status: "error", message: "Transporteur ou numéro de suivi trop long." };
   }
 
-  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { status: true, shippedAt: true, deliveredAt: true } });
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: { status: true, shippedAt: true, deliveredAt: true, trackingNumber: true },
+  });
   if (!order) return { status: "error", message: "Commande introuvable." };
   if (order.status !== "PAID") return { status: "error", message: "Seule une commande payée peut être expédiée." };
 
@@ -43,8 +50,19 @@ export async function updateFulfillment(orderId: string, _prev: ActionState, for
       // Dates posées au premier passage dans l'état, effacées si on revient en arrière
       shippedAt: shipped ? (order.shippedAt ?? now) : null,
       deliveredAt: status === "DELIVERED" ? (order.deliveredAt ?? now) : null,
+      // Nouveau numéro (ou numéro retiré) : l'ancien suivi transporteur ne vaut plus
+      ...(trackingNumber !== (order.trackingNumber ?? "") && {
+        trackerId: null,
+        trackingStatus: null,
+        trackingEvents: Prisma.DbNull,
+        trackingUrl: null,
+        trackingEstDelivery: null,
+        trackingUpdatedAt: null,
+      }),
     },
   });
+  // Nouveau numéro de suivi : suivi automatique chez EasyPost (avant l'e-mail, pour y mettre le lien de suivi)
+  const tracking = trackingNumber && trackingNumber !== (order.trackingNumber ?? "") && isEasyPostConfigured() ? await startTracking(orderId) : null;
   // Premier passage en « Expédiée » (ou directement « Livrée ») : avis d'expédition au client, une seule fois
   const mail = shipped ? await sendShippingNotice(orderId) : "skipped";
   refresh();
@@ -54,7 +72,8 @@ export async function updateFulfillment(orderId: string, _prev: ActionState, for
     failed: " L'e-mail d'expédition n'a pas pu partir, renvoyez-le plus tard.",
     skipped: "",
   };
-  return { status: mail === "failed" ? "error" : "ok", message: `Suivi d'expédition enregistré.${suffix[mail]}` };
+  const trackingNote = tracking ? (tracking.ok ? ` Suivi EasyPost : ${trackingLabel(tracking.status)}.` : ` ${tracking.message}`) : "";
+  return { status: mail === "failed" || tracking?.ok === false ? "error" : "ok", message: `Suivi d'expédition enregistré.${suffix[mail]}${trackingNote}` };
 }
 
 const resendMessages: Record<EmailResult, ActionState> = {
@@ -110,4 +129,26 @@ export async function getOrderEmailPreview(orderId: string, kind: "confirmation"
   await requireAdmin();
   if (!isOrderId(orderId) || (kind !== "confirmation" && kind !== "shipping")) return { ok: false, message: "Commande inconnue." };
   return previewOrderEmail(orderId, kind);
+}
+
+function trackingState(result: TrackingResult, prefix: string): ActionState {
+  return result.ok ? { status: "ok", message: `${prefix} ${trackingLabel(result.status)}.` } : { status: "error", message: result.message };
+}
+
+/** Relit le suivi chez EasyPost (en plus des webhooks). */
+export async function refreshOrderTracking(orderId: string): Promise<ActionState> {
+  await requireAdmin();
+  if (!isOrderId(orderId)) return { status: "error", message: "Commande inconnue." };
+  const result = await refreshTracking(orderId);
+  refresh();
+  return trackingState(result, "Suivi actualisé :");
+}
+
+/** Mode test EasyPost : fait avancer le colis d'une étape (numéros de test EZ…). */
+export async function simulateTrackingStep(orderId: string): Promise<ActionState> {
+  await requireAdmin();
+  if (!isOrderId(orderId)) return { status: "error", message: "Commande inconnue." };
+  const result = await simulateNextStep(orderId);
+  refresh();
+  return trackingState(result, "Colis simulé :");
 }
