@@ -51,7 +51,8 @@ export type EmailOrder = {
   totalCents: number;
   items: { productName: string; colorwayName: string; sizeLabel: string; quantity: number; unitPriceCents: number }[];
   address: string[];
-  hasAccount: boolean;
+  /** Page de suivi de la commande (lien signé, sans connexion), null si indisponible */
+  trackingPageUrl: string | null;
 };
 
 function itemsTable(o: EmailOrder) {
@@ -77,15 +78,16 @@ const greet = (name: string | null) => (name ? `Bonjour ${name.split(/\s+/)[0]},
 
 export function orderConfirmationEmail(o: EmailOrder, shop: Shop, invoiceNumber: string | null) {
   const title = `Merci pour votre commande ${o.number}`;
-  const accountHint = o.hasAccount
-    ? `<p style="margin:0 0 20px">${button(`${siteUrl()}/compte`, "Suivre ma commande")}</p>`
+  const trackingHtml = o.trackingPageUrl
+    ? `<p style="margin:0 0 8px">${button(o.trackingPageUrl, "Suivre ma commande")}</p>
+<p style="margin:0 0 20px;font-size:13px;line-height:1.5;color:#5a6b6a">Ce lien personnel affiche l&#39;avancement de votre commande et votre facture, sans avoir à vous connecter.</p>`
     : "";
   const body = `<p style="margin:0 0 12px;font-size:15px;line-height:1.5">${esc(greet(o.customerName))}</p>
 <p style="margin:0 0 16px;font-size:15px;line-height:1.5">Votre paiement est bien reçu. Nous préparons votre commande, et vous recevrez un e-mail avec le numéro de suivi dès son expédition (2 à 4 jours ouvrés).</p>
 ${itemsTable(o)}
 ${o.address.length ? `<p style="margin:0 0 6px;font-weight:bold;font-size:14px">Livraison à</p><p style="margin:0 0 20px;font-size:14px;line-height:1.5;color:#5a6b6a">${o.address.map(esc).join("<br>")}</p>` : ""}
 ${invoiceNumber ? `<p style="margin:0 0 20px;font-size:14px;color:#5a6b6a">Votre facture ${esc(invoiceNumber)} est jointe à cet e-mail.</p>` : ""}
-${accountHint}`;
+${trackingHtml}`;
   const text = [
     greet(o.customerName),
     "",
@@ -96,7 +98,7 @@ ${accountHint}`;
     "",
     o.address.length ? `Livraison à : ${o.address.join(", ")}` : "",
     invoiceNumber ? `Facture ${invoiceNumber} jointe.` : "",
-    o.hasAccount ? `Suivre la commande : ${siteUrl()}/compte` : "",
+    o.trackingPageUrl ? `Suivre la commande et retrouver la facture : ${o.trackingPageUrl}` : "",
     "",
     `${shop.legalName} · ${shop.email}`,
   ]
@@ -118,13 +120,17 @@ export function trackingUrl(carrier: string | null, tracking: string) {
 }
 
 export function shippingEmail(o: EmailOrder, shop: Shop, carrier: string | null, tracking: string | null, publicUrl: string | null = null) {
-  // Page de suivi EasyPost si le colis est suivi, sinon le site du transporteur
-  const url = publicUrl ?? (tracking ? trackingUrl(carrier, tracking) : null);
+  // Bouton : notre page de suivi ; lien secondaire : la page du transporteur (EasyPost ou site connu)
+  const carrierUrl = publicUrl ?? (tracking ? trackingUrl(carrier, tracking) : null);
+  const url = o.trackingPageUrl ?? carrierUrl;
   const title = `Votre commande ${o.number} est en route`;
   const trackingHtml = tracking
     ? `<p style="margin:0 0 16px;font-size:15px;line-height:1.5">Transporteur : <strong>${esc(carrier ?? "—")}</strong><br>Numéro de suivi : <strong>${esc(tracking)}</strong></p>
-${url ? `<p style="margin:0 0 20px">${button(url, "Suivre mon colis")}</p>` : ""}`
-    : "";
+${url ? `<p style="margin:0 0 20px">${button(url, "Suivre mon colis")}</p>` : ""}
+${carrierUrl && carrierUrl !== url ? `<p style="margin:-8px 0 20px;font-size:13px;color:#5a6b6a">Ou directement <a href="${esc(carrierUrl)}" style="color:#046380">chez le transporteur</a>.</p>` : ""}`
+    : o.trackingPageUrl
+      ? `<p style="margin:0 0 20px">${button(o.trackingPageUrl, "Suivre ma commande")}</p>`
+      : "";
   const body = `<p style="margin:0 0 12px;font-size:15px;line-height:1.5">${esc(greet(o.customerName))}</p>
 <p style="margin:0 0 16px;font-size:15px;line-height:1.5">Bonne nouvelle : votre commande vient de partir de notre entrepôt.</p>
 ${trackingHtml}
@@ -134,7 +140,7 @@ ${itemsTable(o)}`;
     "",
     `Votre commande ${o.number} vient d'être expédiée.`,
     tracking ? `Transporteur : ${carrier ?? "—"} · Numéro de suivi : ${tracking}` : "",
-    url ? `Suivre le colis : ${url}` : "",
+    url ? `Suivre le colis : ${url}` : o.trackingPageUrl ? `Suivre la commande : ${o.trackingPageUrl}` : "",
     "",
     `${shop.legalName} · ${shop.email}`,
   ]
