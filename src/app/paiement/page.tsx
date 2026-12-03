@@ -87,6 +87,17 @@ async function Payment({ searchParams }: Props) {
           </button>
         </form>
       </div>
+      {page.shippingTo && (
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3 bg-surface p-5">
+          <div>
+            <p className="m-0 text-sm font-bold tracking-[0.06em] text-link uppercase">Livraison à</p>
+            <p className="m-0 mt-1">{page.shippingTo.join(", ")}</p>
+          </div>
+          <Link href="/compte/profil?retour=panier" className="link-hover text-sm font-semibold text-link">
+            Changer d’adresse
+          </Link>
+        </div>
+      )}
       <div className="rounded-sm border border-line bg-white py-6">
         <EmbeddedPayment publishableKey={publishableKey} clientSecret={page.clientSecret} />
       </div>
