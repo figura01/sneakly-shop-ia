@@ -6,7 +6,7 @@ import { fulfillmentStatuses, MAX_CARRIER, MAX_NOTE, MAX_TRACKING } from "@/lib/
 import { isOrderId } from "@/lib/checkout";
 import { requireAdmin } from "@/server/auth";
 import { prisma } from "@/server/db";
-import { sendOrderConfirmation, sendShippingNotice, type EmailResult } from "@/server/order-emails";
+import { previewOrderEmail, sendOrderConfirmation, sendShippingNotice, type EmailPreview, type EmailResult } from "@/server/order-emails";
 import { abandonCheckout } from "@/server/orders";
 
 // Actions de la fiche commande. Chacune vérifie d'abord le rôle ADMIN : une Server Action est une
@@ -103,4 +103,11 @@ export async function cancelPendingOrder(orderId: string): Promise<ActionState> 
   if (status === "CANCELED") return { status: "ok", message: "Commande annulée, stock rendu." };
   if (status === "PAID") return { status: "error", message: "Le client a payé entre-temps : la commande est maintenant payée." };
   return { status: "error", message: "Commande introuvable." };
+}
+
+/** Aperçu d'un e-mail de commande avant envoi (destinataire, objet, pièce jointe, rendu HTML). */
+export async function getOrderEmailPreview(orderId: string, kind: "confirmation" | "shipping"): Promise<EmailPreview> {
+  await requireAdmin();
+  if (!isOrderId(orderId) || (kind !== "confirmation" && kind !== "shipping")) return { ok: false, message: "Commande inconnue." };
+  return previewOrderEmail(orderId, kind);
 }
