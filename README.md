@@ -115,7 +115,7 @@ Connexion par e-mail + mot de passe, Google et Facebook ([Better Auth](https://w
 
 | Variable | Rôle |
 | --- | --- |
-| `BETTER_AUTH_SECRET` | Obligatoire. Clé des sessions : `openssl rand -base64 32` |
+| `BETTER_AUTH_SECRET` | Obligatoire. Clé des sessions et des liens de suivi envoyés par e-mail (`/suivi/…`) : `openssl rand -base64 32`. La changer invalide les liens déjà envoyés. |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Facultatif. Redirection autorisée : `<SITE_URL>/api/auth/callback/google` |
 | `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET` | Facultatif. Redirection OAuth valide : `<SITE_URL>/api/auth/callback/facebook` |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Facultatif. Compte administrateur créé par le seed (voir ci-dessous) |

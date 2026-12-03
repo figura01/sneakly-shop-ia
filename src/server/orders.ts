@@ -491,20 +491,32 @@ export async function listCustomerOrders(user: CustomerRef) {
 
 export type CustomerOrder = Awaited<ReturnType<typeof listCustomerOrders>>[number];
 
+/** Commande avec son suivi complet, pour la page de suivi. */
+const trackedOrderSelect = {
+  ...orderSelect,
+  createdAt: true,
+  shippedAt: true,
+  deliveredAt: true,
+  trackingEvents: true,
+  trackingEstDelivery: true,
+  trackingUpdatedAt: true,
+} satisfies Prisma.OrderSelect;
+
 /** Une commande du client, avec son suivi complet, pour la page « Suivi de commande ». Null si elle n'est pas à lui. */
 export async function getCustomerOrder(user: CustomerRef, orderId: string) {
   return prisma.order.findFirst({
     where: { id: orderId, ...customerOrdersWhere(user) },
-    select: {
-      ...orderSelect,
-      createdAt: true,
-      shippedAt: true,
-      deliveredAt: true,
-      trackingEvents: true,
-      trackingEstDelivery: true,
-      trackingUpdatedAt: true,
-    },
+    select: trackedOrderSelect,
   });
 }
 
-export type CustomerOrderDetail = NonNullable<Awaited<ReturnType<typeof getCustomerOrder>>>;
+/** Commande affichée sur la page de suivi (espace client ou lien de l'e-mail). */
+export type TrackedOrder = NonNullable<Awaited<ReturnType<typeof getCustomerOrder>>>;
+
+/** Une commande pour la page de suivi ouverte par le lien de l'e-mail (jeton déjà vérifié). */
+export async function getTrackedOrder(orderId: string) {
+  return prisma.order.findFirst({
+    where: { id: orderId, status: { not: "CANCELED" } },
+    select: trackedOrderSelect,
+  });
+}

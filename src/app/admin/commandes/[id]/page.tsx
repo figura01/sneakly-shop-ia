@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { getAdminOrder, type AdminOrder } from "@/server/admin/orders";
 import { requireAdmin } from "@/server/auth";
 import { isMailConfigured } from "@/server/mail";
+import { orderTrackingUrl } from "@/server/order-links";
 import { isEasyPostConfigured, isEasyPostTestMode } from "@/server/easypost";
 import { parseTrackingEvents, trackingLabel, trackingProblem, TEST_TRACKING_STEPS } from "@/lib/tracking";
 
@@ -57,6 +58,7 @@ async function OrderDetail({ params }: Props) {
   const order = isOrderId(id) ? await getAdminOrder(id) : null;
   if (!order) notFound();
   const mailConfigured = isMailConfigured();
+  const customerTrackingUrl = orderTrackingUrl(order.id);
 
   const number = formatOrderNumber(order.number);
   const address = order.shippingAddress as Address | null;
@@ -270,6 +272,11 @@ async function OrderDetail({ params }: Props) {
                   <Row label="Expédition">{order.shippingEmailAt ? `envoyé le ${formatAdminDate(order.shippingEmailAt)}` : "non envoyé"}</Row>
                   <EmailPreviewButton orderId={order.id} kind="shipping" sent={order.shippingEmailAt != null} />
                 </div>
+                {customerTrackingUrl && (
+                  <a href={customerTrackingUrl} target="_blank" rel="noreferrer" className="w-fit text-info hover:underline">
+                    Page de suivi du client (lien des e-mails) <ExternalLink className="inline size-3.5" />
+                  </a>
+                )}
               </CardContent>
             </Card>
           )}
@@ -383,7 +390,7 @@ function TrackingCard({ order }: { order: AdminOrder }) {
         )}
         {order.trackingUrl && (
           <a href={order.trackingUrl} target="_blank" rel="noreferrer" className="w-fit text-info hover:underline">
-            Page de suivi publique (envoyée au client) <ExternalLink className="inline size-3.5" />
+            Page du transporteur (EasyPost) <ExternalLink className="inline size-3.5" />
           </a>
         )}
         {configured && (

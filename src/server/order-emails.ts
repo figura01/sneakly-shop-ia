@@ -6,6 +6,7 @@ import { orderConfirmationEmail, shippingEmail, type EmailOrder } from "./email-
 import { renderInvoicePdf } from "./invoice-pdf";
 import { ensureInvoice } from "./invoices";
 import { sendMail } from "./mail";
+import { orderTrackingUrl } from "./order-links";
 import { getShopSettings } from "./settings";
 
 // ---------------------------------------------------------------------------
@@ -42,7 +43,7 @@ async function loadOrder(orderId: string) {
     totalCents: order.totalCents,
     items: order.items,
     address: addressLines(order.shippingAddress),
-    hasAccount: order.userId != null,
+    trackingPageUrl: orderTrackingUrl(order.id),
   };
   return { order, to, email };
 }
