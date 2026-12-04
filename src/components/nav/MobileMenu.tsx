@@ -29,6 +29,11 @@ export default function MobileMenu() {
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
+    // Page masquée par une navigation (Next.js garde les pages quittées, cachées, pour le retour arrière) :
+    // une <dialog> modale restée ouverte y deviendrait un calque invisible qui bloque tout le site.
+    return () => {
+      if (dialog.open) dialog.close();
+    };
   }, [open]);
 
   // Referme le tiroir après une navigation (y compris retour arrière)

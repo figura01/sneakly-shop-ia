@@ -13,7 +13,8 @@ export type OrderModalProps = {
   email?: string | null;
   total?: string;
   items?: { sku: string; label: string; detail: string }[];
-  hasAccount?: boolean;
+  /** Page de suivi de la commande (lien signé /suivi/…, valable sans connexion) */
+  trackingPath?: string | null;
 };
 
 const titles: Record<OrderModalProps["kind"], string> = {
@@ -27,15 +28,25 @@ const titles: Record<OrderModalProps["kind"], string> = {
 // Modale affichée sur le catalogue au retour de Stripe. <dialog> modal comme le tiroir panier :
 // focus piégé, fond inerte, Échap pour fermer. À la fermeture, le paramètre ?paiement= est retiré
 // de l'URL (une actualisation ou un partage du lien ne la réaffiche pas).
-export default function OrderModal({ kind, number, email, total, items = [], hasAccount = false }: OrderModalProps) {
+export default function OrderModal({ kind, number, email, total, items = [], trackingPath = null }: OrderModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
+  // Fermeture due à une navigation (lien « Suivre ma commande », menu…) : pas de nettoyage d'URL
+  const leaving = useRef(false);
   useEffect(() => {
     const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
+    if (!dialog) return;
+    leaving.current = false;
+    if (!dialog.open) dialog.showModal();
+    // Page quittée : Next.js la garde cachée pour le retour arrière, et une <dialog> modale restée ouverte
+    // y deviendrait un calque invisible qui bloque tout le site. On la ferme donc en partant.
+    return () => {
+      leaving.current = true;
+      if (dialog.open) dialog.close();
+    };
   }, []);
 
   const cleanUrl = () => {
@@ -46,7 +57,9 @@ export default function OrderModal({ kind, number, email, total, items = [], has
   };
   // Bouton, fond ou Échap : le <dialog> se ferme, puis onClose nettoie l'URL (une seule fois)
   const close = () => ref.current?.close();
-  const onClosed = () => router.replace(cleanUrl(), { scroll: false });
+  const onClosed = () => {
+    if (!leaving.current) router.replace(cleanUrl(), { scroll: false });
+  };
 
   const ordered = kind === "paid" || kind === "pending";
   const retry = kind === "failed" || kind === "unpaid";
@@ -127,10 +140,16 @@ export default function OrderModal({ kind, number, email, total, items = [], has
           </div>
         )}
 
+        {kind === "paid" && trackingPath && (
+          <a href={`${trackingPath}/facture?telecharger`} className="link-hover -mt-1 w-fit font-semibold text-link">
+            Télécharger la facture (PDF)
+          </a>
+        )}
+
         <div className="flex flex-wrap gap-3">
-          {ordered && hasAccount && (
-            <Link href="/compte" className="rounded-full bg-signal px-6 py-3 font-bold text-[#002F2F]">
-              Voir ma commande
+          {ordered && trackingPath && (
+            <Link href={trackingPath} className="rounded-full bg-signal px-6 py-3 font-bold text-[#002F2F]">
+              Suivre ma commande
             </Link>
           )}
           {retry && (

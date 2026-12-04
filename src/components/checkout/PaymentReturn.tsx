@@ -1,5 +1,7 @@
+import { unstable_rethrow } from "next/navigation";
 import { formatPrice } from "@/lib/catalog";
 import { formatOrderNumber } from "@/lib/checkout";
+import { orderTrackingToken } from "@/server/order-links";
 import { confirmCheckout } from "@/server/orders";
 import OrderModal, { type OrderModalProps } from "./OrderModal";
 
@@ -19,6 +21,9 @@ export default async function PaymentReturn({ searchParams }: Props) {
   try {
     result = await confirmCheckout(raw);
   } catch (error) {
+    // Erreurs internes de Next.js (rendu partiel, préchargement) : à laisser passer, sinon la modale
+    // « commande introuvable » s'afficherait à tort
+    unstable_rethrow(error);
     // Stripe injoignable : le catalogue s'affiche quand même, le webhook mettra la commande à jour
     console.error("Retour de paiement : lecture de la session Stripe impossible :", error);
     return <OrderModal kind="unknown" />;
@@ -26,6 +31,7 @@ export default async function PaymentReturn({ searchParams }: Props) {
   if (result.status !== "ok") return <OrderModal kind="unknown" />;
 
   const { order, paymentPending } = result;
+  const trackingToken = orderTrackingToken(order.id);
   const kind: OrderModalProps["kind"] =
     order.status === "PAID"
       ? "paid"
@@ -46,8 +52,8 @@ export default async function PaymentReturn({ searchParams }: Props) {
         label: `${i.productName} · ${i.colorwayName}`,
         detail: `${i.sizeLabel} · ×${i.quantity}`,
       }))}
-      // Commande passée connecté : elle est visible dans « Mon compte »
-      hasAccount={order.userId !== null}
+      // Lien signé : suivi et facture, avec ou sans compte
+      trackingPath={trackingToken ? `/suivi/${trackingToken}` : null}
     />
   );
 }
