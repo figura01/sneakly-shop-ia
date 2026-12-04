@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { footerColumns } from "@/data/catalog";
+import { LogoFull } from "./brand/Logo";
 
 // Liens déjà en place ; les autres attendront leur page
 const hrefs: Record<string, string> = {
@@ -17,7 +18,12 @@ async function CurrentYear() {
 export default function Footer() {
   return (
     <footer className="bg-deeper text-footer-ink">
-      <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4 px-4 pt-12 pb-6 text-sm sm:px-8">
+      <div className="mx-auto max-w-[1440px] px-4 pt-10 sm:px-8">
+        <Link href="/" aria-label="Sneakly Shop, accueil" className="inline-block">
+          <LogoFull className="h-14 w-auto sm:h-16" />
+        </Link>
+      </div>
+      <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4 px-4 pt-8 pb-6 text-sm sm:px-8">
         {footerColumns.map((col) => (
           <div key={col.title} className="flex flex-col gap-2.5">
             <span className="font-bold text-white">{col.title}</span>

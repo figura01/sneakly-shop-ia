@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 300" role="img" aria-labelledby="title">
+<title id="title">Sneakly Shop</title>
+<g transform="translate(0 10)">
+<path d="M103 101 A127 127 0 0 1 349 111" fill="none" stroke="#F5C518" stroke-width="8"/>
+<path d="M66 112 H125 L116 127 H66 A7.5 7.5 0 0 1 66 112Z" fill="#F5C518"/>
+<path d="M19 143 H110 L100 159 H19 A8 8 0 0 1 19 143ZM48 174 H102 L113 190 H48 A8 8 0 0 1 48 174Z" fill="#00A5C9"/>
+<path d="M113 159 C124 145 137 125 149 101 L165 69 C169 61 176 61 181 70 C194 94 202 103 217 105 C233 106 244 95 255 92 C262 90 267 93 272 98 C283 109 291 114 304 118 L319 125 C333 133 343 140 354 145 L376 155 C386 159 390 168 386 175 C379 186 360 189 338 189 C305 188 284 182 261 172 L199 146 C165 132 147 130 127 141Z" fill="#fff"/>
+<path d="M129 143 C153 125 173 132 205 146 L267 171 C295 183 318 190 342 190 C360 191 376 186 386 178 C384 191 365 204 344 207 C318 211 289 204 260 193 L187 164 C161 154 144 151 121 159 C111 162 106 175 115 183 C132 198 172 208 210 214 C165 213 126 206 108 191 C92 178 101 153 129 143Z" fill="#F5C518"/>
+<path d="M126 145 C153 131 172 135 201 148 L264 174 C298 188 325 195 350 193 C365 192 378 188 386 180" fill="none" stroke="#002F2F" stroke-width="7" stroke-linecap="round"/>
+<path d="M183 78 C193 97 202 108 217 109 C231 110 243 100 252 96 C258 94 264 96 269 101 C277 110 283 114 292 118 C277 120 265 121 250 121 C226 119 213 115 202 105 C192 96 187 87 183 78Z" fill="#002F2F"/>
+<path d="M275 105 l14 5 -10 13 -14 -5z M297 115 l15 7 -10 13 -15 -6z M319 126 l15 8 -10 13 -15 -7z" fill="#002F2F"/>
+</g>
+<g fill="#fff" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-style="italic" letter-spacing="-5">
+<text x="418" y="143" font-size="106" textLength="664" lengthAdjust="spacingAndGlyphs">SNEAKLY</text>
+<text x="418" y="249" font-size="106" textLength="439" lengthAdjust="spacingAndGlyphs">SHOP</text>
+</g>
+<circle cx="891" cy="237" r="17" fill="#F5C518"/>
+</svg>

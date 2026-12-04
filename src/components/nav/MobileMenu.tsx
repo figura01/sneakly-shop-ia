@@ -9,6 +9,7 @@ import { selectCount, useCart } from "@/stores/cart";
 import { BagIcon, ChevronRightIcon, CloseIcon, MenuIcon, UserIcon } from "../Icons";
 import ThemeToggle from "../ThemeToggle";
 import { useActiveNav } from "./useActiveNav";
+import Logo from "../brand/Logo";
 
 const burger = "flex h-11 w-11 cursor-pointer items-center justify-center text-ink lg:hidden";
 
@@ -63,8 +64,8 @@ export default function MobileMenu() {
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between border-b border-line py-2.5 pr-2 pl-5">
-            <Link href="/" onClick={close} className="text-[26px] font-extrabold italic tracking-[-0.03em] text-ink">
-              sneakly<span className="text-signal">.</span>
+            <Link href="/" onClick={close} aria-label="Sneakly Shop, accueil" className="logo-on-page flex items-center">
+              <Logo fullClassName="h-10 w-auto" markClassName="h-9 w-auto" />
             </Link>
             <button type="button" onClick={close} aria-label="Fermer le menu" className="flex h-11 w-11 cursor-pointer items-center justify-center text-ink">
               <CloseIcon size={22} />

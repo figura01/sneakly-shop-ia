@@ -5,6 +5,7 @@ import { UserIcon } from "./Icons";
 import MainNav, { NavLinks } from "./nav/MainNav";
 import MobileMenu, { MobileMenuFallback } from "./nav/MobileMenu";
 import ThemeToggle from "./ThemeToggle";
+import Logo from "./brand/Logo";
 
 const iconBtn = "flex h-11 w-11 cursor-pointer items-center justify-center text-ink";
 
@@ -18,8 +19,8 @@ export default function Header() {
         <Suspense fallback={<MobileMenuFallback />}>
           <MobileMenu />
         </Suspense>
-        <Link href="/" className="text-[26px] font-extrabold italic tracking-[-0.03em] text-ink lg:text-[30px]">
-          sneakly<span className="text-signal">.</span>
+        <Link href="/" aria-label="Sneakly Shop, accueil" className="logo-on-page flex shrink-0 items-center">
+          <Logo fullClassName="h-11 w-auto lg:h-12" markClassName="h-10 w-auto" />
         </Link>
         <Suspense fallback={<NavLinks />}>
           <MainNav />
