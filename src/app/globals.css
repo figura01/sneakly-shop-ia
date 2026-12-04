@@ -85,6 +85,13 @@ a {
   display: none;
 }
 
+/* Logo sur fond de page (header, tiroir mobile) : le blanc du logo prend la couleur du texte,
+   les découpes de la chaussure prennent celle du fond. Sur fond sombre (pied de page), rien à faire. */
+.logo-on-page {
+  --logo-fg: var(--ink);
+  --logo-cut: var(--bg);
+}
+
 /* ---------------------------------------------------------------------------
    Administration (/admin) : jetons de couleur de shadcn/ui
    Actifs seulement quand la page contient .admin-root (sélecteur :has sur <html>), y compris pour
