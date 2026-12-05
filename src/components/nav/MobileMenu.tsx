@@ -60,16 +60,17 @@ export default function MobileMenu() {
         onClick={(e) => {
           if (e.target === e.currentTarget) close(); // clic sur le fond
         }}
-        className="fixed inset-y-0 right-auto left-0 m-0 h-dvh max-h-none w-[88vw] max-w-[400px] bg-bg p-0 text-ink shadow-2xl backdrop:bg-[#001f1f]/60"
+        className="mobile-drawer fixed inset-y-0 right-auto left-0 m-0 h-dvh max-h-none w-[88vw] max-w-[400px] bg-bg p-0 text-ink shadow-2xl backdrop:bg-[#001f1f]/60"
       >
         <div className="flex h-full flex-col">
-          <div className="flex items-center justify-between border-b border-line py-2.5 pr-2 pl-5">
-            <Link href="/" onClick={close} aria-label="Sneakly Shop, accueil" className="logo-on-page flex items-center">
-              <Logo fullClassName="h-10 w-auto" markClassName="h-9 w-auto" />
-            </Link>
+          {/* Même hauteur et mêmes positions que le header : la croix remplace le burger, le logo ne bouge pas. */}
+          <div className="flex h-16 shrink-0 items-center gap-2 border-b border-line px-2 sm:px-6">
             <button type="button" onClick={close} aria-label="Fermer le menu" className="flex h-11 w-11 cursor-pointer items-center justify-center text-ink">
               <CloseIcon size={22} />
             </button>
+            <Link href="/" onClick={close} aria-label="Sneakly Shop, accueil" className="logo-on-page flex shrink-0 items-center">
+              <Logo fullClassName="h-11 w-auto" markClassName="h-10 w-auto" />
+            </Link>
           </div>
 
           <div className="flex-1 overflow-y-auto">

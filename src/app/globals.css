@@ -85,6 +85,45 @@ a {
   display: none;
 }
 
+/* Tiroir de navigation mobile : glisse depuis la gauche, fond qui s'assombrit en fondu.
+   @starting-style + allow-discrete animent aussi l'ouverture/fermeture d'une <dialog>. */
+.mobile-drawer {
+  transform: translateX(-100%);
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    overlay 0.3s allow-discrete,
+    display 0.3s allow-discrete;
+}
+.mobile-drawer[open] {
+  transform: translateX(0);
+}
+@starting-style {
+  .mobile-drawer[open] {
+    transform: translateX(-100%);
+  }
+}
+.mobile-drawer::backdrop {
+  opacity: 0;
+  transition:
+    opacity 0.3s ease,
+    overlay 0.3s allow-discrete,
+    display 0.3s allow-discrete;
+}
+.mobile-drawer[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .mobile-drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-drawer,
+  .mobile-drawer::backdrop {
+    transition: none;
+  }
+}
+
 /* Logo sur fond de page (header, tiroir mobile) : le blanc du logo prend la couleur du texte,
    les découpes de la chaussure prennent celle du fond. Sur fond sombre (pied de page), rien à faire. */
 .logo-on-page {
