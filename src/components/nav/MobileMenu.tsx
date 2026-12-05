@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { navLinks } from "@/data/catalog";
 import { authClient } from "@/lib/auth-client";
 import { selectCount, useCart } from "@/stores/cart";
-import { BagIcon, ChevronRightIcon, CloseIcon, MenuIcon, UserIcon } from "../Icons";
+import { BagIcon, ChevronRightIcon, MenuIcon, MorphMenuIcon, UserIcon } from "../Icons";
 import ThemeToggle from "../ThemeToggle";
 import { useActiveNav } from "./useActiveNav";
 import Logo from "../brand/Logo";
@@ -17,6 +17,7 @@ const burger = "flex h-11 w-11 cursor-pointer items-center justify-center text-i
 // <dialog> modal comme le tiroir panier : focus piégé, fond inerte, Échap pour fermer.
 export default function MobileMenu() {
   const ref = useRef<HTMLDialogElement>(null);
+  const burgerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const active = useActiveNav();
   const pathname = usePathname();
@@ -28,7 +29,13 @@ export default function MobileMenu() {
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      // Le tiroir commence à la hauteur du header (sous la barre promo s'il y en a une) : son bouton et son
+      // logo se superposent exactement à ceux du header, et le burger se change en croix sur place.
+      const top = Math.max(0, burgerRef.current?.closest("header")?.getBoundingClientRect().top ?? 0);
+      dialog.style.setProperty("--drawer-top", `${top}px`);
+      dialog.showModal();
+    }
     if (!open && dialog.open) dialog.close();
     // Page masquée par une navigation (Next.js garde les pages quittées, cachées, pour le retour arrière) :
     // une <dialog> modale restée ouverte y deviendrait un calque invisible qui bloque tout le site.
@@ -50,7 +57,7 @@ export default function MobileMenu() {
 
   return (
     <>
-      <button type="button" aria-label="Ouvrir le menu" aria-haspopup="dialog" onClick={() => setOpen(true)} className={burger}>
+      <button ref={burgerRef} type="button" aria-label="Ouvrir le menu" aria-haspopup="dialog" onClick={() => setOpen(true)} className={burger}>
         <MenuIcon />
       </button>
       <dialog
@@ -60,13 +67,13 @@ export default function MobileMenu() {
         onClick={(e) => {
           if (e.target === e.currentTarget) close(); // clic sur le fond
         }}
-        className="mobile-drawer fixed inset-y-0 right-auto left-0 m-0 h-dvh max-h-none w-[88vw] max-w-[400px] bg-bg p-0 text-ink shadow-2xl backdrop:bg-[#001f1f]/60"
+        className="mobile-drawer fixed top-(--drawer-top,0px) right-auto bottom-0 left-0 m-0 h-auto max-h-none w-[88vw] max-w-[400px] bg-bg p-0 text-ink shadow-2xl backdrop:bg-[#001f1f]/60"
       >
         <div className="flex h-full flex-col">
-          {/* Même hauteur et mêmes positions que le header : la croix remplace le burger, le logo ne bouge pas. */}
+          {/* Même hauteur et mêmes positions que le header : le burger se change en croix sur place, le logo ne bouge pas. */}
           <div className="flex h-16 shrink-0 items-center gap-2 border-b border-line px-2 sm:px-6">
             <button type="button" onClick={close} aria-label="Fermer le menu" className="flex h-11 w-11 cursor-pointer items-center justify-center text-ink">
-              <CloseIcon size={22} />
+              <MorphMenuIcon />
             </button>
             <Link href="/" onClick={close} aria-label="Sneakly Shop, accueil" className="logo-on-page flex shrink-0 items-center">
               <Logo fullClassName="h-11 w-auto" markClassName="h-10 w-auto" />

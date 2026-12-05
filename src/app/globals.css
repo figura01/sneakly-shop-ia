@@ -85,29 +85,30 @@ a {
   display: none;
 }
 
-/* Tiroir de navigation mobile : glisse depuis la gauche, fond qui s'assombrit en fondu.
-   @starting-style + allow-discrete animent aussi l'ouverture/fermeture d'une <dialog>. */
+/* Tiroir de navigation mobile : se dévoile depuis la gauche (clip-path, le contenu ne bouge pas, donc
+   le logo et le bouton restent à la place de ceux du header), fond qui s'assombrit en fondu, et le burger
+   se change en croix. @starting-style + allow-discrete animent aussi l'ouverture/fermeture d'une <dialog>. */
 .mobile-drawer {
-  transform: translateX(-100%);
+  clip-path: inset(0 100% 0 0);
   transition:
-    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    overlay 0.3s allow-discrete,
-    display 0.3s allow-discrete;
+    clip-path 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    overlay 0.35s allow-discrete,
+    display 0.35s allow-discrete;
 }
 .mobile-drawer[open] {
-  transform: translateX(0);
+  clip-path: inset(0 0 0 0);
 }
 @starting-style {
   .mobile-drawer[open] {
-    transform: translateX(-100%);
+    clip-path: inset(0 100% 0 0);
   }
 }
 .mobile-drawer::backdrop {
   opacity: 0;
   transition:
-    opacity 0.3s ease,
-    overlay 0.3s allow-discrete,
-    display 0.3s allow-discrete;
+    opacity 0.35s ease,
+    overlay 0.35s allow-discrete,
+    display 0.35s allow-discrete;
 }
 .mobile-drawer[open]::backdrop {
   opacity: 1;
@@ -117,9 +118,35 @@ a {
     opacity: 0;
   }
 }
+.burger-line {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+}
+.mobile-drawer[open] .burger-top {
+  transform: translateY(5px) rotate(45deg);
+}
+.mobile-drawer[open] .burger-mid {
+  opacity: 0;
+}
+.mobile-drawer[open] .burger-bottom {
+  transform: translateY(-5px) rotate(-45deg);
+}
+@starting-style {
+  .mobile-drawer[open] .burger-top,
+  .mobile-drawer[open] .burger-bottom {
+    transform: none;
+  }
+  .mobile-drawer[open] .burger-mid {
+    opacity: 1;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .mobile-drawer,
-  .mobile-drawer::backdrop {
+  .mobile-drawer::backdrop,
+  .burger-line {
     transition: none;
   }
 }
