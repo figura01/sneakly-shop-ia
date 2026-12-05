@@ -23,7 +23,7 @@ function layout({ preheader, title, body, shop }: { preheader: string; title: st
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden">
 <tr><td style="background:#002f2f;padding:22px 28px">
-  <a href="${siteUrl()}" style="color:#ffffff;font-size:24px;font-weight:bold;text-decoration:none"><img src="${siteUrl()}/brand/logo-email.png" width="208" height="64" alt="Sneakly Shop" style="display:block;border:0;outline:none;width:208px;height:64px"></a>
+  <a href="${siteUrl()}" style="color:#ffffff;font-size:24px;font-weight:bold;text-decoration:none"><img src="${siteUrl()}/brand/logo-email.png" width="210" height="64" alt="Sneakly Shop" style="display:block;border:0;outline:none;width:210px;height:64px"></a>
 </td></tr>
 <tr><td style="padding:28px">
   <h1 style="margin:0 0 16px;font-size:22px;line-height:1.25">${esc(title)}</h1>
