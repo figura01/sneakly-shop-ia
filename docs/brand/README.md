@@ -1,14 +1,19 @@
 # Logo Sneakly
 
-- `public/brand/logo.svg` : logo complet (icône + « SNEAKLY SHOP »), dessiné pour fond sombre #002F2F.
-- `public/brand/logo-min.svg` : icône seule, utilisée sur mobile (< 640 px).
-- `public/brand/logo-email.png` : rendu PNG 440 × 120 du logo complet pour les e-mails (Gmail n'affiche pas le SVG).
-  À régénérer si `logo.svg` change.
-- `src/app/icon.svg` : favicon SVG (logo-min sur carré arrondi #002F2F), pour les navigateurs récents.
-- `src/app/favicon.ico` (16, 32, 48 px) et `src/app/apple-icon.png` (180 px, carré plein pour iOS) : rendus PNG de cette même icône, pour les navigateurs qui ne lisent pas le SVG et l'écran d'accueil iPhone. À régénérer si `logo-min.svg` change.
-- Composant React : `src/components/brand/Logo.tsx` (couleurs adaptées au header clair/sombre via `.logo-on-page`).
+Version actuelle : **flat, pastille jaune avec S stylisé** (depuis le 5 décembre 2026) : S blanc à ombre bleu canard et traits de vitesse, « SNEAKLY / SHOP » sur deux lignes, même taille et même graisse, point jaune final légèrement sous la ligne.
 
-## Ancienne version
+- `public/brand/logo.svg` : logo complet, texte bleu canard foncé (#002F2F), pour fond clair.
+- `public/brand/logo-blanc.svg` : logo complet, texte blanc, pour fond sombre.
+- `public/brand/logo-min.svg` : pastille seule, utilisée sur mobile (< 640 px).
+- `public/brand/logo-email.png` : rendu PNG (420 × 128, affiché en 210 × 64) du logo blanc pour l'en-tête des e-mails.
+- `src/app/icon.svg` (pastille), `src/app/favicon.ico` (16, 32, 48 px) et `src/app/apple-icon.png` (180 px, fond jaune plein).
+- Le texte « SNEAKLY SHOP » est vectorisé à partir de Barlow ExtraBold (800) ; le S vient de Barlow Black Italic (900) : les fichiers ne dépendent d'aucune police.
+- Composant React : `src/components/brand/Logo.tsx` (`Logo`, `LogoFull`, `LogoMark`).
+- Les PNG et l'ICO sont des rendus des SVG : à régénérer si ceux-ci changent.
 
-- Ancien logo texte « sneakly. » : `src/components/brand/archive/LogoOld.tsx`.
-- Ancien favicon (celui par défaut de Next.js) : `docs/brand/ancien-logo/favicon-next-par-defaut.ico`.
+## Anciennes versions
+
+- v2, logo « chaussure » (4 décembre 2026) : `docs/brand/ancien-logo/v2-chaussure/` (SVG, PNG e-mail, favicons)
+  et composant `src/components/brand/archive/LogoChaussure.tsx`.
+- v1, texte « sneakly. » : `src/components/brand/archive/LogoOld.tsx`.
+- Favicon d'origine (celui par défaut de Next.js) : `docs/brand/ancien-logo/favicon-next-par-defaut.ico`.
