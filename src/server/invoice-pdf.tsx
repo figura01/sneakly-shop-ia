@@ -1,5 +1,18 @@
 import "server-only";
-import { Document, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Circle, Document, G, Page, Path, Rect, renderToBuffer, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
+import {
+  LOGO_DOT,
+  LOGO_INK,
+  LOGO_YELLOW,
+  PASTILLE,
+  S_OFFSET,
+  S_PATH,
+  S_SHADOW_OFFSET,
+  SHOP_PATH,
+  SNEAKLY_PATH,
+  SPEED_LINE_HEIGHT,
+  SPEED_LINES,
+} from "@/components/brand/logo-paths";
 import { formatPrice, type Currency } from "@/lib/catalog";
 import { formatRate, VAT_EXEMPT_MENTION, type InvoiceData } from "@/lib/invoices";
 
@@ -21,8 +34,6 @@ const LINE = "#DCE6E2";
 const s = StyleSheet.create({
   page: { padding: 44, fontSize: 9.5, fontFamily: "Helvetica", color: INK },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 28 },
-  brand: { fontSize: 22, fontFamily: "Helvetica-Bold", letterSpacing: -0.5 },
-  bar: { width: 36, height: 4, backgroundColor: "#F5C518", marginTop: 4 },
   title: { fontSize: 16, fontFamily: "Helvetica-Bold", textAlign: "right", marginBottom: 6 },
   muted: { color: MUTED },
   bold: { fontFamily: "Helvetica-Bold" },
@@ -41,6 +52,27 @@ const s = StyleSheet.create({
   footer: { position: "absolute", left: 44, right: 44, bottom: 30, fontSize: 7.5, color: MUTED, textAlign: "center", borderTopWidth: 0.75, borderTopColor: LINE, paddingTop: 8 },
 });
 
+// Logo complet (texte foncé), mêmes tracés que le site : src/components/brand/logo-paths.ts
+function InvoiceLogo() {
+  return (
+    <Svg viewBox="0 0 525 160" style={{ width: 164, height: 50 }}>
+      <Circle cx={PASTILLE.cx} cy={PASTILLE.cy} r={PASTILLE.r} fill={LOGO_YELLOW} />
+      <G transform={`translate(${S_SHADOW_OFFSET.x} ${S_SHADOW_OFFSET.y})`}>
+        <Path d={S_PATH} fill={LOGO_INK} />
+      </G>
+      <G transform={`translate(${S_OFFSET.x} ${S_OFFSET.y})`}>
+        <Path d={S_PATH} fill="#FFFFFF" />
+      </G>
+      {SPEED_LINES.map((l) => (
+        <Rect key={l.y} x={l.x} y={l.y} width={l.width} height={SPEED_LINE_HEIGHT} rx={SPEED_LINE_HEIGHT / 2} fill="#FFFFFF" />
+      ))}
+      <Path d={SNEAKLY_PATH} fill={LOGO_INK} />
+      <Path d={SHOP_PATH} fill={LOGO_INK} />
+      <Circle cx={LOGO_DOT.cx} cy={LOGO_DOT.cy} r={LOGO_DOT.r} fill={LOGO_YELLOW} />
+    </Svg>
+  );
+}
+
 function InvoiceDocument({ number, issuedAt, d }: { number: string; issuedAt: string; d: InvoiceData }) {
   const cur = d.order.currency;
   const seller = d.seller;
@@ -55,10 +87,7 @@ function InvoiceDocument({ number, issuedAt, d }: { number: string; issuedAt: st
     <Document title={`Facture ${number}`} author={seller.legalName} creator="Sneakly">
       <Page size="A4" style={s.page}>
         <View style={s.header}>
-          <View>
-            <Text style={s.brand}>Sneakly</Text>
-            <View style={s.bar} />
-          </View>
+          <InvoiceLogo />
           <View style={{ alignItems: "flex-end" }}>
             <Text style={s.title}>Facture</Text>
             <Text style={{ textAlign: "right" }}>N° {number}</Text>
