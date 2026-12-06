@@ -22,5 +22,8 @@ Version actuelle : **flat, pastille jaune avec S stylisé** (depuis le 5 décemb
 
 - Facture PDF (`src/server/invoice-pdf.tsx`) : logo complet dessiné en SVG avec les mêmes tracés
   que le site (`src/components/brand/logo-paths.ts`).
+- Administration : `src/app/admin/layout.tsx` et `src/components/admin/MobileNav.tsx` (logo complet + « Admin », pastille seule sur mobile).
+- Manifeste web `src/app/manifest.ts` : icônes Android `public/icons/icon-192.png`, `icon-512.png` (pastille) et
+  `icon-maskable-512.png` (S sur fond jaune plein, avec marge de sécurité). Rendus de `logo-min.svg`, à régénérer s'il change.
 - Image de partage (Open Graph / Twitter) : `src/app/opengraph-image.png` et `twitter-image.png`
   (1200 × 630, logo blanc sur #002F2F). Ce sont des rendus statiques : à régénérer si le logo change.

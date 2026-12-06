@@ -6,6 +6,7 @@ import AdminSignOut from "@/components/admin/AdminSignOut";
 import AdminThemeToggle from "@/components/admin/AdminThemeToggle";
 import MobileNav from "@/components/admin/MobileNav";
 import { requireAdmin } from "@/server/auth";
+import { LogoFull, LogoMark } from "@/components/brand/Logo";
 
 export const metadata: Metadata = {
   title: { default: "Administration · Sneakly", template: "%s · Admin Sneakly" },
@@ -34,16 +35,18 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-6 border-r bg-sidebar px-3 py-5 lg:flex">
-        <Link href="/admin" className="px-3 text-lg font-extrabold tracking-tight">
-          Sneakly <span className="font-semibold text-muted-foreground">· Admin</span>
+        <Link href="/admin" aria-label="Sneakly Shop, administration" className="flex items-center gap-2 px-3 [--logo-fg:var(--foreground)]">
+          <LogoFull className="h-9 w-auto" />
+          <span className="text-sm font-semibold text-muted-foreground">Admin</span>
         </Link>
         <AdminNav />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur sm:px-6">
           <MobileNav />
-          <Link href="/admin" className="font-extrabold lg:hidden">
-            Sneakly <span className="font-semibold text-muted-foreground">· Admin</span>
+          <Link href="/admin" aria-label="Sneakly Shop, administration" className="flex items-center gap-2 lg:hidden">
+            <LogoMark className="h-8 w-auto" />
+            <span className="font-semibold text-muted-foreground">Admin</span>
           </Link>
           <div className="ml-auto flex items-center gap-2">
             <span className="hidden text-sm text-muted-foreground sm:inline">{user.email}</span>
