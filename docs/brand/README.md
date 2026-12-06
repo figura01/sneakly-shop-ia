@@ -17,3 +17,10 @@ Version actuelle : **flat, pastille jaune avec S stylisé** (depuis le 5 décemb
   et composant `src/components/brand/archive/LogoChaussure.tsx`.
 - v1, texte « sneakly. » : `src/components/brand/archive/LogoOld.tsx`.
 - Favicon d'origine (celui par défaut de Next.js) : `docs/brand/ancien-logo/favicon-next-par-defaut.ico`.
+
+## Autres usages du logo
+
+- Facture PDF (`src/server/invoice-pdf.tsx`) : logo complet dessiné en SVG avec les mêmes tracés
+  que le site (`src/components/brand/logo-paths.ts`).
+- Image de partage (Open Graph / Twitter) : `src/app/opengraph-image.png` et `twitter-image.png`
+  (1200 × 630, logo blanc sur #002F2F). Ce sont des rendus statiques : à régénérer si le logo change.
