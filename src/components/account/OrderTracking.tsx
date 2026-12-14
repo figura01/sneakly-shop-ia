@@ -1,20 +1,22 @@
-import Link from "next/link";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import CloudinaryImage from "@/components/CloudinaryImage";
-import { formatPrice } from "@/lib/catalog";
+import { catalogText } from "@/i18n/catalog-text";
+import { Link } from "@/i18n/navigation";
+import { countryName } from "@/lib/addresses";
 import { formatOrderNumber } from "@/lib/checkout";
-import { parseTrackingEvents, trackingLabel, trackingProblem } from "@/lib/tracking";
+import { parseTrackingEvents, trackingProblem } from "@/lib/tracking";
 import type { TrackedOrder } from "@/server/orders";
 
-const dateFormat = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-const dayFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-const dateTimeFormat = new Intl.DateTimeFormat("fr-FR", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Europe/Paris",
-});
-const countryNames = new Intl.DisplayNames(["fr"], { type: "region" });
+// Formats de date (fuseau Europe/Paris, réglé dans src/i18n/request.ts)
+const dateFormat = { day: "numeric", month: "long", year: "numeric" } as const;
+const dayFormat = { weekday: "long", day: "numeric", month: "long" } as const;
+const dateTimeFormat = { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } as const;
+
+/** Libellé traduit d'un statut de colis EasyPost (le code brut s'il est inconnu). */
+function useTrackingLabel() {
+  const t = useTranslations("tracking");
+  return (status: string | null | undefined) => (status ? (t.has(`status.${status}`) ? t(`status.${status}`) : status) : null);
+}
 
 /** Page de suivi d'une commande : espace client (/compte/commandes/[id]) et lien de l'e-mail (/suivi/[jeton]). */
 export default function OrderTrackingView({
@@ -27,6 +29,8 @@ export default function OrderTrackingView({
   back?: { href: string; label: string };
   invoiceHref: string;
 }) {
+  const t = useTranslations("orderTracking");
+  const format = useFormatter();
   const paid = order.status === "PAID";
   return (
     <div className="flex flex-col gap-8">
@@ -37,9 +41,9 @@ export default function OrderTrackingView({
           </Link>
         )}
         <h1 className="m-0 text-[34px] leading-tight font-extrabold tracking-[-0.02em] sm:text-[40px]">
-          Commande <span className="whitespace-nowrap">{formatOrderNumber(order.number)}</span>
+          {t("order")} <span className="whitespace-nowrap">{formatOrderNumber(order.number)}</span>
         </h1>
-        <p className="m-0 text-muted">Passée le {dateFormat.format(order.paidAt ?? order.createdAt)}</p>
+        <p className="m-0 text-muted">{t("placedOn", { date: format.dateTime(order.paidAt ?? order.createdAt, dateFormat) })}</p>
       </div>
 
       {paid ? (
@@ -53,7 +57,7 @@ export default function OrderTrackingView({
       ) : (
         <>
           <p className="m-0 bg-warm p-5 text-lg">
-            Paiement en attente : le suivi s&apos;affichera dès que le paiement sera confirmé.
+            {t("pendingPayment")}
           </p>
           <Summary order={order} invoiceHref={invoiceHref} />
         </>
@@ -63,7 +67,7 @@ export default function OrderTrackingView({
 }
 
 /** Étapes vues par le client, de la confirmation à la livraison. */
-function progressSteps(order: TrackedOrder) {
+function progressSteps(order: TrackedOrder, t: (key: string) => string) {
   const events = parseTrackingEvents(order.trackingEvents);
   const outForDelivery = events.findLast((e) => e.status === "out_for_delivery");
   const delivered = order.fulfillmentStatus === "DELIVERED" || order.trackingStatus === "delivered";
@@ -75,21 +79,23 @@ function progressSteps(order: TrackedOrder) {
         ? 2
         : 1;
   const steps = [
-    { label: "Commande confirmée", date: order.paidAt },
-    { label: "En préparation", date: null },
-    { label: "Expédiée", date: order.shippedAt },
-    { label: "En cours de livraison", date: outForDelivery ? new Date(outForDelivery.datetime) : null },
-    { label: "Livrée", date: order.deliveredAt },
+    { label: t("steps.confirmed"), date: order.paidAt },
+    { label: t("steps.preparing"), date: null },
+    { label: t("steps.shipped"), date: order.shippedAt },
+    { label: t("steps.outForDelivery"), date: outForDelivery ? new Date(outForDelivery.datetime) : null },
+    { label: t("steps.delivered"), date: order.deliveredAt },
   ];
   return { steps, current };
 }
 
 function Progress({ order }: { order: TrackedOrder }) {
-  const { steps, current } = progressSteps(order);
+  const t = useTranslations("orderTracking");
+  const format = useFormatter();
+  const { steps, current } = progressSteps(order, t);
   return (
-    <section aria-label="Avancement de la commande" className="bg-surface p-5 sm:p-7">
+    <section aria-label={t("progress")} className="bg-surface p-5 sm:p-7">
       <p className="m-0 mb-5 text-2xl font-extrabold">
-        {current === 4 ? "Votre commande est livrée" : current === 1 ? "Nous préparons votre commande" : steps[current].label}
+        {current === 4 ? t("isDelivered") : current === 1 ? t("isPreparing") : steps[current].label}
       </p>
       <ol className="m-0 grid list-none gap-0 p-0 sm:grid-cols-5">
         {steps.map((step, i) => {
@@ -124,7 +130,7 @@ function Progress({ order }: { order: TrackedOrder }) {
               <span className="flex flex-col">
                 <span className={`font-bold ${done ? "" : "text-muted"}`}>{step.label}</span>
                 <span className="text-sm text-muted">
-                  {step.date ? dateFormat.format(step.date) : i === current ? "En cours" : done ? "" : "À venir"}
+                  {step.date ? format.dateTime(step.date, dateFormat) : i === current ? t("inProgress") : done ? "" : t("upcoming")}
                 </span>
               </span>
             </li>
@@ -137,6 +143,9 @@ function Progress({ order }: { order: TrackedOrder }) {
 
 /** Le colis : transporteur, numéro, livraison estimée et étapes remontées par le transporteur. */
 function Parcel({ order }: { order: TrackedOrder }) {
+  const t = useTranslations("orderTracking");
+  const format = useFormatter();
+  const trackingLabel = useTrackingLabel();
   const events = parseTrackingEvents(order.trackingEvents);
   const label = trackingLabel(order.trackingStatus);
   const problem = trackingProblem(order.trackingStatus);
@@ -145,37 +154,37 @@ function Parcel({ order }: { order: TrackedOrder }) {
   return (
     <section aria-labelledby="parcel-title" className="flex flex-col gap-5 self-start border border-line p-5 sm:p-7">
       <h2 id="parcel-title" className="m-0 text-2xl font-extrabold">
-        Suivi du colis
+        {t("parcelTitle")}
       </h2>
 
       {!shipped ? (
         <p className="m-0 text-lg">
-          Votre commande est en cours de préparation. Vous recevrez un e-mail avec le numéro de suivi dès son expédition.
+          {t("notShipped")}
         </p>
       ) : (
         <>
           <dl className="m-0 grid gap-x-6 gap-y-3 sm:grid-cols-2">
             {label && (
               <div>
-                <dt className="text-sm text-muted">Statut</dt>
+                <dt className="text-sm text-muted">{t("status")}</dt>
                 <dd className={`m-0 text-lg font-bold ${problem ? "text-[#B42318]" : ""}`}>{label}</dd>
               </div>
             )}
             {order.trackingEstDelivery && order.trackingStatus !== "delivered" && !problem && (
               <div>
-                <dt className="text-sm text-muted">Livraison estimée</dt>
-                <dd className="m-0 text-lg font-bold first-letter:uppercase">{dayFormat.format(order.trackingEstDelivery)}</dd>
+                <dt className="text-sm text-muted">{t("estimated")}</dt>
+                <dd className="m-0 text-lg font-bold first-letter:uppercase">{format.dateTime(order.trackingEstDelivery, dayFormat)}</dd>
               </div>
             )}
             {order.carrier && (
               <div>
-                <dt className="text-sm text-muted">Transporteur</dt>
+                <dt className="text-sm text-muted">{t("carrier")}</dt>
                 <dd className="m-0 font-semibold">{order.carrier}</dd>
               </div>
             )}
             {order.trackingNumber && (
               <div>
-                <dt className="text-sm text-muted">Numéro de suivi</dt>
+                <dt className="text-sm text-muted">{t("trackingNumber")}</dt>
                 <dd className="m-0 font-mono font-semibold">{order.trackingNumber}</dd>
               </div>
             )}
@@ -183,13 +192,12 @@ function Parcel({ order }: { order: TrackedOrder }) {
 
           {problem && (
             <p className="m-0 bg-warm p-4">
-              Le transporteur signale un incident. Écrivez-nous en indiquant {formatOrderNumber(order.number)} : nous
-              faisons le point avec lui.
+              {t("problem", { number: formatOrderNumber(order.number) })}
             </p>
           )}
 
           {events.length > 0 ? (
-            <ol className="m-0 flex list-none flex-col p-0" aria-label="Étapes du colis">
+            <ol className="m-0 flex list-none flex-col p-0" aria-label={t("events")}>
               {events.map((e, i) => (
                 <li key={`${e.datetime}-${e.status}-${e.message}`} className="relative flex gap-4 pb-5 last:pb-0">
                   {i < events.length - 1 && (
@@ -202,7 +210,7 @@ function Parcel({ order }: { order: TrackedOrder }) {
                   <div>
                     <p className={`m-0 ${i === 0 ? "font-bold" : "font-semibold"}`}>{e.message || trackingLabel(e.status)}</p>
                     <p className="m-0 text-sm text-muted">
-                      {dateTimeFormat.format(new Date(e.datetime))}
+                      {format.dateTime(new Date(e.datetime), dateTimeFormat)}
                       {e.location ? ` · ${e.location}` : ""}
                     </p>
                   </div>
@@ -211,7 +219,7 @@ function Parcel({ order }: { order: TrackedOrder }) {
             </ol>
           ) : (
             <p className="m-0 text-muted">
-              Les étapes du transporteur apparaîtront ici dès qu&apos;il aura pris en charge le colis.
+              {t("noEvents")}
             </p>
           )}
 
@@ -222,11 +230,11 @@ function Parcel({ order }: { order: TrackedOrder }) {
               rel="noreferrer"
               className="w-fit rounded-full bg-ink px-6 py-3 font-bold text-bg"
             >
-              Voir chez le transporteur
+              {t("carrierSite")}
             </a>
           )}
           {order.trackingUpdatedAt && (
-            <p className="m-0 text-sm text-muted">Dernière mise à jour : {dateTimeFormat.format(order.trackingUpdatedAt)}</p>
+            <p className="m-0 text-sm text-muted">{t("updated", { date: format.dateTime(order.trackingUpdatedAt, dateTimeFormat) })}</p>
           )}
         </>
       )}
@@ -236,22 +244,25 @@ function Parcel({ order }: { order: TrackedOrder }) {
 
 type Address = { name?: string; line1?: string; line2?: string | null; postal_code?: string; city?: string; country?: string };
 
-function addressLines(json: unknown) {
+function addressLines(json: unknown, locale: string) {
   if (!json || typeof json !== "object" || Array.isArray(json)) return [];
   const a = json as Address;
-  return [a.name, a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(" "), a.country ? (countryNames.of(a.country) ?? a.country) : null].filter(
+  return [a.name, a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(" "), a.country ? countryName(a.country, locale) : null].filter(
     (l): l is string => Boolean(l && l.trim()),
   );
 }
 
 /** Articles, adresse de livraison, total et facture. */
 function Summary({ order, invoiceHref }: { order: TrackedOrder; invoiceHref: string }) {
-  const address = addressLines(order.shippingAddress);
+  const t = useTranslations("orderTracking");
+  const locale = useLocale();
+  const c = catalogText(useTranslations("catalog"), locale);
+  const address = addressLines(order.shippingAddress, locale);
   return (
-    <aside aria-label="Récapitulatif" className="flex flex-col gap-6">
+    <aside aria-label={t("summary")} className="flex flex-col gap-6">
       <section aria-labelledby="items-title" className="flex flex-col gap-4">
         <h2 id="items-title" className="m-0 text-xl font-extrabold">
-          Articles
+          {t("items")}
         </h2>
         <ul className="m-0 flex list-none flex-col gap-4 p-0">
           {order.items.map((item) => (
@@ -264,21 +275,21 @@ function Summary({ order, invoiceHref }: { order: TrackedOrder; invoiceHref: str
                   {item.productName}
                 </Link>
                 <span className="text-sm text-muted">
-                  {item.colorwayName} · {item.sizeLabel} · Qté {item.quantity}
+                  {item.colorwayName} · {c.sizeLabel(item.sizeLabel)} · {t("qty", { count: item.quantity })}
                 </span>
               </div>
-              <span className="font-bold">{formatPrice(item.unitPriceCents * item.quantity, order.currency)}</span>
+              <span className="font-bold">{c.price(item.unitPriceCents * item.quantity, order.currency)}</span>
             </li>
           ))}
         </ul>
         <div className="flex flex-col gap-1 border-t border-line pt-4">
           <div className="flex justify-between text-muted">
-            <span>Livraison</span>
-            <span>{order.shippingCents === 0 ? "Offerte" : formatPrice(order.shippingCents, order.currency)}</span>
+            <span>{t("shipping")}</span>
+            <span>{order.shippingCents === 0 ? t("free") : c.price(order.shippingCents, order.currency)}</span>
           </div>
           <div className="flex justify-between text-lg font-extrabold">
-            <span>Total</span>
-            <span>{formatPrice(order.totalCents, order.currency)}</span>
+            <span>{t("total")}</span>
+            <span>{c.price(order.totalCents, order.currency)}</span>
           </div>
         </div>
       </section>
@@ -286,7 +297,7 @@ function Summary({ order, invoiceHref }: { order: TrackedOrder; invoiceHref: str
       {address.length > 0 && (
         <section aria-labelledby="address-title" className="flex flex-col gap-2">
           <h2 id="address-title" className="m-0 text-xl font-extrabold">
-            Adresse de livraison
+            {t("address")}
           </h2>
           <address className="not-italic">
             {address.map((line) => (
@@ -298,7 +309,7 @@ function Summary({ order, invoiceHref }: { order: TrackedOrder; invoiceHref: str
 
       {order.status === "PAID" && (
         <a href={`${invoiceHref}?telecharger`} className="link-hover w-fit font-semibold text-link">
-          Télécharger la facture (PDF)
+          {t("invoice")}
         </a>
       )}
     </aside>

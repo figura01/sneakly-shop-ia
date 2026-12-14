@@ -1,4 +1,4 @@
-import type { Currency } from "./catalog";
+import type { Currency, SizeSystem } from "./catalog";
 
 // Ligne de panier : un article (SKU = coloris + taille) et sa quantité.
 // Le panier vit dans le navigateur (store Zustand persistant, src/stores/cart.ts) ; prix, stock et
@@ -11,7 +11,8 @@ export type CartLine = {
   colorway: string; // nom du coloris, ex. « Sable / Pétrole »
   colorwayCode: string; // pour revenir sur la fiche dans le bon coloris
   size: string;
-  sizeLabel: string; // « Pointure 42.5 », « Taille M », « Taille unique » (voir formatSize)
+  sizeSystem?: SizeSystem; // pour afficher la taille dans la langue du site (absent des paniers enregistrés avant)
+  sizeLabel: string; // « Pointure 42.5 », « Taille M », « Taille unique » (voir formatSize), en français
   priceCents: number;
   currency: Currency;
   image: string | null; // public_id Cloudinary
@@ -32,6 +33,7 @@ export type CartItemInfo = {
   colorway: string;
   colorwayCode: string;
   size: string;
+  sizeSystem: SizeSystem;
   sizeLabel: string;
   image: string | null;
   stock: number;

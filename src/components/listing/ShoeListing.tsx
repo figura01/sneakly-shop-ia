@@ -1,4 +1,7 @@
+import { useLocale, useTranslations } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
 import { unstable_rethrow } from "next/navigation";
+import { catalogText, type CatalogText, type Translate } from "@/i18n/catalog-text";
 import { DEFAULT_CURRENCY, terrains } from "@/lib/catalog";
 import {
   activeCount,
@@ -7,11 +10,9 @@ import {
   emptyFilters,
   facetCounts,
   genderOptions,
-  headingFor,
   hrefFor,
   isIndexable,
   parseFilters,
-  priceLabel,
   priceOptions,
   sortOptions,
   toggle,
@@ -30,7 +31,7 @@ const target = (f: Filters) => ({ href: hrefFor(BASE, f), indexable: isIndexable
 
 type Items = Awaited<ReturnType<typeof getRunningShoes>>;
 
-function Facets({ items, f }: { items: Items; f: Filters }) {
+function Facets({ items, f, c, t }: { items: Items; f: Filters; c: CatalogText; t: Translate }) {
   const cushions = facetCounts(items, f, "amorti", cushionOptions.map((o) => o.slug));
   const genders = facetCounts(items, f, "genre", genderOptions.map((o) => o.slug));
   const prices = facetCounts(items, f, "prix", priceOptions.map((o) => o.slug));
@@ -39,34 +40,34 @@ function Facets({ items, f }: { items: Items; f: Filters }) {
 
   return (
     <>
-      <Group title="Genre">
+      <Group title={t("gender")}>
         {genderOptions.map((o) => (
-          <CheckOption key={o.slug} to={target(toggle(f, "genre", o.slug))} active={f.genre.includes(o.slug)} count={genders[o.slug]} label={o.label} />
+          <CheckOption key={o.slug} to={target(toggle(f, "genre", o.slug))} active={f.genre.includes(o.slug)} count={genders[o.slug]} label={c.genderFilter(o.slug)} />
         ))}
       </Group>
-      <Group title="Amorti">
+      <Group title={t("cushioning")}>
         {cushionOptions.map((o) => (
           <CheckOption
             key={o.slug}
             to={target(toggle(f, "amorti", o.slug))}
             active={f.amorti.includes(o.slug)}
             count={cushions[o.slug]}
-            label={o.label}
-            hint={o.hint}
+            label={c.cushion(o.value)}
+            hint={c.cushionHint(o.slug)}
           />
         ))}
       </Group>
-      <Group title="Pointure (EU)">
+      <Group title={t("shoeSize")}>
         <div className="grid grid-cols-4 gap-1.5">
           {allSizes.map((s) => (
-            <SizeCell key={s} to={target(toggle(f, "taille", s))} active={f.taille.includes(s)} count={sizes[s]} label={s} ariaLabel={`Pointure ${s}`} />
+            <SizeCell key={s} to={target(toggle(f, "taille", s))} active={f.taille.includes(s)} count={sizes[s]} label={s} ariaLabel={c.shoeSize(s)} />
           ))}
         </div>
-        <p className="mt-2 mb-0 text-sm text-muted">Seules les pointures en stock sont prises en compte.</p>
+        <p className="mt-2 mb-0 text-sm text-muted">{t("shoeSizeHint")}</p>
       </Group>
-      <Group title="Prix">
+      <Group title={t("price")}>
         {priceOptions.map((o) => (
-          <CheckOption key={o.slug} to={target(toggle(f, "prix", o.slug))} active={f.prix.includes(o.slug)} count={prices[o.slug]} label={priceLabel(o, currency)} />
+          <CheckOption key={o.slug} to={target(toggle(f, "prix", o.slug))} active={f.prix.includes(o.slug)} count={prices[o.slug]} label={c.priceRange(o, currency)} />
         ))}
       </Group>
     </>
@@ -74,13 +75,13 @@ function Facets({ items, f }: { items: Items; f: Filters }) {
 }
 
 /** Filtres actifs, chacun retirable d'un clic. */
-function ActiveFilters({ f }: { f: Filters }) {
+function ActiveFilters({ f, c }: { f: Filters; c: CatalogText }) {
   const chips = [
-    ...f.terrain.map((v) => ({ key: "terrain" as const, v, label: terrains.find((t) => t.slug === v)!.label })),
-    ...f.genre.map((v) => ({ key: "genre" as const, v, label: genderOptions.find((o) => o.slug === v)!.label })),
-    ...f.amorti.map((v) => ({ key: "amorti" as const, v, label: cushionOptions.find((o) => o.slug === v)!.label })),
-    ...f.taille.map((v) => ({ key: "taille" as const, v, label: `Pointure ${v}` })),
-    ...f.prix.map((v) => ({ key: "prix" as const, v, label: priceLabel(priceOptions.find((o) => o.slug === v)!, currency) })),
+    ...f.terrain.map((v) => ({ key: "terrain" as const, v, label: c.terrainSlug(v) })),
+    ...f.genre.map((v) => ({ key: "genre" as const, v, label: c.genderFilter(v) })),
+    ...f.amorti.map((v) => ({ key: "amorti" as const, v, label: c.cushion(cushionOptions.find((o) => o.slug === v)!.value) })),
+    ...f.taille.map((v) => ({ key: "taille" as const, v, label: c.shoeSize(v) })),
+    ...f.prix.map((v) => ({ key: "prix" as const, v, label: c.priceRange(priceOptions.find((o) => o.slug === v)!, currency) })),
   ];
   return (
     <ActiveFilterChips
@@ -92,6 +93,8 @@ function ActiveFilters({ f }: { f: Filters }) {
 
 export default async function ShoeListing({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const f = parseFilters(await searchParams);
+  const c = catalogText(await getTranslations("catalog"), await getLocale());
+  const t = await getTranslations("listing");
   let items: Items;
   try {
     items = await getRunningShoes({ currency });
@@ -100,8 +103,8 @@ export default async function ShoeListing({ searchParams }: { searchParams: Prom
     console.error("Liste des chaussures indisponible :", error);
     return (
       <>
-        <h1 className="mt-2 mb-6 text-[40px] font-bold tracking-[-0.02em]">{headingFor(f)}</h1>
-        <p className="bg-warm p-6">Le catalogue est momentanément indisponible. Réessayez dans quelques instants.</p>
+        <h1 className="mt-2 mb-6 text-[40px] font-bold tracking-[-0.02em]">{c.shoeHeading(f)}</h1>
+        <p className="bg-warm p-6">{t("unavailable")}</p>
       </>
     );
   }
@@ -109,37 +112,37 @@ export default async function ShoeListing({ searchParams }: { searchParams: Prom
   const results = applyFilters(items, f);
   const terrainCounts = facetCounts(items, f, "terrain", terrains.map((t) => t.slug));
   const n = activeCount(f);
-  const sort = <SortSelect value={f.tri} options={sortOptions.map((o) => ({ ...o, href: hrefFor(BASE, { ...f, tri: o.slug }) }))} />;
+  const sort = <SortSelect value={f.tri} options={sortOptions.map((o) => ({ slug: o.slug, label: c.sort(o.slug), href: hrefFor(BASE, { ...f, tri: o.slug }) }))} />;
 
   return (
     <>
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1 className="m-0 text-[32px] font-bold tracking-[-0.02em] sm:text-[40px]">{headingFor(f)}</h1>
+        <h1 className="m-0 text-[32px] font-bold tracking-[-0.02em] sm:text-[40px]">{c.shoeHeading(f)}</h1>
         <span className="text-muted" aria-live="polite">
-          {results.length} {results.length > 1 ? "modèles" : "modèle"}
+          {c.modelCount(results.length)}
         </span>
       </div>
 
       {/* Terrains : le même choix que « Trouvez votre chaussure » sur l'accueil */}
       <PillNav
-        label="Terrain"
-        pills={terrains.map((t) => ({
-          id: t.slug,
-          label: t.label,
-          count: terrainCounts[t.slug],
-          active: f.terrain.includes(t.slug),
-          to: target(toggle(f, "terrain", t.slug)),
+        label={t("terrain")}
+        pills={terrains.map((terrain) => ({
+          id: terrain.slug,
+          label: c.terrain(terrain.value),
+          count: terrainCounts[terrain.slug],
+          active: f.terrain.includes(terrain.slug),
+          to: target(toggle(f, "terrain", terrain.slug)),
         }))}
       />
 
       <div className="mt-6 flex flex-col gap-5 lg:mt-8 lg:flex-row lg:gap-10">
         <FiltersDrawer activeCount={n - f.terrain.length} resultCount={results.length} toolbar={sort}>
-          <Facets items={items} f={f} />
+          <Facets items={items} f={f} c={c} t={t} />
         </FiltersDrawer>
 
-        <section aria-label="Résultats" className="flex min-w-0 flex-1 flex-col gap-5">
+        <section aria-label={t("results")} className="flex min-w-0 flex-1 flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <ActiveFilters f={f} />
+            <ActiveFilters f={f} c={c} />
             <div className="ml-auto hidden lg:block">{sort}</div>
           </div>
 
@@ -151,10 +154,10 @@ export default async function ShoeListing({ searchParams }: { searchParams: Prom
             </div>
           ) : (
             <div className="flex flex-col items-start gap-4 bg-warm p-8">
-              <p className="m-0 text-xl font-bold">Aucune chaussure ne correspond à ces filtres.</p>
-              <p className="m-0 text-muted">Retirez un filtre ou élargissez la pointure ou le prix.</p>
+              <p className="m-0 text-xl font-bold">{t("noShoes")}</p>
+              <p className="m-0 text-muted">{t("noShoesHint")}</p>
               <FilterAnchor {...target(emptyFilters)} className="rounded-full bg-teal px-6 py-3 font-bold text-white hover:opacity-90">
-                Voir toutes les chaussures
+                {t("allShoes")}
               </FilterAnchor>
             </div>
           )}
@@ -165,5 +168,6 @@ export default async function ShoeListing({ searchParams }: { searchParams: Prom
 }
 
 export function ShoeListingSkeleton() {
-  return <ListingSkeleton heading="Chaussures de running" pills={terrains.length} />;
+  const c = catalogText(useTranslations("catalog"), useLocale());
+  return <ListingSkeleton heading={c.shoeHeading({ terrain: [] })} pills={terrains.length} />;
 }

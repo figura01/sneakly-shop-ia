@@ -1,15 +1,17 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
 import { useTransition } from "react";
 
 // Le tri change l'URL (?tri=…) : la page serveur relit la liste déjà en cache.
 export default function SortSelect({ value, options }: { value: string; options: { slug: string; label: string; href: string }[] }) {
+  const t = useTranslations("listing");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
     <label className="flex items-center gap-2 text-sm font-semibold">
-      <span className="text-muted max-sm:sr-only">Trier par</span>
+      <span className="text-muted max-sm:sr-only">{t("sortBy")}</span>
       <select
         value={value}
         aria-busy={pending}

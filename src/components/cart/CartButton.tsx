@@ -1,16 +1,18 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { selectCount, useCart } from "@/stores/cart";
 import { BagIcon } from "../Icons";
 
 // Icône panier du header, avec le nombre d'articles (affiché une fois le panier relu du navigateur).
 export default function CartButton({ className }: { className: string }) {
+  const t = useTranslations("cart");
   const count = useCart(selectCount);
   const hydrated = useCart((s) => s.hydrated);
   const shown = hydrated && count > 0;
   return (
-    <Link href="/panier" aria-label={shown ? `Panier, ${count} article${count > 1 ? "s" : ""}` : "Panier"} className={`relative ${className}`}>
+    <Link href="/panier" aria-label={shown ? t("buttonCount", { count }) : t("title")} className={`relative ${className}`}>
       <BagIcon />
       {shown && (
         <span

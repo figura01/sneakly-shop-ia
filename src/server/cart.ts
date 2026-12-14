@@ -40,6 +40,7 @@ export async function getCartItems(skus: string[], currency: Currency): Promise<
     colorway: v.colorway.name,
     colorwayCode: v.colorway.code,
     size: v.size,
+    sizeSystem: v.colorway.product.sizeSystem,
     sizeLabel: formatSize(v.colorway.product.sizeSystem, v.size),
     image: v.colorway.images[0]?.url ?? null,
     stock: v.stock,

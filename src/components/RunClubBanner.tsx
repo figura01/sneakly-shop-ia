@@ -1,7 +1,9 @@
 import Image from "next/image";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 
 export default function RunClubBanner() {
+  const t = useTranslations("home.club");
   return (
     <section className="mx-auto max-w-[1440px] px-4 pt-4 pb-12 sm:px-8">
       <Link
@@ -10,7 +12,7 @@ export default function RunClubBanner() {
       >
         <Image
           src="/images/club-marathon.jpg"
-          alt="Coureurs au départ d’une course en ville"
+          alt={t("imageAlt")}
           fill
           sizes="(min-width: 1440px) 1376px, 100vw"
           className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
@@ -20,12 +22,12 @@ export default function RunClubBanner() {
           className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,47,47,.88)_0%,rgba(0,47,47,.55)_45%,rgba(0,47,47,0)_75%)]"
         />
         <span className="relative flex max-w-[620px] flex-col gap-3">
-          <span className="text-sm font-semibold tracking-[0.12em] text-signal uppercase">Club de course Sneakly</span>
+          <span className="text-sm font-semibold tracking-[0.12em] text-signal uppercase">{t("eyebrow")}</span>
           <span className="text-[clamp(36px,4.5vw,64px)] leading-none font-extrabold tracking-[-0.03em]">
-            Courez avec nous chaque [JOUR] à [VILLE]
+            {t("title")}
           </span>
           <span className="mt-2 self-start rounded-full bg-white px-[26px] py-3.5 font-bold text-[#002F2F]">
-            S’inscrire à une sortie
+            {t("cta")}
           </span>
         </span>
       </Link>

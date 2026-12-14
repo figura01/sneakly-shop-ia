@@ -17,7 +17,8 @@ export type AddResult =
 
 type CartState = {
   lines: CartLine[];
-  /** Messages à afficher sous une ligne après une vérification (stock baissé, prix modifié) */
+  /** Messages à afficher sous une ligne après une vérification : « stock:3 » (quantité ramenée à 3) ou « price »
+   *  (prix modifié), traduits à l'affichage (CartLineItem). */
   notices: Record<string, string>;
   hydrated: boolean;
   drawerOpen: boolean;
@@ -90,9 +91,9 @@ export const useCart = create<CartState>()(
           const max = maxQuantity(info.stock);
           const quantity = max > 0 && line.quantity > max ? max : line.quantity;
           if (quantity < line.quantity) {
-            notices[line.sku] = `Plus que ${info.stock} en stock : quantité ajustée.`;
+            notices[line.sku] = `stock:${info.stock}`;
           } else if (info.priceCents !== line.priceCents && info.currency === line.currency) {
-            notices[line.sku] = "Le prix de cet article a changé.";
+            notices[line.sku] = "price";
           }
           const next: CartLine = {
             ...line,
@@ -101,6 +102,7 @@ export const useCart = create<CartState>()(
             colorway: info.colorway,
             colorwayCode: info.colorwayCode,
             size: info.size,
+            sizeSystem: info.sizeSystem,
             sizeLabel: info.sizeLabel,
             image: info.image,
             stock: info.stock,

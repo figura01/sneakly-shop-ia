@@ -1,4 +1,6 @@
+import { getTranslations } from "next-intl/server";
 import { after, type NextRequest } from "next/server";
+import { isLocale, routing } from "@/i18n/routing";
 import type { Currency } from "@/lib/catalog";
 import { isOrderId, type CheckoutRequest, type CheckoutResponse } from "@/lib/checkout";
 import { auth } from "@/server/auth";
@@ -11,7 +13,8 @@ const currencies: readonly Currency[] = ["EUR", "USD", "GBP", "CHF"];
 // → 409 { status: "changed", items } (stock ou prix changés : le panier se met à jour)
 export async function POST(request: NextRequest) {
   const input = parse(await request.json().catch(() => null));
-  if (!input) return json({ status: "error", error: "Panier invalide." }, 400);
+  const t = await getTranslations({ locale: input?.locale ?? routing.defaultLocale, namespace: "checkout" });
+  if (!input) return json({ status: "error", error: t("invalidCart") }, 400);
 
   // Adresse publique du site pour les retours depuis Stripe (SITE_URL derrière un proxy)
   const origin = (process.env.SITE_URL || request.nextUrl.origin).replace(/\/+$/, "");
@@ -30,13 +33,13 @@ export async function POST(request: NextRequest) {
       case "changed":
         return json(result, 409);
       case "unconfigured":
-        return json({ status: "error", error: "Le paiement en ligne n'est pas encore activé." }, 503);
+        return json({ status: "error", error: t("unconfigured") }, 503);
       default:
         return json(result, 400);
     }
   } catch (error) {
     console.error("Création du paiement impossible :", error);
-    return json({ status: "error", error: "Le paiement est momentanément indisponible. Réessayez dans un instant." }, 502);
+    return json({ status: "error", error: t("unavailable") }, 502);
   }
 }
 
@@ -46,7 +49,7 @@ function json(body: CheckoutResponse, status: number) {
 
 function parse(body: unknown): CheckoutRequest | null {
   if (!body || typeof body !== "object") return null;
-  const { currency, items, expectedTotalCents, replaceOrderId } = body as Record<string, unknown>;
+  const { currency, items, expectedTotalCents, replaceOrderId, locale } = body as Record<string, unknown>;
   if (!currencies.includes(currency as Currency) || !Array.isArray(items)) return null;
   const parsed: CheckoutRequest["items"] = [];
   for (const item of items) {
@@ -57,5 +60,11 @@ function parse(body: unknown): CheckoutRequest | null {
   }
   const expected = Number.isInteger(expectedTotalCents) ? (expectedTotalCents as number) : undefined;
   const replace = typeof replaceOrderId === "string" && isOrderId(replaceOrderId) ? replaceOrderId : undefined;
-  return { currency: currency as Currency, items: parsed, expectedTotalCents: expected, replaceOrderId: replace };
+  return {
+    currency: currency as Currency,
+    items: parsed,
+    expectedTotalCents: expected,
+    replaceOrderId: replace,
+    locale: isLocale(locale) ? locale : routing.defaultLocale,
+  };
 }

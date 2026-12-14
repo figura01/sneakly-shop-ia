@@ -7,7 +7,7 @@
 //
 // Format d'URL : /recherche?q=trail%20femme&rayon=chaussures&tri=prix-croissant
 import { kindOptions } from "./accessories";
-import { activityLabels, cushionLabels, genderLabels, terrains, type Activity, type Cushion, type Gender, type ProductSummary, type ProductType, type Terrain } from "./catalog";
+import { cushionLabels, terrains, type Activity, type Cushion, type Gender, type ProductSummary, type ProductType, type Terrain } from "./catalog";
 import { DEFAULT_SORT, sortItems, sortOptions, valuesOf, type Sort } from "./listing";
 
 export const SEARCH_BASE = "/recherche";
@@ -80,7 +80,7 @@ function wordMatch(token: string, word: string) {
 // --- Fiche de recherche d'un produit ----------------------------------------------------------
 
 /** Rayons de la page de résultats : les chaussures, puis ceux de la page Accessoires. */
-export const rayonOptions = [{ slug: "chaussures", label: "Chaussures" }, ...kindOptions.map(({ slug, label }) => ({ slug, label }))] as const;
+export const rayonOptions = [{ slug: "chaussures" }, ...kindOptions] as const;
 export type Rayon = (typeof rayonOptions)[number]["slug"];
 
 /** Ce qu'on sait d'un produit pour le retrouver. Les champs texte sont déjà normalisés. */
@@ -91,26 +91,52 @@ export type SearchDoc = {
   description: string[];
 };
 
+// La fiche mêle mots français et anglais : la même recherche sert les deux langues du site
+// (« trail femme » comme « women trail »). Les noms de coloris sont saisis en français ; leurs couleurs
+// reçoivent aussi leur nom anglais (colorwayWords).
+
 // Poids de chaque champ dans la pertinence
 const weights: Record<keyof SearchDoc, number> = { name: 10, keywords: 5, colors: 3, description: 1 };
 
 const typeWords: Record<ProductType, string> = {
-  SHOES: "chaussure basket sneaker",
-  APPAREL: "vetement textile",
-  ACCESSORY: "accessoire",
+  SHOES: "chaussure basket sneaker shoe trainer",
+  APPAREL: "vetement textile clothing apparel",
+  ACCESSORY: "accessoire accessory",
+};
+const rayonWords: Record<Rayon, string> = {
+  chaussures: "chaussures shoes",
+  vetements: "vetements clothing clothes",
+  chaussettes: "chaussettes socks",
+  "casquettes-sacs": "casquettes sacs caps hats bags",
 };
 const activityWords: Record<Activity, string> = {
-  RUNNING: "course",
-  TRAIL: "sentier montagne nature",
-  LIFESTYLE: "ville urbaine streetwear casual",
+  RUNNING: "running course run",
+  TRAIL: "trail sentier montagne nature mountain",
+  LIFESTYLE: "lifestyle ville urbaine streetwear casual city urban",
 };
 const genderWords: Record<Gender, string> = {
-  MEN: "homme",
-  WOMEN: "femme",
-  UNISEX: "homme femme mixte",
-  KIDS: "enfant junior kids",
+  MEN: "hommes homme men man",
+  WOMEN: "femmes femme women woman",
+  UNISEX: "unisexe homme femme mixte unisex men women",
+  KIDS: "enfants enfant junior kids children",
 };
-const cushionWords: Record<Cushion, string> = { LOW: "leger", MEDIUM: "modere", HIGH: "maximal" };
+const terrainWords: Record<Terrain, string> = {
+  ROAD: "route road",
+  TRAIL: "trail",
+  RACE: "competition race racing",
+  EVERYDAY: "quotidien everyday daily",
+  RECOVERY: "recuperation recovery",
+};
+const cushionWords: Record<Cushion, string> = { LOW: "leger light", MEDIUM: "modere balanced", HIGH: "maximal max" };
+const badgeWords: Record<string, string> = { nouveau: "new", promo: "sale", "meilleure vente": "best seller bestseller" };
+
+// Couleurs des noms de coloris (en français) avec leur équivalent anglais
+const colorWords: Record<string, string> = {
+  noir: "black", blanc: "white", gris: "grey gray", bleu: "blue", marine: "navy", vert: "green", kaki: "khaki",
+  olive: "olive", rouge: "red", orange: "orange", jaune: "yellow", rose: "pink", violet: "purple", beige: "beige",
+  brun: "brown", marron: "brown", sable: "sand", creme: "cream", ecru: "ecru", argent: "silver", or: "gold",
+  petrole: "petrol teal", brume: "mist", corail: "coral", turquoise: "turquoise", bordeaux: "burgundy",
+};
 
 /** Construit la fiche de recherche d'un produit à partir de ses données catalogue. */
 export function buildSearchDoc(p: {
@@ -125,22 +151,19 @@ export function buildSearchDoc(p: {
   badge: string | null;
   colorways: string[];
 }): SearchDoc {
-  const terrain = p.terrain && terrains.find((t) => t.value === p.terrain);
   const keywords = [
     typeWords[p.type],
-    rayonOptions.find((r) => r.slug === p.rayon)!.label,
-    activityLabels[p.activity],
+    rayonWords[p.rayon],
     activityWords[p.activity],
-    genderLabels[p.gender],
     genderWords[p.gender],
-    terrain ? `${terrain.label} ${terrain.slug}` : "",
-    p.cushion ? `amorti ${cushionLabels[p.cushion]} ${cushionWords[p.cushion]}` : "",
-    p.badge ?? "",
+    p.terrain ? terrainWords[p.terrain] : "",
+    p.cushion ? `amorti cushioning ${cushionLabels[p.cushion]} ${cushionWords[p.cushion]}` : "",
+    p.badge ? `${p.badge} ${badgeWords[p.badge.trim().toLowerCase()] ?? ""}` : "",
   ].join(" ");
   return {
     name: words(p.name),
     keywords: [...new Set(words(keywords))],
-    colors: [...new Set(p.colorways.flatMap(words))],
+    colors: [...new Set(p.colorways.flatMap(colorwayWords))],
     description: [...new Set(words(p.description))],
   };
 }
@@ -172,22 +195,23 @@ export function scoreDoc(doc: SearchDoc, tokens: string[]) {
 
 // --- Liens de rayon suggérés (« Chaussures de trail », « Chaussettes »…) ---------------------
 
-export type SearchLink = { label: string; href: string };
+/** Lien de rayon suggéré : `key` est traduit par l'interface (messages « search.links »). */
+export type SearchLink = { key: string; href: string };
 
 const rayonLinks: (SearchLink & { words: string[] })[] = [
   ...terrains.map((t) => ({
-    label: t.value === "TRAIL" ? "Chaussures de trail" : `Running · ${t.label}`,
+    key: `terrain-${t.slug}`,
     href: `/running?terrain=${t.slug}`,
-    words: words(`${t.label} chaussures running`),
+    words: words(`${terrainWords[t.value]} chaussures running shoes`),
   })),
-  { label: "Running hommes", href: "/running?genre=hommes", words: words("hommes homme running chaussures") },
-  { label: "Running femmes", href: "/running?genre=femmes", words: words("femmes femme running chaussures") },
-  { label: "Running enfants", href: "/running?genre=enfants", words: words("enfants enfant kids junior running chaussures") },
-  { label: "Nouveautés", href: "/running?tri=nouveautes", words: words("nouveautes nouveaute nouveau new") },
-  { label: "Vêtements", href: "/accessoires?type=vetements", words: words("vetements vetement textile t shirt tee short") },
-  { label: "Chaussettes", href: "/accessoires?type=chaussettes", words: words("chaussettes chaussette") },
-  { label: "Casquettes et sacs", href: "/accessoires?type=casquettes-sacs", words: words("casquettes casquette sacs sac") },
-  { label: "Tous les accessoires", href: "/accessoires", words: words("accessoires accessoire") },
+  { key: "men", href: "/running?genre=hommes", words: words("hommes homme running chaussures men man shoes") },
+  { key: "women", href: "/running?genre=femmes", words: words("femmes femme running chaussures women woman shoes") },
+  { key: "kids", href: "/running?genre=enfants", words: words("enfants enfant kids junior running chaussures children shoes") },
+  { key: "new", href: "/running?tri=nouveautes", words: words("nouveautes nouveaute nouveau new newest") },
+  { key: "clothing", href: "/accessoires?type=vetements", words: words("vetements vetement textile t shirt tee short clothing clothes apparel") },
+  { key: "socks", href: "/accessoires?type=chaussettes", words: words("chaussettes chaussette socks sock") },
+  { key: "caps", href: "/accessoires?type=casquettes-sacs", words: words("casquettes casquette sacs sac caps cap hat bags bag") },
+  { key: "accessories", href: "/accessoires", words: words("accessoires accessoire accessories accessory") },
 ];
 
 /** Rayons dont le nom répond à la requête, les plus proches d'abord (au plus `limit`). */
@@ -202,11 +226,14 @@ export function matchRayonLinks(tokens: string[], limit = 3): SearchLink[] {
     .filter((m) => m.hits > 0)
     .sort((a, b) => b.hits - a.hits || b.first - a.first)
     .slice(0, limit)
-    .map(({ link: { label, href } }) => ({ label, href }));
+    .map(({ link: { key, href } }) => ({ key, href }));
 }
 
 /** Idées de recherche affichées quand le champ est vide. */
-export const popularSearches = ["Trail", "Récupération", "Compétition", "Femme", "Chaussettes", "Casquette"];
+export const popularSearches: Record<string, string[]> = {
+  fr: ["Trail", "Récupération", "Compétition", "Femme", "Chaussettes", "Casquette"],
+  en: ["Trail", "Recovery", "Race", "Women", "Socks", "Cap"],
+};
 
 // --- Page /recherche : URL, filtrage et tri --------------------------------------------------
 
@@ -273,7 +300,11 @@ export type SearchColorway = {
   image: { url: string; alt: string } | null;
 };
 
-export const colorwayWords = words;
+/** Mots d'un nom de coloris (« Noir / Jaune »), avec le nom anglais des couleurs (« black », « yellow »). */
+export const colorwayWords = (name: string) => {
+  const w = words(name);
+  return [...w, ...w.flatMap((x) => (colorWords[x] ?? colorWords[stem(x)] ?? "").split(" ").filter(Boolean))];
+};
 
 /**
  * Quand la requête nomme une couleur, la carte montre le coloris qui y répond le mieux

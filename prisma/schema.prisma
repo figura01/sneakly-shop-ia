@@ -196,6 +196,8 @@ model Order {
   number                Int               @unique @default(autoincrement())
   status                OrderStatus       @default(PENDING)
   currency              Currency
+  // Langue du site au moment de la commande (« fr » ou « en ») : page de paiement Stripe, liens de retour
+  locale                String            @default("fr")
   subtotalCents         Int
   shippingCents         Int               @default(0)
   totalCents            Int

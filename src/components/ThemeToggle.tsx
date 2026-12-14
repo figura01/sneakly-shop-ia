@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
 import { MoonIcon, SunIcon } from "./Icons";
 
@@ -16,6 +17,7 @@ const getServerTheme = (): Theme | null => null;
 
 // variant « row » : ligne pleine largeur avec libellé, pour le tiroir menu mobile.
 export default function ThemeToggle({ variant = "icon" }: { variant?: "icon" | "row" }) {
+  const t = useTranslations("theme");
   const theme = useSyncExternalStore<Theme | null>(subscribe, getTheme, getServerTheme);
 
   const toggle = () => {
@@ -26,7 +28,7 @@ export default function ThemeToggle({ variant = "icon" }: { variant?: "icon" | "
     } catch {}
   };
 
-  const label = theme === "dark" ? "Passer en mode clair" : "Passer en mode sombre";
+  const label = theme === "dark" ? t("toLight") : t("toDark");
 
   if (variant === "row") {
     return (
@@ -36,7 +38,7 @@ export default function ThemeToggle({ variant = "icon" }: { variant?: "icon" | "
         className="flex min-h-12 w-full cursor-pointer items-center gap-3 text-left font-semibold text-ink hover:text-link"
       >
         {theme === "dark" ? <SunIcon /> : <MoonIcon />}
-        {theme === "dark" ? "Mode clair" : "Mode sombre"}
+        {theme === "dark" ? t("light") : t("dark")}
       </button>
     );
   }

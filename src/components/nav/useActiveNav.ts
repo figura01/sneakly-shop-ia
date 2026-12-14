@@ -1,11 +1,12 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { navLinks } from "@/data/catalog";
+import { usePathname } from "@/i18n/navigation";
 
 // Entrée du menu correspondant à l'URL courante : même chemin et mêmes paramètres que le lien.
 // Si plusieurs entrées conviennent (/running?genre=hommes vaut pour « Running » et « Hommes »),
-// la plus précise l'emporte. Aucune entrée active hors des pages liste (fiche produit, panier…).
+// la plus précise l'emporte (chemin lu sans le préfixe de langue /en). Aucune entrée active hors des pages liste (fiche produit, panier…).
 export function useActiveNav(): string | undefined {
   const pathname = usePathname();
   const params = useSearchParams();

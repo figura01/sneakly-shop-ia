@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
+import { Link } from "@/i18n/navigation";
 import { subtotalCents } from "@/lib/cart";
 import { DEFAULT_CURRENCY, formatPrice } from "@/lib/catalog";
 import { selectCount, useCart } from "@/stores/cart";
@@ -13,6 +14,8 @@ import { useCartCheck } from "./useCartCheck";
 // <dialog> modal : focus piégé, fond inerte, Échap pour fermer, sans dépendance.
 // Le reste du site étant inerte pendant l'ouverture, seuls les liens du tiroir naviguent : ils le referment.
 export default function CartDrawer() {
+  const t = useTranslations("cart");
+  const locale = useLocale();
   const ref = useRef<HTMLDialogElement>(null);
   const open = useCart((s) => s.drawerOpen);
   const close = useCart((s) => s.closeDrawer);
@@ -50,12 +53,12 @@ export default function CartDrawer() {
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <h2 id="cart-drawer-title" className="m-0 text-2xl font-extrabold">
-            Panier{count > 0 && <span className="font-semibold text-muted"> ({count})</span>}
+            {t("title")}{count > 0 && <span className="font-semibold text-muted"> ({count})</span>}
           </h2>
           <button
             type="button"
             onClick={close}
-            aria-label="Fermer le panier"
+            aria-label={t("close")}
             className="flex h-11 w-11 cursor-pointer items-center justify-center text-ink"
           >
             <CloseIcon size={22} />
@@ -67,15 +70,15 @@ export default function CartDrawer() {
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-teal text-white">
               <CheckIcon />
             </span>
-            Ajouté au panier
+            {t("added")}
           </p>
         )}
 
         {lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-start gap-4 px-6 py-8">
-            <p className="m-0 text-lg">Votre panier est vide.</p>
+            <p className="m-0 text-lg">{t("emptyShort")}</p>
             <Link href="/running" onClick={close} className="rounded-full bg-ink px-6 py-3 font-bold text-bg">
-              Voir les chaussures
+              {t("viewShoes")}
             </Link>
           </div>
         ) : (
@@ -90,23 +93,23 @@ export default function CartDrawer() {
             </ul>
             <div className="flex flex-col gap-3 border-t border-line px-6 py-5">
               <p className="m-0 flex justify-between text-lg font-bold">
-                <span>Sous-total</span>
-                <span>{formatPrice(subtotalCents(lines), currency)}</span>
+                <span>{t("subtotal")}</span>
+                <span>{formatPrice(subtotalCents(lines), currency, { locale })}</span>
               </p>
-              <p className="m-0 text-sm text-muted">Livraison calculée à l&apos;étape suivante.</p>
+              <p className="m-0 text-sm text-muted">{t("shippingNext")}</p>
               <Link
                 href="/panier"
                 onClick={close}
                 className="flex h-14 items-center justify-center rounded-full bg-signal text-lg font-bold text-[#002F2F] transition-opacity hover:opacity-90"
               >
-                Voir mon panier
+                {t("viewCart")}
               </Link>
               <button
                 type="button"
                 onClick={close}
                 className="h-12 cursor-pointer rounded-full border border-ink font-bold text-ink transition-colors hover:bg-surface"
               >
-                Continuer mes achats
+                {t("continue")}
               </button>
             </div>
           </>

@@ -4,21 +4,22 @@
 // Format d'URL : une clé par filtre, plusieurs valeurs séparées par des virgules, ordre canonique.
 //   /running?terrain=route,trail&amorti=maximal&genre=femmes&taille=38,38.5&prix=100-150&tri=prix-croissant
 // Les valeurs inconnues sont ignorées, ce qui garde les vieux liens et les liens bricolés utilisables.
-import { cushionLabels, formatPrice, terrains, type Currency, type Cushion, type Gender, type Terrain } from "./catalog";
+import { terrains, type Cushion, type Gender, type Terrain } from "./catalog";
 
 // --- Options de chaque filtre ---------------------------------------------------------------
+// Les libellés affichés sont traduits à part (src/i18n/catalog-text.ts, messages/*.json).
 
-export const cushionOptions: { value: Cushion; slug: string; label: string; hint: string }[] = [
-  { value: "LOW", slug: "leger", label: `Amorti ${cushionLabels.LOW}`, hint: "Léger, proche du sol" },
-  { value: "MEDIUM", slug: "modere", label: `Amorti ${cushionLabels.MEDIUM}`, hint: "Équilibré" },
-  { value: "HIGH", slug: "maximal", label: `Amorti ${cushionLabels.HIGH}`, hint: "Maximal" },
+export const cushionOptions: { value: Cushion; slug: string }[] = [
+  { value: "LOW", slug: "leger" },
+  { value: "MEDIUM", slug: "modere" },
+  { value: "HIGH", slug: "maximal" },
 ];
 
 // « Hommes » et « Femmes » incluent les modèles unisexes.
-export const genderOptions: { slug: string; label: string; matches: Gender[] }[] = [
-  { slug: "hommes", label: "Hommes", matches: ["MEN", "UNISEX"] },
-  { slug: "femmes", label: "Femmes", matches: ["WOMEN", "UNISEX"] },
-  { slug: "enfants", label: "Enfants", matches: ["KIDS"] },
+export const genderOptions: { slug: string; matches: Gender[] }[] = [
+  { slug: "hommes", matches: ["MEN", "UNISEX"] },
+  { slug: "femmes", matches: ["WOMEN", "UNISEX"] },
+  { slug: "enfants", matches: ["KIDS"] },
 ];
 
 // Tranches de prix, en unités de la devise affichée (bornes : min incluse, max exclue)
@@ -29,19 +30,7 @@ export const priceOptions: { slug: string; min: number; max: number | null }[] =
   { slug: "plus-de-200", min: 200, max: null },
 ];
 
-export const priceLabel = (o: { min: number; max: number | null }, currency: Currency) => {
-  const fmt = (n: number) => formatPrice(n * 100, currency, { whole: true });
-  if (o.min === 0 && o.max !== null) return `Moins de ${fmt(o.max)}`;
-  if (o.max === null) return `${fmt(o.min)} et plus`;
-  return `${fmt(o.min)} – ${fmt(o.max)}`;
-};
-
-export const sortOptions = [
-  { slug: "pertinence", label: "Pertinence" },
-  { slug: "nouveautes", label: "Nouveautés" },
-  { slug: "prix-croissant", label: "Prix croissant" },
-  { slug: "prix-decroissant", label: "Prix décroissant" },
-] as const;
+export const sortOptions = [{ slug: "pertinence" }, { slug: "nouveautes" }, { slug: "prix-croissant" }, { slug: "prix-decroissant" }] as const;
 
 export type Sort = (typeof sortOptions)[number]["slug"];
 export const DEFAULT_SORT: Sort = "pertinence";
@@ -124,18 +113,6 @@ export const toggle = (f: Filters, key: FilterKey, value: string): Filters => ({
  */
 export const isIndexable = (f: Filters) =>
   f.tri === DEFAULT_SORT && f.terrain.length <= 1 && activeCount(f) === f.terrain.length;
-
-// Titre de la page selon le terrain choisi (un seul terrain = une vraie page de catégorie)
-const terrainHeadings: Record<string, string> = {
-  route: "Chaussures de running route",
-  trail: "Chaussures de trail",
-  competition: "Chaussures de compétition",
-  quotidien: "Chaussures de running du quotidien",
-  recuperation: "Chaussures de récupération",
-};
-
-export const headingFor = (f: Filters) =>
-  (f.terrain.length === 1 && terrainHeadings[f.terrain[0]]) || "Chaussures de running";
 
 // --- Filtrage, facettes et tri (en mémoire, sur le périmètre déjà lu en base) ---------------
 

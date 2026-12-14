@@ -9,11 +9,8 @@ export const ACCESSORIES_BASE = "/accessoires";
 
 // --- Options de chaque filtre ---------------------------------------------------------------
 
-export const kindOptions = [
-  { slug: "vetements", label: "Vêtements", heading: "Vêtements de running" },
-  { slug: "chaussettes", label: "Chaussettes", heading: "Chaussettes de running" },
-  { slug: "casquettes-sacs", label: "Casquettes et sacs", heading: "Casquettes et sacs de running" },
-] as const;
+// Libellés et titres traduits à part (src/i18n/catalog-text.ts)
+export const kindOptions = [{ slug: "vetements" }, { slug: "chaussettes" }, { slug: "casquettes-sacs" }] as const;
 
 export type Kind = (typeof kindOptions)[number]["slug"];
 
@@ -43,9 +40,6 @@ const sizeRank = (s: string) => {
 };
 const isAccessorySize = (s: string) => sizeRank(s) >= 0;
 export const accessorySizeOrder = (a: string, b: string) => sizeRank(a) - sizeRank(b);
-
-/** « m » → « M », « tu » → « Taille unique », « 39-42 » → « 39-42 » */
-export const accessorySizeLabel = (slug: string) => (slug === "tu" ? "Taille unique" : slug.toUpperCase());
 
 // --- Lecture / écriture de l'URL ------------------------------------------------------------
 
@@ -104,9 +98,6 @@ export const toggleAccessory = (f: AccessoryFilters, key: AccessoryFilterKey, va
 /** SEO : la page complète et les pages « un rayon » sont indexées ; les autres combinaisons en noindex. */
 export const isAccessoryIndexable = (f: AccessoryFilters) =>
   f.tri === DEFAULT_SORT && f.type.length <= 1 && accessoryActiveCount(f) === f.type.length;
-
-export const accessoryHeading = (f: AccessoryFilters) =>
-  (f.type.length === 1 && kindOptions.find((o) => o.slug === f.type[0])?.heading) || "Vêtements et accessoires de running";
 
 // --- Filtrage, facettes et tri ---------------------------------------------------------------
 

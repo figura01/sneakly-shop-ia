@@ -36,16 +36,13 @@ export const cushionLabels: Record<Cushion, string> = {
   HIGH: "+++",
 };
 
-const currencyLocales: Record<Currency, string> = {
-  EUR: "fr-FR",
-  USD: "en-US",
-  GBP: "en-GB",
-  CHF: "fr-CH",
-};
+// Format des nombres selon la langue du site et la devise (« 120,00 € » en français, « €120.00 » en anglais)
+const numberLocale = (currency: Currency, locale: string) =>
+  locale === "en" ? (currency === "USD" ? "en-US" : "en-GB") : currency === "CHF" ? "fr-CH" : "fr-FR";
 
-/** `whole` : sans centimes (« 100 € »), pour les tranches de prix des filtres. */
-export const formatPrice = (cents: number, currency: Currency = DEFAULT_CURRENCY, { whole = false } = {}) =>
-  new Intl.NumberFormat(currencyLocales[currency], {
+/** `whole` : sans centimes (« 100 € »), pour les tranches de prix des filtres. `locale` : langue du site (fr par défaut). */
+export const formatPrice = (cents: number, currency: Currency = DEFAULT_CURRENCY, { whole = false, locale = "fr" } = {}) =>
+  new Intl.NumberFormat(numberLocale(currency, locale), {
     style: "currency",
     currency,
     ...(whole && { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
@@ -55,9 +52,10 @@ export const formatPrice = (cents: number, currency: Currency = DEFAULT_CURRENCY
 export type ProductSummary = {
   slug: string;
   name: string;
-  category: string; // ex. « Running · Hommes »
-  terrain: string | null;
-  cushion: string | null;
+  activity: Activity;
+  gender: Gender;
+  terrain: Terrain | null;
+  cushion: Cushion | null;
   colorCount: number;
   badge: string | null;
   price: { cents: number; compareAtCents: number | null; currency: Currency } | null;

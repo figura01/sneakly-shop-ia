@@ -1,5 +1,6 @@
+import { getLocale, getTranslations } from "next-intl/server";
 import { unstable_rethrow } from "next/navigation";
-import { formatPrice } from "@/lib/catalog";
+import { catalogText } from "@/i18n/catalog-text";
 import { formatOrderNumber } from "@/lib/checkout";
 import { orderTrackingToken } from "@/server/order-links";
 import { confirmCheckout } from "@/server/orders";
@@ -31,6 +32,7 @@ export default async function PaymentReturn({ searchParams }: Props) {
   if (result.status !== "ok") return <OrderModal kind="unknown" />;
 
   const { order, paymentPending } = result;
+  const c = catalogText(await getTranslations("catalog"), await getLocale());
   const trackingToken = orderTrackingToken(order.id);
   const kind: OrderModalProps["kind"] =
     order.status === "PAID"
@@ -46,11 +48,11 @@ export default async function PaymentReturn({ searchParams }: Props) {
       kind={kind}
       number={formatOrderNumber(order.number)}
       email={order.email}
-      total={formatPrice(order.totalCents, order.currency)}
+      total={c.price(order.totalCents, order.currency)}
       items={order.items.map((i) => ({
         sku: i.sku,
         label: `${i.productName} · ${i.colorwayName}`,
-        detail: `${i.sizeLabel} · ×${i.quantity}`,
+        detail: `${c.sizeLabel(i.sizeLabel)} · ×${i.quantity}`,
       }))}
       // Lien signé : suivi et facture, avec ou sans compte
       trackingPath={trackingToken ? `/suivi/${trackingToken}` : null}

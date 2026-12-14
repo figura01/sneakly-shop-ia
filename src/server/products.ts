@@ -3,12 +3,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 import type { Prisma, ProductType } from "@/generated/prisma/client";
 import {
-  activityLabels,
-  cushionLabels,
   type Activity,
   DEFAULT_CURRENCY,
-  genderLabels,
-  terrainLabels,
   type Currency,
   type ProductSummary,
 } from "@/lib/catalog";
@@ -53,9 +49,10 @@ function toSummary(p: SummaryRow, currency: Currency): ProductSummary {
   return {
     slug: p.slug,
     name: p.name,
-    category: `${activityLabels[p.activity]} · ${genderLabels[p.gender]}`,
-    terrain: p.terrain && terrainLabels[p.terrain],
-    cushion: p.cushion && cushionLabels[p.cushion],
+    activity: p.activity,
+    gender: p.gender,
+    terrain: p.terrain,
+    cushion: p.cushion,
     colorCount: p.colorways.length,
     badge: p.badge,
     price: price ? { cents: price.amountCents, compareAtCents: price.compareAtCents, currency } : null,

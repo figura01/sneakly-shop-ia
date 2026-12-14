@@ -1,32 +1,32 @@
-// Contenus éditoriaux et navigation de la page d'accueil.
+// Contenus éditoriaux et navigation de la page d'accueil (textes dans messages/*.json).
 // Les produits sont en base (voir prisma/seed-data.ts et src/server/products.ts).
 
-export const tech = [
-  { title: "Amorti", text: "Des mousses plus épaisses pour encaisser les kilomètres." },
-  { title: "Stabilité", text: "Des semelles qui guident le pied sur la durée." },
-  { title: "Légèreté", text: "Des tiges fines pour les allures rapides." },
-];
+// Blocs technologie : textes sous « home.tech.<key> »
+export const tech = ["cushioning", "stability", "lightness"] as const;
 
+// Tuiles « Achetez par catégorie » : textes sous « home.categories.<key> »
 export const categories = [
-  { name: "Chaussures de running", href: "/running", img: "/images/cat-chaussures.jpg", alt: "Chaussures de running grises portées en ville", pos: "center 75%" },
-  { name: "Vêtements de course", href: "/accessoires?type=vetements", img: "/images/cat-vetements.jpg", alt: "Coureuse en tenue de sport sur une colline", pos: "center 30%" },
-  { name: "Accessoires", href: "/accessoires", img: "/images/cat-accessoires.jpg", alt: "Accessoires de sport disposés à plat", pos: "center" },
-];
+  { key: "shoes", href: "/running", img: "/images/cat-chaussures.jpg", pos: "center 75%" },
+  { key: "clothing", href: "/accessoires?type=vetements", img: "/images/cat-vetements.jpg", pos: "center 30%" },
+  { key: "accessories", href: "/accessoires", img: "/images/cat-accessoires.jpg", pos: "center" },
+] as const;
 
-// Menu principal. Les chaussures passent par /running avec le bon filtre ; vêtements et accessoires par /accessoires.
+// Menu principal (libellés sous « nav.<key> »). Les chaussures passent par /running avec le bon filtre ;
+// vêtements et accessoires par /accessoires.
 export const navLinks = [
-  { label: "Nouveautés", href: "/running?tri=nouveautes" },
-  { label: "Hommes", href: "/running?genre=hommes" },
-  { label: "Femmes", href: "/running?genre=femmes" },
-  { label: "Enfants", href: "/running?genre=enfants" },
-  { label: "Running", href: "/running" },
-  { label: "Trail", href: "/running?terrain=trail" },
-  { label: "Accessoires", href: "/accessoires" },
-];
+  { key: "new", href: "/running?tri=nouveautes" },
+  { key: "men", href: "/running?genre=hommes" },
+  { key: "women", href: "/running?genre=femmes" },
+  { key: "kids", href: "/running?genre=enfants" },
+  { key: "running", href: "/running" },
+  { key: "trail", href: "/running?terrain=trail" },
+  { key: "accessories", href: "/accessoires" },
+] as const;
 
-export const footerColumns = [
-  { title: "Service client", links: ["Contact", "Guide des tailles", "FAQ"] },
-  { title: "Commandes", links: ["Suivi", "Livraison", "Retours"] },
-  { title: "Running", links: ["Club de course", "Quiz chaussure", "Conseils"] },
-  { title: "Sneakly", links: ["À propos", "Devenir membre", "Cartes cadeaux"] },
+// Pied de page (libellés sous « footer.<key> ») ; href absent = page pas encore écrite
+export const footerColumns: { key: string; links: { key: string; href?: string }[] }[] = [
+  { key: "service", links: [{ key: "contact", href: "/mentions-legales#contact" }, { key: "sizeGuide" }, { key: "faq" }] },
+  { key: "orders", links: [{ key: "tracking", href: "/compte" }, { key: "delivery", href: "/cgv#livraison" }, { key: "returns", href: "/cgv#retractation" }] },
+  { key: "running", links: [{ key: "club" }, { key: "quiz" }, { key: "advice" }] },
+  { key: "sneakly", links: [{ key: "about" }, { key: "membership" }, { key: "giftCards" }] },
 ];

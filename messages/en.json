@@ -1,0 +1,656 @@
+{
+  "catalog": {
+    "activity": {
+      "RUNNING": "Running",
+      "TRAIL": "Trail",
+      "LIFESTYLE": "Lifestyle"
+    },
+    "gender": {
+      "MEN": "Men",
+      "WOMEN": "Women",
+      "UNISEX": "Unisex",
+      "KIDS": "Kids"
+    },
+    "terrain": {
+      "ROAD": "Road",
+      "TRAIL": "Trail",
+      "RACE": "Race",
+      "EVERYDAY": "Everyday",
+      "RECOVERY": "Recovery"
+    },
+    "terrainSlug": {
+      "route": "Road",
+      "trail": "Trail",
+      "competition": "Race",
+      "quotidien": "Everyday",
+      "recuperation": "Recovery"
+    },
+    "cushion": "Cushioning {level}",
+    "cushionHint": {
+      "leger": "Light, close to the ground",
+      "modere": "Balanced",
+      "maximal": "Maximum"
+    },
+    "genderFilter": {
+      "hommes": "Men",
+      "femmes": "Women",
+      "enfants": "Kids"
+    },
+    "sort": {
+      "pertinence": "Relevance",
+      "nouveautes": "Newest",
+      "prix-croissant": "Price: low to high",
+      "prix-decroissant": "Price: high to low"
+    },
+    "kind": {
+      "vetements": "Clothing",
+      "chaussettes": "Socks",
+      "casquettes-sacs": "Caps and bags",
+      "chaussures": "Shoes"
+    },
+    "colorCount": "{count, plural, one {# colour} other {# colours}}",
+    "modelCount": "{count, plural, one {# style} other {# styles}}",
+    "badge": {
+      "new": "New",
+      "sale": "Sale",
+      "bestSeller": "Best seller"
+    },
+    "shoeSize": "Size {size}",
+    "size": "Size {size}",
+    "oneSize": "One size",
+    "sizeLegend": {
+      "SHOE_EU": "Size (EU)",
+      "APPAREL": "Size",
+      "SOCK": "Size (EU shoe size)",
+      "ONE_SIZE": "Size"
+    },
+    "priceUnder": "Under {amount}",
+    "priceOver": "{amount} and over",
+    "shoeHeading": {
+      "all": "Running shoes",
+      "route": "Road running shoes",
+      "trail": "Trail running shoes",
+      "competition": "Racing shoes",
+      "quotidien": "Everyday running shoes",
+      "recuperation": "Recovery shoes"
+    },
+    "accessoryHeading": {
+      "all": "Running clothing and accessories",
+      "vetements": "Running clothing",
+      "chaussettes": "Running socks",
+      "casquettes-sacs": "Running caps and bags"
+    }
+  },
+  "language": {
+    "label": "Language",
+    "name": {
+      "fr": "Français",
+      "en": "English"
+    },
+    "switch": {
+      "en": "View this page in English",
+      "fr": "Voir cette page en français"
+    }
+  },
+  "header": {
+    "home": "Sneakly Shop, home",
+    "account": "My account"
+  },
+  "promo": {
+    "text": "Free delivery and free returns for members",
+    "join": "Become a member",
+    "close": "Close message"
+  },
+  "footer": {
+    "home": "Sneakly Shop, home",
+    "legalNav": "Legal information",
+    "legal": "Legal notice",
+    "terms": "Terms of sale",
+    "privacy": "Privacy and cookies",
+    "columns": {
+      "service": "Customer service",
+      "orders": "Orders",
+      "running": "Running",
+      "sneakly": "Sneakly"
+    },
+    "links": {
+      "contact": "Contact",
+      "sizeGuide": "Size guide",
+      "faq": "FAQ",
+      "tracking": "Order tracking",
+      "delivery": "Delivery",
+      "returns": "Returns",
+      "club": "Run club",
+      "quiz": "Shoe quiz",
+      "advice": "Tips",
+      "about": "About us",
+      "membership": "Become a member",
+      "giftCards": "Gift cards"
+    }
+  },
+  "nav": {
+    "label": "Categories",
+    "new": "New in",
+    "men": "Men",
+    "women": "Women",
+    "kids": "Kids",
+    "running": "Running",
+    "trail": "Trail",
+    "accessories": "Accessories"
+  },
+  "menu": {
+    "open": "Open menu",
+    "close": "Close menu",
+    "label": "Menu",
+    "home": "Sneakly Shop, home",
+    "search": "Search for a product",
+    "account": "My account",
+    "signIn": "Sign in",
+    "cart": "Bag",
+    "memberPerks": "Free delivery and free returns for members",
+    "join": "Become a member"
+  },
+  "home": {
+    "hero": {
+      "eyebrow": "New · Running",
+      "titleLine1": "More cushioning.",
+      "titleLine2": "Fewer excuses.",
+      "text": "The new generation of road shoes, made for long runs and the morning commute alike.",
+      "shop": "Shop now",
+      "tech": "Explore the technology",
+      "imageAlt": "Woman running at sunset"
+    },
+    "finder": {
+      "title": "Find your shoe",
+      "quiz": "Take the quiz"
+    },
+    "bestSellers": "Running best sellers",
+    "tech": {
+      "more": "Learn more",
+      "cushioning": {
+        "title": "Cushioning",
+        "text": "Thicker foams to soak up the miles.",
+        "anchor": "amorti"
+      },
+      "stability": {
+        "title": "Stability",
+        "text": "Soles that guide your foot mile after mile.",
+        "anchor": "stabilite"
+      },
+      "lightness": {
+        "title": "Lightness",
+        "text": "Thin uppers for fast paces.",
+        "anchor": "legerete"
+      }
+    },
+    "club": {
+      "eyebrow": "Sneakly Run Club",
+      "title": "Run with us every [DAY] in [CITY]",
+      "cta": "Sign up for a run",
+      "imageAlt": "Runners at the start of a city race"
+    },
+    "categories": {
+      "title": "Shop by category",
+      "shoes": {
+        "name": "Running shoes",
+        "alt": "Grey running shoes worn in the city"
+      },
+      "clothing": {
+        "name": "Running clothing",
+        "alt": "Woman in sportswear on a hill"
+      },
+      "accessories": {
+        "name": "Accessories",
+        "alt": "Sports accessories laid out flat"
+      }
+    },
+    "newsletter": {
+      "title": "Get training plans and new releases",
+      "text": "One e-mail a week, unsubscribe in one click.",
+      "thanks": "Thank you, you are now subscribed.",
+      "email": "E-mail address",
+      "submit": "Subscribe"
+    }
+  },
+  "carousel": {
+    "all": "View all",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "productCard": {
+    "favorite": "Add {name} to favourites"
+  },
+  "theme": {
+    "toLight": "Switch to light mode",
+    "toDark": "Switch to dark mode",
+    "light": "Light mode",
+    "dark": "Dark mode"
+  },
+  "meta": {
+    "title": "Sneakly · Sneakers and running shoes",
+    "description": "Urban sneakers and running shoes: find the right pair for your terrain.",
+    "storeDescription": "Urban sneakers and running shoes"
+  },
+  "listing": {
+    "gender": "Gender",
+    "cushioning": "Cushioning",
+    "shoeSize": "Size (EU)",
+    "shoeSizeHint": "Only sizes in stock are shown.",
+    "price": "Price",
+    "size": "Size",
+    "oneSizeShort": "One size",
+    "sizeAria": "Size {size}",
+    "accessorySizeHint": "Clothing from XS to XXL, socks by shoe size. Only sizes in stock are shown.",
+    "unavailable": "The catalogue is temporarily unavailable. Please try again in a moment.",
+    "terrain": "Terrain",
+    "department": "Department",
+    "results": "Results",
+    "noShoes": "No shoes match these filters.",
+    "noShoesHint": "Remove a filter or widen the size or price.",
+    "allShoes": "View all shoes",
+    "itemCount": "{count, plural, one {# item} other {# items}}",
+    "noItems": "No items match these filters.",
+    "noItemsHint": "Remove a filter or widen the size or price.",
+    "allAccessories": "View all accessories",
+    "selected": "(selected)",
+    "activeFilters": "Active filters",
+    "removeFilter": "Remove filter {label}",
+    "clearAll": "Clear all",
+    "sortBy": "Sort by",
+    "filter": "Filter",
+    "filters": "Filters",
+    "closeFilters": "Close filters",
+    "showResults": "Show {count, plural, one {# result} other {# results}}",
+    "breadcrumb": "Breadcrumb",
+    "home": "Home",
+    "runningCrumb": "Running",
+    "accessoriesCrumb": "Accessories",
+    "shoeMetaDescription": "{heading}: filter by terrain, cushioning, size and price. Free delivery and free returns for members.",
+    "accessoryMetaDescription": "{heading}: technical tees, shorts, socks and caps. Filter by size and price. Free delivery and free returns for members."
+  },
+  "product": {
+    "metaDescription": "{name}, {activity} shoe by Sneakly.",
+    "breadcrumb": "Breadcrumb",
+    "home": "Home",
+    "specs": {
+      "activity": "Category",
+      "gender": "For",
+      "terrain": "Terrain",
+      "cushioning": "Cushioning",
+      "drop": "Drop",
+      "weight": "Weight"
+    },
+    "description": "Description",
+    "specsTitle": "Specifications",
+    "dropHint": "The drop is the height difference between the heel and the forefoot.",
+    "delivery": "Delivery and returns",
+    "deliveryText": "Free delivery and free returns for Sneakly members.",
+    "join": "Become a member",
+    "related": "You may also like",
+    "notFound": {
+      "title": "Product not found",
+      "text": "It doesn't exist or is no longer for sale.",
+      "cta": "View running shoes"
+    },
+    "chooseSize": "Please choose your size.",
+    "chooseSizeFirst": "Please choose your size first.",
+    "partialAdd": "Only {count} added: that's all the stock available.",
+    "lastInCart": "You already have the last {count} in this size in your bag.",
+    "maxInCart": "You already have {count} in this size in your bag (maximum per item).",
+    "sizeSoldOut": "This size is sold out.",
+    "photo": "Photo {n}",
+    "colorway": "Colour:",
+    "sizeOut": "{size}, sold out",
+    "colorwaySoldOut": "Sold out in this colour.",
+    "lowStock": "Only {count} left in stock",
+    "inStock": "In stock, ships within 24 hours",
+    "inCart": "{count} in your bag",
+    "quantity": "Quantity",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity",
+    "maxAvailable": "Maximum available",
+    "soldOut": "Sold out",
+    "addToCart": "Add to bag",
+    "favorite": "Add {name} to favourites",
+    "perkDelivery": "<strong>Free delivery</strong> and free returns for members",
+    "perkPayment": "<strong>Secure payment</strong> by card",
+    "metaTitle": "{name} · {activity} for {gender} · Sneakly"
+  },
+  "cart": {
+    "title": "Bag",
+    "buttonCount": "Bag, {count, plural, one {# item} other {# items}}",
+    "close": "Close bag",
+    "added": "Added to bag",
+    "emptyShort": "Your bag is empty.",
+    "viewShoes": "View shoes",
+    "subtotal": "Subtotal",
+    "shippingNext": "Delivery calculated at the next step.",
+    "viewCart": "View my bag",
+    "continue": "Continue shopping",
+    "unitPrice": "{price} each",
+    "unavailableSize": "No longer available in this size",
+    "quantityOf": "Quantity of {name}",
+    "removeOne": "Remove one",
+    "addOne": "Add one",
+    "remove": "Remove",
+    "noticePrice": "The price of this item has changed.",
+    "noticeStock": "Only {count} left in stock: quantity adjusted.",
+    "lowStock": "Only {count} left in stock",
+    "empty": "Your bag is empty",
+    "emptyText": "Find the right pair for your terrain.",
+    "runningShoes": "Running shoes",
+    "home": "Home",
+    "changed": "Stock or prices have changed: your bag has been updated. Please check it and place your order again.",
+    "network": "Unable to connect. Check your network and try again.",
+    "yourCart": "Your bag",
+    "itemCount": "{count, plural, one {# item} other {# items}}",
+    "checkFailed": "Stock can't be checked right now: it will be checked again at payment.",
+    "summary": "Summary",
+    "shipping": "Delivery",
+    "free": "Free",
+    "total": "Total",
+    "vat": "VAT included.",
+    "unavailable": "{count, plural, one {One item is no longer available: remove it to check out.} other {# items are no longer available: remove them to check out.}}",
+    "redirecting": "Redirecting to payment…",
+    "checkout": "Check out",
+    "terms": "By placing your order, you accept our <link>terms of sale</link> and acknowledge your 14-day right of withdrawal.",
+    "perkDelivery": "<strong>Free delivery</strong> and free returns for members",
+    "perkPayment": "<strong>Secure payment</strong> by card, via Stripe",
+    "metaTitle": "Bag · Sneakly"
+  },
+  "checkout": {
+    "invalidCart": "Invalid bag.",
+    "unconfigured": "Online payment is not enabled yet.",
+    "unavailable": "Payment is temporarily unavailable. Please try again in a moment.",
+    "empty": "Your bag is empty.",
+    "tooManySkus": "At most {max} different items.",
+    "tooMany": "At most {max} of each item.",
+    "paymentDescription": "Order {number}",
+    "freeShipping": "Free standard delivery"
+  },
+  "payment": {
+    "metaTitle": "Payment · Sneakly",
+    "unavailableTitle": "Payment temporarily unavailable",
+    "unavailableText": "The payment service is not responding. Reload the page in a moment: your items remain reserved.",
+    "expiredTitle": "Payment session expired",
+    "notFoundTitle": "Payment not found",
+    "expiredText": "The payment time limit has passed or the order was cancelled, and nothing has been charged. Your bag has been kept: you can order again.",
+    "unconfigured": "Online payment is not enabled yet.",
+    "notFoundText": "This payment link is not valid. Go back to your bag to place your order.",
+    "title": "Payment",
+    "order": "Order {number}",
+    "reservedUntil": "items reserved until {time}",
+    "editCart": "Edit my bag",
+    "shipTo": "Delivering to",
+    "changeAddress": "Change address",
+    "secure": "Secure payment by Stripe: your card details are entered with Stripe and are never stored by Sneakly.",
+    "backToCart": "Back to bag",
+    "continue": "Continue shopping",
+    "loadFailed": "The payment form could not load. Check your connection (or disable any ad blocker for this site), then reload the page: your items remain reserved.",
+    "loading": "Loading secure payment…",
+    "canceledMetaTitle": "Payment cancelled · Sneakly",
+    "canceledTitle": "Payment cancelled",
+    "canceledButPaid": "This order has actually been paid: you will receive your receipt by e-mail.",
+    "canceledText": "Nothing has been charged. Your bag is kept on this device: you can edit it or order again whenever you like."
+  },
+  "orderModal": {
+    "close": "Close",
+    "order": "Order {number}",
+    "title": {
+      "paid": "Thank you, your order is confirmed",
+      "pending": "Order placed, payment pending",
+      "failed": "Payment unsuccessful",
+      "unpaid": "Payment not completed",
+      "unknown": "Order not found"
+    },
+    "text": {
+      "paid": "Your payment has been accepted and your order is being prepared.",
+      "pending": "Your payment is being processed by your bank: the order will ship as soon as it is confirmed.",
+      "failed": "The payment did not go through and nothing has been charged. Your bag is still here.",
+      "unpaid": "The order is still awaiting payment. Your bag is still here.",
+      "unknown": "This payment link is not valid. If you have just paid, you will receive a receipt by e-mail."
+    },
+    "receipt": "A receipt is being sent to <strong>{email}</strong>.",
+    "total": "Total",
+    "invoice": "Download the invoice (PDF)",
+    "track": "Track my order",
+    "backToCart": "Back to bag",
+    "continue": "Continue shopping"
+  },
+  "search": {
+    "open": "Search",
+    "panel": "Search for a product",
+    "placeholder": "Model, terrain, colour…",
+    "clear": "Clear search",
+    "close": "Close",
+    "suggestions": "Suggestions",
+    "popular": "Popular searches",
+    "unavailable": "Search is temporarily unavailable. Please try again in a moment.",
+    "searching": "Searching…",
+    "noMatch": "No products match <strong>“{query}”</strong>.",
+    "noMatchHint": "Check the spelling or try a terrain, a model or a colour.",
+    "departments": "Departments",
+    "products": "Products",
+    "productCount": "{count, plural, one {# product} other {# products}}",
+    "seeAll": "See all results",
+    "noProductButLinks": "No products for “{query}”, but these departments may interest you.",
+    "seeCount": "See all {count} results",
+    "submit": "Search",
+    "title": "Search",
+    "resultsFor": "Results for “{q}”",
+    "catalogUnavailable": "The catalogue is temporarily unavailable. Please try again in a moment.",
+    "matchingDepartments": "Matching departments",
+    "seeAlso": "See also",
+    "noResults": "No products match your search.",
+    "noResultsHint": "Check the spelling, try a shorter word or a terrain (road, trail…).",
+    "viewShoes": "View shoes",
+    "viewAccessories": "View accessories",
+    "department": "Department",
+    "all": "All",
+    "results": "Results",
+    "nothingHere": "Nothing in this department.",
+    "metaTitle": "Search · Sneakly",
+    "metaTitleQuery": "Search “{q}” · Sneakly",
+    "links": {
+      "terrain-route": "Running · Road",
+      "terrain-trail": "Trail running shoes",
+      "terrain-competition": "Running · Race",
+      "terrain-quotidien": "Running · Everyday",
+      "terrain-recuperation": "Running · Recovery",
+      "men": "Men's running",
+      "women": "Women's running",
+      "kids": "Kids' running",
+      "new": "New in",
+      "clothing": "Clothing",
+      "socks": "Socks",
+      "caps": "Caps and bags",
+      "accessories": "All accessories"
+    }
+  },
+  "auth": {
+    "signInMeta": "Sign in · Sneakly",
+    "signUpMeta": "Create an account · Sneakly",
+    "aside": {
+      "eyebrow": "Sneakly account",
+      "title": "Your stride, your orders, all in one place.",
+      "perk1": "Track all your orders",
+      "perk2": "Faster checkout: your e-mail is already filled in",
+      "perk3": "You can still order without an account"
+    },
+    "oauthError": {
+      "account_not_linked": "An account already exists with this e-mail address. Sign in with your e-mail and password.",
+      "access_denied": "Sign-in cancelled.",
+      "email_not_found": "This account did not share an e-mail address with us. Allow access to your e-mail or sign up with your e-mail.",
+      "banned": "This account is suspended. Contact us if you think this is a mistake.",
+      "default": "Sign-in failed. Please try again in a moment."
+    },
+    "error": {
+      "tooMany": "Too many attempts. Please wait a minute before trying again.",
+      "invalid": "Incorrect e-mail address or password.",
+      "exists": "An account already exists with this e-mail address. Please sign in instead.",
+      "tooShort": "The password must be at least 8 characters long.",
+      "tooLong": "The password must be at most 128 characters long.",
+      "invalidEmail": "This e-mail address is not valid.",
+      "banned": "This account is suspended. Contact us if you think this is a mistake.",
+      "default": "Something went wrong. Please try again in a moment."
+    },
+    "signUpTitle": "Create an account",
+    "signInTitle": "Sign in",
+    "signUpText": "Track your orders and check out faster.",
+    "signInText": "Find your orders and your details.",
+    "google": "Continue with Google",
+    "facebook": "Continue with Facebook",
+    "orEmail": "or with e-mail",
+    "name": "Full name",
+    "email": "E-mail address",
+    "password": "Password",
+    "passwordHint": "At least 8 characters.",
+    "wait": "One moment…",
+    "signUpSubmit": "Create my account",
+    "signInSubmit": "Sign in",
+    "haveAccount": "Already have an account?",
+    "noAccount": "No account yet?"
+  },
+  "address": {
+    "name": "Full name",
+    "line1": "Street address",
+    "line2": "Address line 2 (building, floor, door code…) · optional",
+    "postalCode": "Postcode",
+    "city": "Town or city",
+    "country": "Country",
+    "phone": "Phone · optional, for the courier",
+    "saving": "Saving…",
+    "save": "Save",
+    "deliveredHome": "Your orders are delivered to your home address.",
+    "addShippingHint": "Add a delivery address if you want your parcels delivered somewhere other than your home.",
+    "otherAddress": "Deliver to another address",
+    "removeShipping": "Delete this address and deliver to my home",
+    "cancelShipping": "Cancel, deliver to my home",
+    "errors": {
+      "name": "Enter the recipient's full name.",
+      "line1": "Enter the street address.",
+      "line2": "120 characters at most.",
+      "country": "Choose a country from the list.",
+      "postalCode": "Invalid postcode for this country.",
+      "city": "Enter the town or city.",
+      "phone": "Invalid phone number."
+    },
+    "messages": {
+      "unknown": "Unknown address.",
+      "expired": "Your session has expired: please sign in again.",
+      "checkFields": "Check the fields in red.",
+      "saved": "Address saved.",
+      "shippingRemoved": "Delivery address deleted: your orders will be delivered to your home."
+    }
+  },
+  "profile": {
+    "metaTitle": "My profile · Sneakly",
+    "backToCart": "Back to bag",
+    "account": "My account",
+    "title": "My profile",
+    "deliveredTo": "Your orders are delivered to",
+    "sourceShipping": "Your delivery address.",
+    "sourceHome": "Your home address (no delivery address set).",
+    "reused": "It is used automatically at checkout.",
+    "noAddress": "No address saved: you will be asked for it at each payment. Add your home address so you don't have to enter it again.",
+    "pendingOrderHint": "An order in progress keeps the address from when you clicked “Check out”: after a change, go back to your bag and check out again.",
+    "homeTitle": "Home address",
+    "homeText": "Your home address. Parcels are delivered here unless you add another address.",
+    "shippingTitle": "Delivery address",
+    "shippingText": "Optional: office, drop-off point, relative… It replaces your home address for delivery."
+  },
+  "account": {
+    "metaTitle": "My account · Sneakly",
+    "eyebrow": "My account",
+    "hello": "Hello {name}",
+    "profile": "My profile and addresses",
+    "admin": "Administration",
+    "orders": "My orders",
+    "noOrders": "You haven't placed an order yet.",
+    "discover": "Discover our shoes",
+    "order": "Order {number}",
+    "status": {
+      "PAID": "Paid",
+      "PENDING": "Awaiting payment",
+      "CANCELED": "Cancelled"
+    },
+    "itemCount": "{count, plural, one {# item:} other {# items:}}",
+    "fulfillment": {
+      "UNFULFILLED": "Being prepared",
+      "PREPARING": "Being prepared",
+      "SHIPPED": "Shipped",
+      "DELIVERED": "Delivered"
+    },
+    "parcel": "Parcel:",
+    "track": "Track my order",
+    "invoice": "Download the invoice (PDF)",
+    "signingOut": "Signing out…",
+    "signOut": "Sign out"
+  },
+  "tracking": {
+    "status": {
+      "unknown": "Awaiting information",
+      "pre_transit": "Label created",
+      "in_transit": "In transit",
+      "out_for_delivery": "Out for delivery",
+      "delivered": "Delivered",
+      "available_for_pickup": "Available for pickup",
+      "return_to_sender": "Returned to sender",
+      "failure": "Delivery failed",
+      "cancelled": "Cancelled",
+      "error": "Tracking error"
+    }
+  },
+  "orderTracking": {
+    "metaTitle": "Order tracking · Sneakly",
+    "myOrders": "My orders",
+    "order": "Order",
+    "placedOn": "Placed on {date}",
+    "pendingPayment": "Payment pending: tracking will appear as soon as the payment is confirmed.",
+    "steps": {
+      "confirmed": "Order confirmed",
+      "preparing": "Being prepared",
+      "shipped": "Shipped",
+      "outForDelivery": "Out for delivery",
+      "delivered": "Delivered"
+    },
+    "progress": "Order progress",
+    "isDelivered": "Your order has been delivered",
+    "isPreparing": "We're preparing your order",
+    "inProgress": "In progress",
+    "upcoming": "Upcoming",
+    "parcelTitle": "Parcel tracking",
+    "notShipped": "Your order is being prepared. You will receive an e-mail with the tracking number as soon as it ships.",
+    "status": "Status",
+    "estimated": "Estimated delivery",
+    "carrier": "Carrier",
+    "trackingNumber": "Tracking number",
+    "problem": "The carrier reports an issue. Write to us quoting {number}: we'll look into it with them.",
+    "events": "Parcel updates",
+    "noEvents": "The carrier's updates will appear here once they have collected the parcel.",
+    "carrierSite": "View on the carrier's site",
+    "updated": "Last updated: {date}",
+    "summary": "Summary",
+    "items": "Items",
+    "qty": "Qty {count}",
+    "shipping": "Delivery",
+    "free": "Free",
+    "total": "Total",
+    "address": "Delivery address",
+    "invoice": "Download the invoice (PDF)"
+  },
+  "legal": {
+    "nav": "Legal information",
+    "pages": {
+      "notice": "Legal notice",
+      "terms": "Terms of sale",
+      "privacy": "Privacy and cookies"
+    },
+    "frenchOnly": "This page is only available in French, which is the legally binding version."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "This page doesn't exist or has been moved.",
+    "cta": "Back to home"
+  }
+}
