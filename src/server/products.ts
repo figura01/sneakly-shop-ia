@@ -14,6 +14,7 @@ import {
 } from "@/lib/catalog";
 import { kindOf, type AccessoryItem } from "@/lib/accessories";
 import type { ListingItem } from "@/lib/listing";
+import { buildSearchDoc, colorwayWords, type SearchColorway, type SearchEntry } from "@/lib/search";
 import { prisma } from "./db";
 
 // Couche d'accès aux données produit : les pages et Server Actions passent par ici, jamais par Prisma directement.
@@ -165,6 +166,65 @@ async function findAccessories(currency: Currency): Promise<AccessoryListItem[]>
 export async function getAccessories({ currency = DEFAULT_CURRENCY } = {}) {
   await connection();
   return findAccessories(currency);
+}
+
+// --- Recherche (/recherche et suggestions du header) ---
+//
+// Tous les produits publiés (chaussures running, trail, lifestyle, vêtements et accessoires), avec leur
+// fiche de recherche déjà normalisée. Cherchés en mémoire par src/lib/search.ts.
+
+export type SearchListItem = SearchEntry & { summary: ProductSummary; colorways: SearchColorway[] };
+
+async function findSearchCatalog(currency: Currency): Promise<SearchListItem[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(PRODUCTS_TAG);
+  const rows = await prisma.product.findMany({
+    where: { published: true },
+    select: {
+      ...summarySelect(currency),
+      description: true,
+      type: true,
+      sizeSystem: true,
+      bestSeller: true,
+      releasedAt: true,
+      colorways: {
+        orderBy: { position: "asc" },
+        select: {
+          code: true,
+          name: true,
+          upperColor: true,
+          logoColor: true,
+          images: { orderBy: { position: "asc" }, take: 1, select: { url: true, alt: true } },
+        },
+      },
+    },
+  });
+  return rows.map((p) => {
+    const rayon = p.type === "SHOES" ? "chaussures" : kindOf(p.type, p.sizeSystem);
+    return {
+      summary: toSummary(p, currency),
+      doc: buildSearchDoc({ ...p, rayon, colorways: p.colorways.map((c) => c.name) }),
+      colorways: p.colorways.map((c) => ({
+        code: c.code,
+        words: colorwayWords(c.name),
+        upperColor: c.upperColor,
+        logoColor: c.logoColor,
+        image: c.images[0] ?? null,
+      })),
+      rayon,
+      name: p.name,
+      priceCents: p.prices[0]?.amountCents ?? null,
+      bestSeller: p.bestSeller,
+      releasedAt: p.releasedAt.getTime(),
+    };
+  });
+}
+
+/** Catalogue complet prêt à être cherché (voir runSearch dans src/lib/search.ts). */
+export async function getSearchCatalog({ currency = DEFAULT_CURRENCY } = {}) {
+  await connection();
+  return findSearchCatalog(currency);
 }
 
 async function findProductBySlug(slug: string) {

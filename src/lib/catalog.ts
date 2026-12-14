@@ -65,6 +65,8 @@ export type ProductSummary = {
   upperColor: string;
   logoColor: string;
   image: { url: string; alt: string } | null;
+  /** Lien de la carte, si ce n'est pas la fiche par défaut (ex. coloris trouvé par la recherche) */
+  href?: string;
 };
 
 // Grilles de tailles : titre du sélecteur de la fiche produit et libellé d'une taille (panier, commande)

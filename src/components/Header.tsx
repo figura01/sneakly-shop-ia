@@ -4,14 +4,15 @@ import CartButton from "./cart/CartButton";
 import { UserIcon } from "./Icons";
 import MainNav, { NavLinks } from "./nav/MainNav";
 import MobileMenu, { MobileMenuFallback } from "./nav/MobileMenu";
+import SearchOverlay from "./search/SearchOverlay";
 import ThemeToggle from "./ThemeToggle";
 import Logo from "./brand/Logo";
 
 const iconBtn = "flex h-11 w-11 cursor-pointer items-center justify-center text-ink";
 
 // Une seule ligne à toutes les tailles, collée en haut de l'écran au défilement.
-// < 1024 px : burger, logo, compte, panier (catégories et mode sombre dans le tiroir).
-// ≥ 1024 px : logo, catégories, mode sombre, compte, panier.
+// < 1024 px : burger, logo, recherche, compte, panier (catégories et mode sombre dans le tiroir).
+// ≥ 1024 px : logo, catégories, recherche, mode sombre, compte, panier.
 export default function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg">
@@ -26,6 +27,7 @@ export default function Header() {
           <MainNav />
         </Suspense>
         <div className="ml-auto flex items-center gap-1">
+          <SearchOverlay />
           <div className="hidden lg:block">
             <ThemeToggle />
           </div>
