@@ -2,7 +2,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { unstable_rethrow } from "next/navigation";
 import { catalogText, type CatalogText, type Translate } from "@/i18n/catalog-text";
-import { DEFAULT_CURRENCY, terrains } from "@/lib/catalog";
+import { terrains, type Currency } from "@/lib/catalog";
 import {
   activeCount,
   applyFilters,
@@ -18,6 +18,7 @@ import {
   toggle,
   type Filters,
 } from "@/lib/listing";
+import { getCurrency } from "@/server/currency";
 import { getRunningShoes } from "@/server/products";
 import ProductCard from "../ProductCard";
 import { ActiveFilterChips, CheckOption, FilterAnchor, Group, ListingSkeleton, PillNav, SizeCell } from "./FilterControls";
@@ -25,13 +26,12 @@ import FiltersDrawer from "./FiltersDrawer";
 import SortSelect from "./SortSelect";
 
 export const BASE = "/running";
-const currency = DEFAULT_CURRENCY; // le sélecteur de devise viendra plus tard (cookie)
 
 const target = (f: Filters) => ({ href: hrefFor(BASE, f), indexable: isIndexable(f) });
 
 type Items = Awaited<ReturnType<typeof getRunningShoes>>;
 
-function Facets({ items, f, c, t }: { items: Items; f: Filters; c: CatalogText; t: Translate }) {
+function Facets({ items, f, c, t, currency }: { items: Items; f: Filters; c: CatalogText; t: Translate; currency: Currency }) {
   const cushions = facetCounts(items, f, "amorti", cushionOptions.map((o) => o.slug));
   const genders = facetCounts(items, f, "genre", genderOptions.map((o) => o.slug));
   const prices = facetCounts(items, f, "prix", priceOptions.map((o) => o.slug));
@@ -75,7 +75,7 @@ function Facets({ items, f, c, t }: { items: Items; f: Filters; c: CatalogText; 
 }
 
 /** Filtres actifs, chacun retirable d'un clic. */
-function ActiveFilters({ f, c }: { f: Filters; c: CatalogText }) {
+function ActiveFilters({ f, c, currency }: { f: Filters; c: CatalogText; currency: Currency }) {
   const chips = [
     ...f.terrain.map((v) => ({ key: "terrain" as const, v, label: c.terrainSlug(v) })),
     ...f.genre.map((v) => ({ key: "genre" as const, v, label: c.genderFilter(v) })),
@@ -95,6 +95,7 @@ export default async function ShoeListing({ searchParams }: { searchParams: Prom
   const f = parseFilters(await searchParams);
   const c = catalogText(await getTranslations("catalog"), await getLocale());
   const t = await getTranslations("listing");
+  const currency = await getCurrency();
   let items: Items;
   try {
     items = await getRunningShoes({ currency });
@@ -137,12 +138,12 @@ export default async function ShoeListing({ searchParams }: { searchParams: Prom
 
       <div className="mt-6 flex flex-col gap-5 lg:mt-8 lg:flex-row lg:gap-10">
         <FiltersDrawer activeCount={n - f.terrain.length} resultCount={results.length} toolbar={sort}>
-          <Facets items={items} f={f} c={c} t={t} />
+          <Facets items={items} f={f} c={c} t={t} currency={currency} />
         </FiltersDrawer>
 
         <section aria-label={t("results")} className="flex min-w-0 flex-1 flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <ActiveFilters f={f} c={c} />
+            <ActiveFilters f={f} c={c} currency={currency} />
             <div className="ml-auto hidden lg:block">{sort}</div>
           </div>
 

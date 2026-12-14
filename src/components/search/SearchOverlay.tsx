@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import type { SearchSuggestions } from "@/app/api/recherche/route";
+import { useCurrency } from "@/stores/currency";
 import { catalogText } from "@/i18n/catalog-text";
 import { getPathname, Link, useRouter } from "@/i18n/navigation";
 import type { ProductSummary } from "@/lib/catalog";
@@ -26,13 +27,14 @@ function useDebounced<T>(value: T, ms: number) {
 
 function useSuggestions(q: string) {
   const query = useDebounced(cleanQuery(q), DEBOUNCE_MS);
+  const currency = useCurrency();
   return useQuery({
-    queryKey: ["recherche", query],
+    queryKey: ["recherche", currency, query],
     enabled: query.length >= MIN_QUERY_LENGTH,
     placeholderData: keepPreviousData, // garde les résultats précédents pendant la frappe, sans clignoter
     staleTime: 60_000,
     queryFn: async ({ signal }) => {
-      const res = await fetch(`/api/recherche?${new URLSearchParams({ q: query })}`, { signal });
+      const res = await fetch(`/api/recherche?${new URLSearchParams({ q: query, devise: currency })}`, { signal });
       if (!res.ok) throw new Error(`Recherche : HTTP ${res.status}`);
       return (await res.json()) as SearchSuggestions;
     },

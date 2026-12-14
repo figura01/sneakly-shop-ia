@@ -4,6 +4,8 @@ import { Link } from "@/i18n/navigation";
 import CartButton from "./cart/CartButton";
 import { UserIcon } from "./Icons";
 import MainNav, { NavLinks } from "./nav/MainNav";
+import { CurrencySwitcherFallback } from "./nav/CurrencySwitcher";
+import CurrencySwitcherServer from "./nav/CurrencySwitcherServer";
 import LanguageSwitcher, { LanguageSwitcherFallback } from "./nav/LanguageSwitcher";
 import MobileMenu, { MobileMenuFallback } from "./nav/MobileMenu";
 import SearchOverlay from "./search/SearchOverlay";
@@ -13,8 +15,8 @@ import Logo from "./brand/Logo";
 const iconBtn = "flex h-11 w-11 cursor-pointer items-center justify-center text-ink";
 
 // Une seule ligne à toutes les tailles, collée en haut de l'écran au défilement.
-// < 1024 px : burger, logo, recherche, compte, panier (catégories et mode sombre dans le tiroir).
-// ≥ 1024 px : logo, catégories, recherche, langue, mode sombre, compte, panier.
+// < 1024 px : burger, logo, recherche, compte, panier (catégories, langue, devise et mode sombre dans le tiroir).
+// ≥ 1024 px : logo, catégories, recherche, langue, devise, mode sombre, compte, panier.
 export default function Header() {
   const t = useTranslations("header");
   return (
@@ -34,6 +36,9 @@ export default function Header() {
           <div className="hidden items-center gap-1 lg:flex">
             <Suspense fallback={<LanguageSwitcherFallback />}>
               <LanguageSwitcher />
+            </Suspense>
+            <Suspense fallback={<CurrencySwitcherFallback />}>
+              <CurrencySwitcherServer />
             </Suspense>
             <ThemeToggle />
           </div>

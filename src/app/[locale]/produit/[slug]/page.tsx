@@ -10,7 +10,8 @@ import PromoBar from "@/components/PromoBar";
 import { catalogText } from "@/i18n/catalog-text";
 import { getPathname, Link } from "@/i18n/navigation";
 import { localeAlternates } from "@/i18n/seo";
-import { DEFAULT_CURRENCY, type Activity, type ColorwayDetail, type ProductType } from "@/lib/catalog";
+import type { Activity, ColorwayDetail, Currency, ProductType } from "@/lib/catalog";
+import { getCurrency } from "@/server/currency";
 import { cloudinaryUrl } from "@/lib/cloudinary";
 import { absoluteUrl } from "@/lib/site";
 import { getProductBySlug, getRelatedProducts } from "@/server/products";
@@ -21,7 +22,6 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-const currency = DEFAULT_CURRENCY; // le sélecteur de devise viendra plus tard (cookie)
 
 // Univers qui ont une page liste ; les autres renvoient vers l'accueil dans le fil d'Ariane.
 const listingFor: Partial<Record<Activity, string>> = {
@@ -90,6 +90,7 @@ async function Product({ params, searchParams }: Props) {
   const initialCode = colorways.find((c) => c.code === requested)?.code ?? colorways[0].code;
 
   const locale = await getLocale();
+  const currency = await getCurrency();
   const t = await getTranslations("product");
   const c = catalogText(await getTranslations("catalog"), locale);
   const productUrl = absoluteUrl(getPathname({ href: `/produit/${product.slug}`, locale }));
@@ -209,7 +210,7 @@ async function Product({ params, searchParams }: Props) {
       </ProductView>
 
       <Suspense>
-        <Related product={product} href={listing} />
+        <Related product={product} href={listing} currency={currency} />
       </Suspense>
     </>
   );
@@ -230,7 +231,7 @@ function Section({ title, open, children }: { title: string; open?: boolean; chi
 }
 
 // « Vous aimerez aussi » : masqué si la base ne répond pas, sans faire tomber la fiche.
-async function Related({ product, href }: { product: { slug: string; activity: Activity; type: ProductType }; href?: string }) {
+async function Related({ product, href, currency }: { product: { slug: string; activity: Activity; type: ProductType }; href?: string; currency: Currency }) {
   let products;
   try {
     products = await getRelatedProducts(product, { currency });

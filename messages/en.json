@@ -92,6 +92,15 @@
       "fr": "Voir cette page en français"
     }
   },
+  "currency": {
+    "label": "Currency",
+    "name": {
+      "EUR": "Euro",
+      "USD": "US dollar",
+      "GBP": "Pound sterling",
+      "CHF": "Swiss franc"
+    }
+  },
   "header": {
     "home": "Sneakly Shop, home",
     "account": "My account"

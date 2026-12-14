@@ -4,19 +4,20 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { CartItemInfo } from "@/lib/cart";
-import { DEFAULT_CURRENCY } from "@/lib/catalog";
 import { useCart } from "@/stores/cart";
+import { useCurrency } from "@/stores/currency";
 
 /**
  * Revérifie prix et stock des articles du panier (GET /api/panier) et met le panier à jour :
  * quantités ramenées au stock disponible, articles retirés de la vente marqués indisponibles.
- * La requête ne dépend que de la liste des SKU : changer une quantité ne relance rien.
+ * La requête ne dépend que de la liste des SKU et de la devise : changer une quantité ne relance rien,
+ * changer de devise remet les prix dans la nouvelle devise.
  */
 export function useCartCheck({ enabled = true } = {}) {
   const hydrated = useCart((s) => s.hydrated);
   const skus = useCart(useShallow((s) => s.lines.map((l) => l.sku).sort()));
   const reconcile = useCart((s) => s.reconcile);
-  const currency = DEFAULT_CURRENCY; // le sélecteur de devise (cookie) viendra plus tard
+  const currency = useCurrency();
 
   const query = useQuery({
     queryKey: ["panier", currency, skus],
