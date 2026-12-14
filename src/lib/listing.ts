@@ -29,7 +29,7 @@ export const priceOptions: { slug: string; min: number; max: number | null }[] =
   { slug: "plus-de-200", min: 200, max: null },
 ];
 
-export const priceLabel = (o: (typeof priceOptions)[number], currency: Currency) => {
+export const priceLabel = (o: { min: number; max: number | null }, currency: Currency) => {
   const fmt = (n: number) => formatPrice(n * 100, currency, { whole: true });
   if (o.min === 0 && o.max !== null) return `Moins de ${fmt(o.max)}`;
   if (o.max === null) return `${fmt(o.min)} et plus`;
@@ -44,7 +44,7 @@ export const sortOptions = [
 ] as const;
 
 export type Sort = (typeof sortOptions)[number]["slug"];
-const DEFAULT_SORT: Sort = "pertinence";
+export const DEFAULT_SORT: Sort = "pertinence";
 
 // --- Lecture / écriture de l'URL ------------------------------------------------------------
 
@@ -62,11 +62,11 @@ export const filterKeys: FilterKey[] = ["terrain", "amorti", "genre", "taille", 
 
 type RawParams = Record<string, string | string[] | undefined>;
 
-const valuesOf = (raw: string | string[] | undefined) =>
+export const valuesOf = (raw: string | string[] | undefined) =>
   (Array.isArray(raw) ? raw : raw ? [raw] : []).flatMap((v) => v.split(",")).map((v) => v.trim().toLowerCase());
 
 /** Garde les valeurs connues, sans doublon, dans l'ordre de la liste de référence. */
-const pick = (raw: string | string[] | undefined, allowed: readonly string[]) => {
+export const pick = (raw: string | string[] | undefined, allowed: readonly string[]) => {
   const wanted = new Set(valuesOf(raw));
   return allowed.filter((v) => wanted.has(v));
 };
@@ -169,7 +169,11 @@ const matches = (item: ListingItem, f: Filters, except?: FilterKey) =>
   filterKeys.every((k) => k === except || f[k].length === 0 || tests[k](item, f[k]));
 
 export function applyFilters<T extends ListingItem>(items: T[], f: Filters): T[] {
-  const kept = items.filter((it) => matches(it, f));
+  return sortItems(items.filter((it) => matches(it, f)), f.tri);
+}
+
+/** Tri commun aux pages liste (chaussures, accessoires). Ne modifie pas le tableau reçu. */
+export function sortItems<T extends Pick<ListingItem, "priceCents" | "bestSeller" | "releasedAt" | "name">>(items: T[], tri: Sort): T[] {
   const byPrice = (dir: 1 | -1) => (a: T, b: T) =>
     (a.priceCents ?? Infinity) - (b.priceCents ?? Infinity) === 0
       ? a.name.localeCompare(b.name)
@@ -180,7 +184,7 @@ export function applyFilters<T extends ListingItem>(items: T[], f: Filters): T[]
     "prix-croissant": byPrice(1),
     "prix-decroissant": byPrice(-1),
   };
-  return kept.sort(sorters[f.tri]);
+  return [...items].sort(sorters[tri]);
 }
 
 /**

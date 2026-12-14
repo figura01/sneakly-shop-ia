@@ -12,7 +12,7 @@ export default function MainNav() {
 
 export function NavLinks({ active }: { active?: string }) {
   return (
-    <nav aria-label="Catégories" className="hidden h-full items-stretch gap-7 text-base font-semibold lg:flex">
+    <nav aria-label="Catégories" className="hidden h-full items-stretch gap-5 text-base font-semibold lg:flex xl:gap-7">
       {navLinks.map((l) => {
         const current = l.href === active;
         return (
