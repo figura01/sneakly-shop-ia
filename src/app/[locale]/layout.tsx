@@ -26,7 +26,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Layout racine de la boutique, une fois par langue (/… en français, /en/… en anglais).
-export default async function LocaleLayout({ children }: LayoutProps<"/[locale]">) {
+// Typé à la main (voir /running) : LayoutProps n'est généré qu'au build, après la vérification des types en CI.
+export default async function LocaleLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   if (!hasLocale(routing.locales, locale)) notFound();
   return (
