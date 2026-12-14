@@ -4,16 +4,15 @@ import Form from "next/form";
 import { unstable_rethrow } from "next/navigation";
 import { catalogText } from "@/i18n/catalog-text";
 import { getPathname, Link } from "@/i18n/navigation";
-import { DEFAULT_CURRENCY } from "@/lib/catalog";
 import { sortOptions } from "@/lib/listing";
 import { matchRayonLinks, parseSearchParams, popularSearches, rayonOptions, runSearch, searchHref, summaryForQuery, type SearchParams } from "@/lib/search";
+import { getCurrency } from "@/server/currency";
 import { getSearchCatalog } from "@/server/products";
 import { ChevronRightIcon, SearchIcon } from "../Icons";
 import { PillNav } from "../listing/FilterControls";
 import SortSelect from "../listing/SortSelect";
 import ProductCard from "../ProductCard";
 
-const currency = DEFAULT_CURRENCY; // le sélecteur de devise viendra plus tard (cookie)
 
 // Les combinaisons de recherche ne sont jamais indexées : liens en nofollow.
 const target = (p: SearchParams) => ({ href: searchHref(p), indexable: false });
@@ -87,7 +86,7 @@ export default async function SearchResults({ searchParams }: { searchParams: Pr
 
   let catalog: Awaited<ReturnType<typeof getSearchCatalog>>;
   try {
-    catalog = await getSearchCatalog({ currency });
+    catalog = await getSearchCatalog({ currency: await getCurrency() });
   } catch (error) {
     unstable_rethrow(error);
     console.error("Recherche indisponible :", error);

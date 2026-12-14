@@ -16,21 +16,21 @@ import {
   toggleAccessory,
   type AccessoryFilters,
 } from "@/lib/accessories";
-import { DEFAULT_CURRENCY } from "@/lib/catalog";
+import type { Currency } from "@/lib/catalog";
 import { genderOptions, sortOptions } from "@/lib/listing";
+import { getCurrency } from "@/server/currency";
 import { getAccessories } from "@/server/products";
 import ProductCard from "../ProductCard";
 import { ActiveFilterChips, CheckOption, FilterAnchor, Group, ListingSkeleton, PillNav, SizeCell } from "./FilterControls";
 import FiltersDrawer from "./FiltersDrawer";
 import SortSelect from "./SortSelect";
 
-const currency = DEFAULT_CURRENCY; // le sélecteur de devise viendra plus tard (cookie)
 
 const target = (f: AccessoryFilters) => ({ href: accessoryHref(f), indexable: isAccessoryIndexable(f) });
 
 type Items = Awaited<ReturnType<typeof getAccessories>>;
 
-function Facets({ items, f, c, t }: { items: Items; f: AccessoryFilters; c: CatalogText; t: Translate }) {
+function Facets({ items, f, c, t, currency }: { items: Items; f: AccessoryFilters; c: CatalogText; t: Translate; currency: Currency }) {
   const genders = accessoryFacetCounts(items, f, "genre", genderOptions.map((o) => o.slug));
   const prices = accessoryFacetCounts(items, f, "prix", accessoryPriceOptions.map((o) => o.slug));
   const allSizes = [...new Set(items.flatMap((it) => it.sizes))].sort(accessorySizeOrder);
@@ -75,7 +75,7 @@ function Facets({ items, f, c, t }: { items: Items; f: AccessoryFilters; c: Cata
   );
 }
 
-function ActiveFilters({ f, c, t }: { f: AccessoryFilters; c: CatalogText; t: Translate }) {
+function ActiveFilters({ f, c, t, currency }: { f: AccessoryFilters; c: CatalogText; t: Translate; currency: Currency }) {
   const chips = [
     ...f.type.map((v) => ({ key: "type" as const, v, label: c.kind(v) })),
     ...f.genre.map((v) => ({ key: "genre" as const, v, label: c.genderFilter(v) })),
@@ -94,6 +94,7 @@ export default async function AccessoryListing({ searchParams }: { searchParams:
   const f = parseAccessoryFilters(await searchParams);
   const c = catalogText(await getTranslations("catalog"), await getLocale());
   const t = await getTranslations("listing");
+  const currency = await getCurrency();
   let items: Items;
   try {
     items = await getAccessories({ currency });
@@ -135,12 +136,12 @@ export default async function AccessoryListing({ searchParams }: { searchParams:
 
       <div className="mt-6 flex flex-col gap-5 lg:mt-8 lg:flex-row lg:gap-10">
         <FiltersDrawer activeCount={n - f.type.length} resultCount={results.length} toolbar={sort}>
-          <Facets items={items} f={f} c={c} t={t} />
+          <Facets items={items} f={f} c={c} t={t} currency={currency} />
         </FiltersDrawer>
 
         <section aria-label={t("results")} className="flex min-w-0 flex-1 flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <ActiveFilters f={f} c={c} t={t} />
+            <ActiveFilters f={f} c={c} t={t} currency={currency} />
             <div className="ml-auto hidden lg:block">{sort}</div>
           </div>
 

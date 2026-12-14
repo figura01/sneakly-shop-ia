@@ -11,6 +11,7 @@ import { authClient } from "@/lib/auth-client";
 import { selectCount, useCart } from "@/stores/cart";
 import { BagIcon, ChevronRightIcon, MenuIcon, MorphMenuIcon, SearchIcon, UserIcon } from "../Icons";
 import ThemeToggle from "../ThemeToggle";
+import CurrencySwitcher from "./CurrencySwitcher";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { useActiveNav } from "./useActiveNav";
 import Logo from "../brand/Logo";
@@ -161,6 +162,7 @@ export default function MobileMenu() {
               </Link>
               <ThemeToggle variant="row" />
               <LanguageSwitcher variant="row" className="min-h-12 pl-[34px] font-semibold" />
+              <CurrencySwitcher variant="row" className="min-h-12 pl-[34px] font-semibold" />
             </div>
           </div>
 

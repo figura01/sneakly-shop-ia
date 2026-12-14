@@ -181,6 +181,17 @@ Sans identifiants Google ou Facebook, le bouton correspondant n'est pas affiché
 - La commande garde sa langue (`Order.locale`) : formulaire Stripe et pages de retour dans la langue du client.
 - Pas encore traduits : descriptions et noms de coloris des produits (saisis en base), e-mails et factures.
 
+## Devises (EUR, USD, GBP, CHF)
+
+- Le visiteur choisit sa devise (liste du header, tiroir mobile, pied de page). Elle est gardée dans le cookie
+  `devise` (un an) ; sans cookie, les prix sont en euros. Elle ne dépend pas de la langue.
+- Pas de conversion : chaque produit a un prix fixe par devise (table `Price`, modifiable dans l'admin). Un produit
+  sans prix dans la devise choisie s'affiche sans prix et ne peut pas être commandé.
+- Serveur : `getCurrency()` (`src/server/currency.ts`) lit le cookie ; navigateur : `useCurrency()` / `setCurrency()`
+  (`src/stores/currency.ts`). Changer de devise relance le rendu serveur de la page et remet le panier dans la
+  nouvelle devise (`/api/panier?devise=`). La commande et le paiement Stripe se font dans la devise du panier.
+- Les tranches de prix des filtres (moins de 100, 100 à 150…) gardent les mêmes montants dans chaque devise.
+
 ## Suivi des colis (EasyPost)
 
 - À l'enregistrement d'un numéro de suivi (fiche commande), un « tracker » [EasyPost](https://docs.easypost.com/docs/trackers)

@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 import { footerColumns } from "@/data/catalog";
 import { Link } from "@/i18n/navigation";
+import CurrencySwitcherServer from "./nav/CurrencySwitcherServer";
 import LanguageSwitcher from "./nav/LanguageSwitcher";
 import { LogoFull } from "./brand/Logo";
 
@@ -36,6 +37,9 @@ export default function Footer() {
           <span>© <CurrentYear /> Sneakly</span>
           <Suspense fallback={null}>
             <LanguageSwitcher variant="footer" />
+          </Suspense>
+          <Suspense fallback={null}>
+            <CurrencySwitcherServer variant="footer" />
           </Suspense>
         </div>
         <nav aria-label={t("legalNav")} className="flex flex-wrap gap-x-4 gap-y-1">
