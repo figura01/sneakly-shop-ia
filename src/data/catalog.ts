@@ -8,12 +8,12 @@ export const tech = [
 ];
 
 export const categories = [
-  { name: "Chaussures de running", href: "/running/chaussures", img: "/images/cat-chaussures.jpg", alt: "Chaussures de running grises portées en ville", pos: "center 75%" },
-  { name: "Vêtements de course", href: "/running/vetements", img: "/images/cat-vetements.jpg", alt: "Coureuse en tenue de sport sur une colline", pos: "center 30%" },
-  { name: "Accessoires", href: "/running/accessoires", img: "/images/cat-accessoires.jpg", alt: "Accessoires de sport disposés à plat", pos: "center" },
+  { name: "Chaussures de running", href: "/running", img: "/images/cat-chaussures.jpg", alt: "Chaussures de running grises portées en ville", pos: "center 75%" },
+  { name: "Vêtements de course", href: "/accessoires?type=vetements", img: "/images/cat-vetements.jpg", alt: "Coureuse en tenue de sport sur une colline", pos: "center 30%" },
+  { name: "Accessoires", href: "/accessoires", img: "/images/cat-accessoires.jpg", alt: "Accessoires de sport disposés à plat", pos: "center" },
 ];
 
-// Menu principal. Tant que seule la page /running existe, chaque entrée pointe vers elle avec le bon filtre.
+// Menu principal. Les chaussures passent par /running avec le bon filtre ; vêtements et accessoires par /accessoires.
 export const navLinks = [
   { label: "Nouveautés", href: "/running?tri=nouveautes" },
   { label: "Hommes", href: "/running?genre=hommes" },
@@ -21,6 +21,7 @@ export const navLinks = [
   { label: "Enfants", href: "/running?genre=enfants" },
   { label: "Running", href: "/running" },
   { label: "Trail", href: "/running?terrain=trail" },
+  { label: "Accessoires", href: "/accessoires" },
 ];
 
 export const footerColumns = [

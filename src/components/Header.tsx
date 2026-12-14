@@ -15,7 +15,7 @@ const iconBtn = "flex h-11 w-11 cursor-pointer items-center justify-center text-
 export default function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg">
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-2 px-2 sm:px-6 lg:h-[72px] lg:gap-10 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-2 px-2 sm:px-6 lg:h-[72px] lg:gap-6 lg:px-8 xl:gap-10">
         <Suspense fallback={<MobileMenuFallback />}>
           <MobileMenu />
         </Suspense>

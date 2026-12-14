@@ -12,6 +12,7 @@ import {
   type Currency,
   type ProductSummary,
 } from "@/lib/catalog";
+import { kindOf, type AccessoryItem } from "@/lib/accessories";
 import type { ListingItem } from "@/lib/listing";
 import { prisma } from "./db";
 
@@ -131,6 +132,39 @@ async function findRunningShoes(currency: Currency): Promise<ShoeListItem[]> {
 export async function getRunningShoes({ currency = DEFAULT_CURRENCY } = {}) {
   await connection();
   return findRunningShoes(currency);
+}
+
+// --- Page Accessoires (/accessoires) ---
+//
+// Vêtements et accessoires publiés, tous univers confondus, filtrés en mémoire comme les chaussures
+// (src/lib/accessories.ts).
+
+export type AccessoryListItem = AccessoryItem & { summary: ProductSummary };
+
+async function findAccessories(currency: Currency): Promise<AccessoryListItem[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(PRODUCTS_TAG);
+  const rows = await prisma.product.findMany({
+    where: { published: true, type: { in: ["APPAREL", "ACCESSORY"] } },
+    select: { ...listingSelect(currency), type: true, sizeSystem: true },
+  });
+  return rows.map((p) => ({
+    summary: toSummary(p, currency),
+    name: p.name,
+    kind: kindOf(p.type, p.sizeSystem),
+    gender: p.gender,
+    priceCents: p.prices[0]?.amountCents ?? null,
+    sizes: [...new Set(p.colorways.flatMap((c) => c.variants.map((v) => v.size.toLowerCase())))],
+    bestSeller: p.bestSeller,
+    releasedAt: p.releasedAt.getTime(),
+  }));
+}
+
+/** Vêtements et accessoires, avec de quoi les filtrer (rayon, genre, tailles en stock, prix). */
+export async function getAccessories({ currency = DEFAULT_CURRENCY } = {}) {
+  await connection();
+  return findAccessories(currency);
 }
 
 async function findProductBySlug(slug: string) {
