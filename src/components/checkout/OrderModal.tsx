@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { CheckIcon, CloseIcon } from "../Icons";
+import { getPathname, Link, usePathname, useRouter } from "@/i18n/navigation";
 import ClearCart from "./ClearCart";
 
 export type OrderModalProps = {
@@ -17,18 +18,12 @@ export type OrderModalProps = {
   trackingPath?: string | null;
 };
 
-const titles: Record<OrderModalProps["kind"], string> = {
-  paid: "Merci, votre commande est confirmée",
-  pending: "Commande enregistrée, paiement en attente",
-  failed: "Paiement non abouti",
-  unpaid: "Paiement non finalisé",
-  unknown: "Commande introuvable",
-};
-
 // Modale affichée sur le catalogue au retour de Stripe. <dialog> modal comme le tiroir panier :
 // focus piégé, fond inerte, Échap pour fermer. À la fermeture, le paramètre ?paiement= est retiré
 // de l'URL (une actualisation ou un partage du lien ne la réaffiche pas).
 export default function OrderModal({ kind, number, email, total, items = [], trackingPath = null }: OrderModalProps) {
+  const t = useTranslations("orderModal");
+  const locale = useLocale();
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const pathname = usePathname();
@@ -81,7 +76,7 @@ export default function OrderModal({ kind, number, email, total, items = [], tra
         <button
           type="button"
           onClick={close}
-          aria-label="Fermer"
+          aria-label={t("close")}
           className="absolute top-3 right-3 flex h-11 w-11 cursor-pointer items-center justify-center text-ink"
         >
           <CloseIcon size={22} />
@@ -99,24 +94,18 @@ export default function OrderModal({ kind, number, email, total, items = [], tra
         )}
 
         <div className="flex flex-col gap-2 pr-8">
-          {number && <p className="m-0 text-sm font-bold tracking-[0.08em] text-link uppercase">Commande {number}</p>}
+          {number && <p className="m-0 text-sm font-bold tracking-[0.08em] text-link uppercase">{t("order", { number })}</p>}
           <h2 id="order-modal-title" className="m-0 text-[28px] leading-tight font-extrabold tracking-[-0.01em]">
-            {titles[kind]}
+            {t(`title.${kind}`)}
           </h2>
         </div>
 
         <p id="order-modal-text" className="m-0 text-base text-muted">
-          {kind === "paid" && "Votre paiement est accepté, la commande est en préparation."}
-          {kind === "pending" &&
-            "Votre paiement est en cours de traitement par votre banque : la commande partira dès sa validation."}
-          {kind === "failed" && "Le paiement n'a pas abouti et aucun montant n'a été débité. Votre panier est toujours là."}
-          {kind === "unpaid" && "La commande attend encore son paiement. Votre panier est toujours là."}
-          {kind === "unknown" &&
-            "Ce lien de paiement n'est pas valable. Si vous venez de payer, vous recevrez un reçu par e-mail."}
+          {t(`text.${kind}`)}
           {ordered && email && (
             <>
               {" "}
-              Un reçu est envoyé à <strong className="text-ink">{email}</strong>.
+              {t.rich("receipt", { email, strong: (chunks) => <strong className="text-ink">{chunks}</strong> })}
             </>
           )}
         </p>
@@ -133,7 +122,7 @@ export default function OrderModal({ kind, number, email, total, items = [], tra
             </ul>
             {total && (
               <p className="m-0 mt-3 flex justify-between border-t border-border pt-3 font-bold">
-                <span>Total</span>
+                <span>{t("total")}</span>
                 <span>{total}</span>
               </p>
             )}
@@ -141,20 +130,20 @@ export default function OrderModal({ kind, number, email, total, items = [], tra
         )}
 
         {kind === "paid" && trackingPath && (
-          <a href={`${trackingPath}/facture?telecharger`} className="link-hover -mt-1 w-fit font-semibold text-link">
-            Télécharger la facture (PDF)
+          <a href={`${getPathname({ href: trackingPath, locale })}/facture?telecharger`} className="link-hover -mt-1 w-fit font-semibold text-link">
+            {t("invoice")}
           </a>
         )}
 
         <div className="flex flex-wrap gap-3">
           {ordered && trackingPath && (
             <Link href={trackingPath} className="rounded-full bg-signal px-6 py-3 font-bold text-[#002F2F]">
-              Suivre ma commande
+              {t("track")}
             </Link>
           )}
           {retry && (
             <Link href="/panier" className="rounded-full bg-signal px-6 py-3 font-bold text-[#002F2F]">
-              Retour au panier
+              {t("backToCart")}
             </Link>
           )}
           <button
@@ -162,7 +151,7 @@ export default function OrderModal({ kind, number, email, total, items = [], tra
             onClick={close}
             className="cursor-pointer rounded-full border border-ink bg-transparent px-6 py-3 font-bold text-ink"
           >
-            Continuer mes achats
+            {t("continue")}
           </button>
         </div>
       </div>

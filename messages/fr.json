@@ -1,0 +1,656 @@
+{
+  "catalog": {
+    "activity": {
+      "RUNNING": "Running",
+      "TRAIL": "Trail",
+      "LIFESTYLE": "Lifestyle"
+    },
+    "gender": {
+      "MEN": "Hommes",
+      "WOMEN": "Femmes",
+      "UNISEX": "Unisexe",
+      "KIDS": "Enfants"
+    },
+    "terrain": {
+      "ROAD": "Route",
+      "TRAIL": "Trail",
+      "RACE": "Compétition",
+      "EVERYDAY": "Quotidien",
+      "RECOVERY": "Récupération"
+    },
+    "terrainSlug": {
+      "route": "Route",
+      "trail": "Trail",
+      "competition": "Compétition",
+      "quotidien": "Quotidien",
+      "recuperation": "Récupération"
+    },
+    "cushion": "Amorti {level}",
+    "cushionHint": {
+      "leger": "Léger, proche du sol",
+      "modere": "Équilibré",
+      "maximal": "Maximal"
+    },
+    "genderFilter": {
+      "hommes": "Hommes",
+      "femmes": "Femmes",
+      "enfants": "Enfants"
+    },
+    "sort": {
+      "pertinence": "Pertinence",
+      "nouveautes": "Nouveautés",
+      "prix-croissant": "Prix croissant",
+      "prix-decroissant": "Prix décroissant"
+    },
+    "kind": {
+      "vetements": "Vêtements",
+      "chaussettes": "Chaussettes",
+      "casquettes-sacs": "Casquettes et sacs",
+      "chaussures": "Chaussures"
+    },
+    "colorCount": "{count, plural, one {# couleur} other {# couleurs}}",
+    "modelCount": "{count, plural, one {# modèle} other {# modèles}}",
+    "badge": {
+      "new": "Nouveau",
+      "sale": "Promo",
+      "bestSeller": "Meilleure vente"
+    },
+    "shoeSize": "Pointure {size}",
+    "size": "Taille {size}",
+    "oneSize": "Taille unique",
+    "sizeLegend": {
+      "SHOE_EU": "Pointure (EU)",
+      "APPAREL": "Taille",
+      "SOCK": "Taille (pointure EU)",
+      "ONE_SIZE": "Taille"
+    },
+    "priceUnder": "Moins de {amount}",
+    "priceOver": "{amount} et plus",
+    "shoeHeading": {
+      "all": "Chaussures de running",
+      "route": "Chaussures de running route",
+      "trail": "Chaussures de trail",
+      "competition": "Chaussures de compétition",
+      "quotidien": "Chaussures de running du quotidien",
+      "recuperation": "Chaussures de récupération"
+    },
+    "accessoryHeading": {
+      "all": "Vêtements et accessoires de running",
+      "vetements": "Vêtements de running",
+      "chaussettes": "Chaussettes de running",
+      "casquettes-sacs": "Casquettes et sacs de running"
+    }
+  },
+  "language": {
+    "label": "Langue",
+    "name": {
+      "fr": "Français",
+      "en": "English"
+    },
+    "switch": {
+      "en": "View this page in English",
+      "fr": "Voir cette page en français"
+    }
+  },
+  "header": {
+    "home": "Sneakly Shop, accueil",
+    "account": "Mon compte"
+  },
+  "promo": {
+    "text": "Livraison offerte et retours gratuits pour les membres",
+    "join": "Devenir membre",
+    "close": "Fermer le message"
+  },
+  "footer": {
+    "home": "Sneakly Shop, accueil",
+    "legalNav": "Informations légales",
+    "legal": "Mentions légales",
+    "terms": "CGV",
+    "privacy": "Confidentialité et cookies",
+    "columns": {
+      "service": "Service client",
+      "orders": "Commandes",
+      "running": "Running",
+      "sneakly": "Sneakly"
+    },
+    "links": {
+      "contact": "Contact",
+      "sizeGuide": "Guide des tailles",
+      "faq": "FAQ",
+      "tracking": "Suivi",
+      "delivery": "Livraison",
+      "returns": "Retours",
+      "club": "Club de course",
+      "quiz": "Quiz chaussure",
+      "advice": "Conseils",
+      "about": "À propos",
+      "membership": "Devenir membre",
+      "giftCards": "Cartes cadeaux"
+    }
+  },
+  "nav": {
+    "label": "Catégories",
+    "new": "Nouveautés",
+    "men": "Hommes",
+    "women": "Femmes",
+    "kids": "Enfants",
+    "running": "Running",
+    "trail": "Trail",
+    "accessories": "Accessoires"
+  },
+  "menu": {
+    "open": "Ouvrir le menu",
+    "close": "Fermer le menu",
+    "label": "Menu",
+    "home": "Sneakly Shop, accueil",
+    "search": "Rechercher un produit",
+    "account": "Mon compte",
+    "signIn": "Se connecter",
+    "cart": "Panier",
+    "memberPerks": "Livraison offerte et retours gratuits pour les membres",
+    "join": "Devenir membre"
+  },
+  "home": {
+    "hero": {
+      "eyebrow": "Nouveau · Running",
+      "titleLine1": "Plus d’amorti.",
+      "titleLine2": "Moins d’excuses.",
+      "text": "La nouvelle génération de chaussures de route, pensée pour les sorties longues comme pour le trajet du matin.",
+      "shop": "Acheter",
+      "tech": "Voir la technologie",
+      "imageAlt": "Coureuse au coucher du soleil"
+    },
+    "finder": {
+      "title": "Trouvez votre chaussure",
+      "quiz": "Faire le quiz"
+    },
+    "bestSellers": "Meilleures ventes running",
+    "tech": {
+      "more": "En savoir plus",
+      "cushioning": {
+        "title": "Amorti",
+        "text": "Des mousses plus épaisses pour encaisser les kilomètres.",
+        "anchor": "amorti"
+      },
+      "stability": {
+        "title": "Stabilité",
+        "text": "Des semelles qui guident le pied sur la durée.",
+        "anchor": "stabilite"
+      },
+      "lightness": {
+        "title": "Légèreté",
+        "text": "Des tiges fines pour les allures rapides.",
+        "anchor": "legerete"
+      }
+    },
+    "club": {
+      "eyebrow": "Club de course Sneakly",
+      "title": "Courez avec nous chaque [JOUR] à [VILLE]",
+      "cta": "S’inscrire à une sortie",
+      "imageAlt": "Coureurs au départ d’une course en ville"
+    },
+    "categories": {
+      "title": "Achetez par catégorie",
+      "shoes": {
+        "name": "Chaussures de running",
+        "alt": "Chaussures de running grises portées en ville"
+      },
+      "clothing": {
+        "name": "Vêtements de course",
+        "alt": "Coureuse en tenue de sport sur une colline"
+      },
+      "accessories": {
+        "name": "Accessoires",
+        "alt": "Accessoires de sport disposés à plat"
+      }
+    },
+    "newsletter": {
+      "title": "Recevez les plans d’entraînement et les nouveautés",
+      "text": "Un e-mail par semaine, désinscription en un clic.",
+      "thanks": "Merci, votre inscription est prise en compte.",
+      "email": "Adresse e-mail",
+      "submit": "S’inscrire"
+    }
+  },
+  "carousel": {
+    "all": "Voir tout",
+    "previous": "Précédent",
+    "next": "Suivant"
+  },
+  "productCard": {
+    "favorite": "Ajouter {name} aux favoris"
+  },
+  "theme": {
+    "toLight": "Passer en mode clair",
+    "toDark": "Passer en mode sombre",
+    "light": "Mode clair",
+    "dark": "Mode sombre"
+  },
+  "meta": {
+    "title": "Sneakly · Sneakers et chaussures de running",
+    "description": "Sneakers urbaines et chaussures de running : trouvez la paire adaptée à votre terrain.",
+    "storeDescription": "Sneakers urbaines et chaussures de running"
+  },
+  "listing": {
+    "gender": "Genre",
+    "cushioning": "Amorti",
+    "shoeSize": "Pointure (EU)",
+    "shoeSizeHint": "Seules les pointures en stock sont prises en compte.",
+    "price": "Prix",
+    "size": "Taille",
+    "oneSizeShort": "Unique",
+    "sizeAria": "Taille {size}",
+    "accessorySizeHint": "Vêtements de XS à XXL, chaussettes par pointure. Seules les tailles en stock sont prises en compte.",
+    "unavailable": "Le catalogue est momentanément indisponible. Réessayez dans quelques instants.",
+    "terrain": "Terrain",
+    "department": "Rayon",
+    "results": "Résultats",
+    "noShoes": "Aucune chaussure ne correspond à ces filtres.",
+    "noShoesHint": "Retirez un filtre ou élargissez la pointure ou le prix.",
+    "allShoes": "Voir toutes les chaussures",
+    "itemCount": "{count, plural, one {# article} other {# articles}}",
+    "noItems": "Aucun article ne correspond à ces filtres.",
+    "noItemsHint": "Retirez un filtre ou élargissez la taille ou le prix.",
+    "allAccessories": "Voir tous les accessoires",
+    "selected": "(sélectionné)",
+    "activeFilters": "Filtres actifs",
+    "removeFilter": "Retirer le filtre {label}",
+    "clearAll": "Tout effacer",
+    "sortBy": "Trier par",
+    "filter": "Filtrer",
+    "filters": "Filtres",
+    "closeFilters": "Fermer les filtres",
+    "showResults": "Voir {count, plural, one {# résultat} other {# résultats}}",
+    "breadcrumb": "Fil d'Ariane",
+    "home": "Accueil",
+    "runningCrumb": "Running",
+    "accessoriesCrumb": "Accessoires",
+    "shoeMetaDescription": "{heading} : filtrez par terrain, amorti, pointure et prix. Livraison offerte et retours gratuits pour les membres.",
+    "accessoryMetaDescription": "{heading} : t-shirts techniques, shorts, chaussettes et casquettes. Filtrez par taille et prix. Livraison offerte et retours gratuits pour les membres."
+  },
+  "product": {
+    "metaDescription": "{name}, chaussure {activity} Sneakly.",
+    "breadcrumb": "Fil d'Ariane",
+    "home": "Accueil",
+    "specs": {
+      "activity": "Univers",
+      "gender": "Pour",
+      "terrain": "Terrain",
+      "cushioning": "Amorti",
+      "drop": "Drop",
+      "weight": "Poids"
+    },
+    "description": "Description",
+    "specsTitle": "Caractéristiques",
+    "dropHint": "Le drop est la différence de hauteur entre le talon et l'avant-pied.",
+    "delivery": "Livraison et retours",
+    "deliveryText": "Livraison offerte et retours gratuits pour les membres Sneakly.",
+    "join": "Devenir membre",
+    "related": "Vous aimerez aussi",
+    "notFound": {
+      "title": "Ce produit est introuvable",
+      "text": "Il n'existe pas ou n'est plus en vente.",
+      "cta": "Voir les chaussures running"
+    },
+    "chooseSize": "Choisissez votre {system, select, SHOE_EU {pointure} other {taille}}.",
+    "chooseSizeFirst": "Choisissez d'abord votre {system, select, SHOE_EU {pointure} other {taille}}.",
+    "partialAdd": "Seulement {count, plural, one {# ajouté} other {# ajoutés}} : c'est le stock disponible.",
+    "lastInCart": "Vous avez déjà les {count} derniers exemplaires de cette {system, select, SHOE_EU {pointure} other {taille}} dans votre panier.",
+    "maxInCart": "Vous avez déjà {count} exemplaires de cette {system, select, SHOE_EU {pointure} other {taille}} dans votre panier (maximum par article).",
+    "sizeSoldOut": "Cette {system, select, SHOE_EU {pointure} other {taille}} est épuisée.",
+    "photo": "Photo {n}",
+    "colorway": "Coloris :",
+    "sizeOut": "{size}, épuisé",
+    "colorwaySoldOut": "Épuisé dans ce coloris.",
+    "lowStock": "Plus que {count} en stock",
+    "inStock": "En stock, expédié sous 24 h",
+    "inCart": "{count} dans votre panier",
+    "quantity": "Quantité",
+    "decrease": "Diminuer la quantité",
+    "increase": "Augmenter la quantité",
+    "maxAvailable": "Maximum disponible",
+    "soldOut": "Épuisé",
+    "addToCart": "Ajouter au panier",
+    "favorite": "Ajouter {name} aux favoris",
+    "perkDelivery": "<strong>Livraison offerte</strong> et retours gratuits pour les membres",
+    "perkPayment": "<strong>Paiement sécurisé</strong> par carte bancaire",
+    "metaTitle": "{name} · {activity} {gender} · Sneakly"
+  },
+  "cart": {
+    "title": "Panier",
+    "buttonCount": "Panier, {count, plural, one {# article} other {# articles}}",
+    "close": "Fermer le panier",
+    "added": "Ajouté au panier",
+    "emptyShort": "Votre panier est vide.",
+    "viewShoes": "Voir les chaussures",
+    "subtotal": "Sous-total",
+    "shippingNext": "Livraison calculée à l'étape suivante.",
+    "viewCart": "Voir mon panier",
+    "continue": "Continuer mes achats",
+    "unitPrice": "{price} l'unité",
+    "unavailableSize": "Plus disponible dans cette taille",
+    "quantityOf": "Quantité de {name}",
+    "removeOne": "Retirer un exemplaire",
+    "addOne": "Ajouter un exemplaire",
+    "remove": "Retirer",
+    "noticePrice": "Le prix de cet article a changé.",
+    "noticeStock": "Plus que {count} en stock : quantité ajustée.",
+    "lowStock": "Plus que {count} en stock",
+    "empty": "Votre panier est vide",
+    "emptyText": "Trouvez la paire adaptée à votre terrain.",
+    "runningShoes": "Chaussures running",
+    "home": "Accueil",
+    "changed": "Le stock ou les prix ont changé : votre panier est à jour, vérifiez-le puis commandez de nouveau.",
+    "network": "Connexion impossible. Vérifiez votre réseau et réessayez.",
+    "yourCart": "Votre panier",
+    "itemCount": "{count, plural, one {# article} other {# articles}}",
+    "checkFailed": "Impossible de vérifier le stock pour le moment : il le sera de nouveau au paiement.",
+    "summary": "Récapitulatif",
+    "shipping": "Livraison",
+    "free": "Offerte",
+    "total": "Total",
+    "vat": "TVA incluse.",
+    "unavailable": "{count, plural, one {Un article n'est plus disponible : retirez-le pour commander.} other {# articles ne sont plus disponibles : retirez-les pour commander.}}",
+    "redirecting": "Redirection vers le paiement…",
+    "checkout": "Commander",
+    "terms": "En commandant, vous acceptez nos <link>conditions générales de vente</link> et reconnaissez votre droit de rétractation de 14 jours.",
+    "perkDelivery": "<strong>Livraison offerte</strong> et retours gratuits pour les membres",
+    "perkPayment": "<strong>Paiement sécurisé</strong> par carte bancaire, via Stripe",
+    "metaTitle": "Panier · Sneakly"
+  },
+  "checkout": {
+    "invalidCart": "Panier invalide.",
+    "unconfigured": "Le paiement en ligne n'est pas encore activé.",
+    "unavailable": "Le paiement est momentanément indisponible. Réessayez dans un instant.",
+    "empty": "Votre panier est vide.",
+    "tooManySkus": "Au plus {max} articles différents.",
+    "tooMany": "Au plus {max} exemplaires par article.",
+    "paymentDescription": "Commande {number}",
+    "freeShipping": "Livraison standard offerte"
+  },
+  "payment": {
+    "metaTitle": "Paiement · Sneakly",
+    "unavailableTitle": "Paiement momentanément indisponible",
+    "unavailableText": "Le service de paiement ne répond pas. Rechargez la page dans un instant : vos articles restent réservés.",
+    "expiredTitle": "Session de paiement expirée",
+    "notFoundTitle": "Paiement introuvable",
+    "expiredText": "Le délai de paiement est dépassé ou la commande a été annulée, et aucun montant n'a été débité. Votre panier est conservé : vous pouvez commander de nouveau.",
+    "unconfigured": "Le paiement en ligne n'est pas encore activé.",
+    "notFoundText": "Ce lien de paiement n'est pas valide. Repassez par votre panier pour commander.",
+    "title": "Paiement",
+    "order": "Commande {number}",
+    "reservedUntil": "articles réservés jusqu'à {time}",
+    "editCart": "Modifier mon panier",
+    "shipTo": "Livraison à",
+    "changeAddress": "Changer d’adresse",
+    "secure": "Paiement sécurisé par Stripe : vos données de carte sont saisies chez Stripe et ne sont jamais enregistrées par Sneakly.",
+    "backToCart": "Retour au panier",
+    "continue": "Continuer mes achats",
+    "loadFailed": "Le formulaire de paiement n'a pas pu se charger. Vérifiez votre connexion (ou désactivez un éventuel bloqueur de publicité pour ce site), puis rechargez la page : vos articles restent réservés.",
+    "loading": "Chargement du paiement sécurisé…",
+    "canceledMetaTitle": "Paiement annulé · Sneakly",
+    "canceledTitle": "Paiement annulé",
+    "canceledButPaid": "Cette commande a pourtant bien été payée : vous allez recevoir votre reçu par e-mail.",
+    "canceledText": "Aucun montant n'a été débité. Votre panier est conservé sur cet appareil : vous pouvez le modifier ou recommander quand vous voulez."
+  },
+  "orderModal": {
+    "close": "Fermer",
+    "order": "Commande {number}",
+    "title": {
+      "paid": "Merci, votre commande est confirmée",
+      "pending": "Commande enregistrée, paiement en attente",
+      "failed": "Paiement non abouti",
+      "unpaid": "Paiement non finalisé",
+      "unknown": "Commande introuvable"
+    },
+    "text": {
+      "paid": "Votre paiement est accepté, la commande est en préparation.",
+      "pending": "Votre paiement est en cours de traitement par votre banque : la commande partira dès sa validation.",
+      "failed": "Le paiement n'a pas abouti et aucun montant n'a été débité. Votre panier est toujours là.",
+      "unpaid": "La commande attend encore son paiement. Votre panier est toujours là.",
+      "unknown": "Ce lien de paiement n'est pas valable. Si vous venez de payer, vous recevrez un reçu par e-mail."
+    },
+    "receipt": "Un reçu est envoyé à <strong>{email}</strong>.",
+    "total": "Total",
+    "invoice": "Télécharger la facture (PDF)",
+    "track": "Suivre ma commande",
+    "backToCart": "Retour au panier",
+    "continue": "Continuer mes achats"
+  },
+  "search": {
+    "open": "Rechercher",
+    "panel": "Rechercher un produit",
+    "placeholder": "Modèle, terrain, couleur…",
+    "clear": "Effacer la recherche",
+    "close": "Fermer",
+    "suggestions": "Suggestions",
+    "popular": "Recherches populaires",
+    "unavailable": "La recherche est momentanément indisponible. Réessayez dans quelques instants.",
+    "searching": "Recherche…",
+    "noMatch": "Aucun produit ne correspond à <strong>« {query} »</strong>.",
+    "noMatchHint": "Vérifiez l'orthographe ou essayez un terrain, un modèle ou une couleur.",
+    "departments": "Rayons",
+    "products": "Produits",
+    "productCount": "{count, plural, one {# produit} other {# produits}}",
+    "seeAll": "Voir tous les résultats",
+    "noProductButLinks": "Aucun produit pour « {query} », mais ces rayons peuvent vous intéresser.",
+    "seeCount": "Voir les {count} résultats",
+    "submit": "Rechercher",
+    "title": "Rechercher",
+    "resultsFor": "Résultats pour « {q} »",
+    "catalogUnavailable": "Le catalogue est momentanément indisponible. Réessayez dans quelques instants.",
+    "matchingDepartments": "Rayons correspondants",
+    "seeAlso": "Voir aussi le rayon",
+    "noResults": "Aucun produit ne correspond à votre recherche.",
+    "noResultsHint": "Vérifiez l'orthographe, essayez un mot plus court ou un terrain (route, trail…).",
+    "viewShoes": "Voir les chaussures",
+    "viewAccessories": "Voir les accessoires",
+    "department": "Rayon",
+    "all": "Tout",
+    "results": "Résultats",
+    "nothingHere": "Rien dans ce rayon.",
+    "metaTitle": "Recherche · Sneakly",
+    "metaTitleQuery": "Recherche « {q} » · Sneakly",
+    "links": {
+      "terrain-route": "Running · Route",
+      "terrain-trail": "Chaussures de trail",
+      "terrain-competition": "Running · Compétition",
+      "terrain-quotidien": "Running · Quotidien",
+      "terrain-recuperation": "Running · Récupération",
+      "men": "Running hommes",
+      "women": "Running femmes",
+      "kids": "Running enfants",
+      "new": "Nouveautés",
+      "clothing": "Vêtements",
+      "socks": "Chaussettes",
+      "caps": "Casquettes et sacs",
+      "accessories": "Tous les accessoires"
+    }
+  },
+  "auth": {
+    "signInMeta": "Connexion · Sneakly",
+    "signUpMeta": "Créer un compte · Sneakly",
+    "aside": {
+      "eyebrow": "Compte Sneakly",
+      "title": "Votre foulée, vos commandes, au même endroit.",
+      "perk1": "Suivi de toutes vos commandes",
+      "perk2": "Paiement plus rapide : votre e-mail est déjà rempli",
+      "perk3": "Commande sans compte toujours possible"
+    },
+    "oauthError": {
+      "account_not_linked": "Un compte existe déjà avec cette adresse e-mail. Connectez-vous avec votre e-mail et votre mot de passe.",
+      "access_denied": "Connexion annulée.",
+      "email_not_found": "Ce compte ne nous a pas transmis d'adresse e-mail. Autorisez l'accès à votre e-mail ou inscrivez-vous par e-mail.",
+      "banned": "Ce compte est suspendu. Contactez-nous si vous pensez qu'il s'agit d'une erreur.",
+      "default": "La connexion n'a pas abouti. Réessayez dans un instant."
+    },
+    "error": {
+      "tooMany": "Trop de tentatives. Patientez une minute avant de réessayer.",
+      "invalid": "Adresse e-mail ou mot de passe incorrect.",
+      "exists": "Un compte existe déjà avec cette adresse e-mail. Connectez-vous plutôt.",
+      "tooShort": "Le mot de passe doit faire au moins 8 caractères.",
+      "tooLong": "Le mot de passe doit faire au plus 128 caractères.",
+      "invalidEmail": "Cette adresse e-mail n'est pas valide.",
+      "banned": "Ce compte est suspendu. Contactez-nous si vous pensez qu'il s'agit d'une erreur.",
+      "default": "Une erreur est survenue. Réessayez dans un instant."
+    },
+    "signUpTitle": "Créer un compte",
+    "signInTitle": "Se connecter",
+    "signUpText": "Suivez vos commandes et passez commande plus vite.",
+    "signInText": "Retrouvez vos commandes et vos informations.",
+    "google": "Continuer avec Google",
+    "facebook": "Continuer avec Facebook",
+    "orEmail": "ou par e-mail",
+    "name": "Prénom et nom",
+    "email": "Adresse e-mail",
+    "password": "Mot de passe",
+    "passwordHint": "8 caractères minimum.",
+    "wait": "Un instant…",
+    "signUpSubmit": "Créer mon compte",
+    "signInSubmit": "Se connecter",
+    "haveAccount": "Déjà un compte ?",
+    "noAccount": "Pas encore de compte ?"
+  },
+  "address": {
+    "name": "Prénom et nom",
+    "line1": "Numéro et rue",
+    "line2": "Complément (bâtiment, étage, digicode…) · facultatif",
+    "postalCode": "Code postal",
+    "city": "Ville",
+    "country": "Pays",
+    "phone": "Téléphone · facultatif, pour le livreur",
+    "saving": "Enregistrement…",
+    "save": "Enregistrer",
+    "deliveredHome": "Vos commandes sont livrées à votre domicile.",
+    "addShippingHint": "Ajoutez une adresse de livraison si vous souhaitez recevoir vos colis ailleurs qu'à votre domicile.",
+    "otherAddress": "Livrer à une autre adresse",
+    "removeShipping": "Supprimer cette adresse et livrer à mon domicile",
+    "cancelShipping": "Annuler, livrer à mon domicile",
+    "errors": {
+      "name": "Indiquez le prénom et le nom du destinataire.",
+      "line1": "Indiquez le numéro et la rue.",
+      "line2": "120 caractères au plus.",
+      "country": "Choisissez un pays de la liste.",
+      "postalCode": "Code postal invalide pour ce pays.",
+      "city": "Indiquez la ville.",
+      "phone": "Numéro de téléphone invalide."
+    },
+    "messages": {
+      "unknown": "Adresse inconnue.",
+      "expired": "Votre session a expiré : reconnectez-vous.",
+      "checkFields": "Vérifiez les champs en rouge.",
+      "saved": "Adresse enregistrée.",
+      "shippingRemoved": "Adresse de livraison supprimée : vos commandes seront livrées à votre domicile."
+    }
+  },
+  "profile": {
+    "metaTitle": "Mon profil · Sneakly",
+    "backToCart": "Retour au panier",
+    "account": "Mon compte",
+    "title": "Mon profil",
+    "deliveredTo": "Vos commandes sont livrées à",
+    "sourceShipping": "Votre adresse de livraison.",
+    "sourceHome": "Votre domicile (aucune adresse de livraison renseignée).",
+    "reused": "Elle est reprise automatiquement au paiement.",
+    "noAddress": "Aucune adresse enregistrée : elle vous sera demandée à chaque paiement. Renseignez votre domicile pour ne plus la saisir.",
+    "pendingOrderHint": "Une commande en cours garde l'adresse du moment où vous avez cliqué sur « Commander » : après un changement, revenez au panier et commandez de nouveau.",
+    "homeTitle": "Adresse de domicile",
+    "homeText": "Votre adresse civile. Vos colis y sont livrés si vous n'indiquez pas d'autre adresse.",
+    "shippingTitle": "Adresse de livraison",
+    "shippingText": "Facultative : bureau, point de chute, proche… Elle remplace le domicile pour la livraison."
+  },
+  "account": {
+    "metaTitle": "Mon compte · Sneakly",
+    "eyebrow": "Mon compte",
+    "hello": "Bonjour {name}",
+    "profile": "Mon profil et mes adresses",
+    "admin": "Administration",
+    "orders": "Mes commandes",
+    "noOrders": "Vous n'avez pas encore passé de commande.",
+    "discover": "Découvrir les chaussures",
+    "order": "Commande {number}",
+    "status": {
+      "PAID": "Payée",
+      "PENDING": "En attente de paiement",
+      "CANCELED": "Annulée"
+    },
+    "itemCount": "{count, plural, one {# article :} other {# articles :}}",
+    "fulfillment": {
+      "UNFULFILLED": "En préparation",
+      "PREPARING": "En préparation",
+      "SHIPPED": "Expédiée",
+      "DELIVERED": "Livrée"
+    },
+    "parcel": "Colis :",
+    "track": "Suivre ma commande",
+    "invoice": "Télécharger la facture (PDF)",
+    "signingOut": "Déconnexion…",
+    "signOut": "Se déconnecter"
+  },
+  "tracking": {
+    "status": {
+      "unknown": "En attente d'information",
+      "pre_transit": "Étiquette créée",
+      "in_transit": "En transit",
+      "out_for_delivery": "En cours de livraison",
+      "delivered": "Livré",
+      "available_for_pickup": "Disponible en point retrait",
+      "return_to_sender": "Retour à l'expéditeur",
+      "failure": "Échec de livraison",
+      "cancelled": "Annulé",
+      "error": "Erreur de suivi"
+    }
+  },
+  "orderTracking": {
+    "metaTitle": "Suivi de commande · Sneakly",
+    "myOrders": "Mes commandes",
+    "order": "Commande",
+    "placedOn": "Passée le {date}",
+    "pendingPayment": "Paiement en attente : le suivi s'affichera dès que le paiement sera confirmé.",
+    "steps": {
+      "confirmed": "Commande confirmée",
+      "preparing": "En préparation",
+      "shipped": "Expédiée",
+      "outForDelivery": "En cours de livraison",
+      "delivered": "Livrée"
+    },
+    "progress": "Avancement de la commande",
+    "isDelivered": "Votre commande est livrée",
+    "isPreparing": "Nous préparons votre commande",
+    "inProgress": "En cours",
+    "upcoming": "À venir",
+    "parcelTitle": "Suivi du colis",
+    "notShipped": "Votre commande est en cours de préparation. Vous recevrez un e-mail avec le numéro de suivi dès son expédition.",
+    "status": "Statut",
+    "estimated": "Livraison estimée",
+    "carrier": "Transporteur",
+    "trackingNumber": "Numéro de suivi",
+    "problem": "Le transporteur signale un incident. Écrivez-nous en indiquant {number} : nous faisons le point avec lui.",
+    "events": "Étapes du colis",
+    "noEvents": "Les étapes du transporteur apparaîtront ici dès qu'il aura pris en charge le colis.",
+    "carrierSite": "Voir chez le transporteur",
+    "updated": "Dernière mise à jour : {date}",
+    "summary": "Récapitulatif",
+    "items": "Articles",
+    "qty": "Qté {count}",
+    "shipping": "Livraison",
+    "free": "Offerte",
+    "total": "Total",
+    "address": "Adresse de livraison",
+    "invoice": "Télécharger la facture (PDF)"
+  },
+  "legal": {
+    "nav": "Informations légales",
+    "pages": {
+      "notice": "Mentions légales",
+      "terms": "Conditions générales de vente",
+      "privacy": "Confidentialité et cookies"
+    },
+    "frenchOnly": "Ce texte n'existe qu'en français."
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "text": "Cette page n'existe pas ou a été déplacée.",
+    "cta": "Retour à l'accueil"
+  }
+}

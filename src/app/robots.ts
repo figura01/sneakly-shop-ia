@@ -10,7 +10,11 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin", "/api/", "/compte", "/panier", "/paiement", "/commande/", "/connexion", "/inscription", "/suivi/"],
+      disallow: [
+        "/admin",
+        "/api/",
+        ...["", "/en"].flatMap((p) => [`${p}/compte`, `${p}/panier`, `${p}/paiement`, `${p}/commande/`, `${p}/connexion`, `${p}/inscription`, `${p}/suivi/`]),
+      ],
     },
     sitemap: absoluteUrl("/sitemap.xml"),
   };

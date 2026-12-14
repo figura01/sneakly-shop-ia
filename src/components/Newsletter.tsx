@@ -1,19 +1,21 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 export default function Newsletter() {
+  const t = useTranslations("home.newsletter");
   const [sent, setSent] = useState(false);
   return (
     <section className="bg-deep text-white">
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-12 gap-y-6 px-4 py-14 sm:px-8">
         <div className="flex flex-[1_1_420px] flex-col gap-1.5">
-          <h2 className="m-0 text-[32px] font-extrabold">Recevez les plans d’entraînement et les nouveautés</h2>
-          <p className="m-0 text-on-deep-muted">Un e-mail par semaine, désinscription en un clic.</p>
+          <h2 className="m-0 text-[32px] font-extrabold">{t("title")}</h2>
+          <p className="m-0 text-on-deep-muted">{t("text")}</p>
         </div>
         {sent ? (
           <p role="status" className="flex-[1_1_460px] text-lg font-semibold">
-            Merci, votre inscription est prise en compte.
+            {t("thanks")}
           </p>
         ) : (
           <form
@@ -25,17 +27,17 @@ export default function Newsletter() {
             }}
           >
             <label htmlFor="newsletter-email" className="sr-only">
-              Adresse e-mail
+              {t("email")}
             </label>
             <input
               id="newsletter-email"
               type="email"
               required
-              placeholder="Adresse e-mail"
+              placeholder={t("email")}
               className="h-[52px] flex-[1_1_240px] rounded-full border-0 bg-white px-5 text-base text-[#002F2F] placeholder:text-[#3D5050]"
             />
             <button type="submit" className="h-[52px] cursor-pointer rounded-full bg-signal px-7 font-bold text-[#002F2F] transition-opacity hover:opacity-90">
-              S’inscrire
+              {t("submit")}
             </button>
           </form>
         )}

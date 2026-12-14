@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { CloseIcon, FilterIcon } from "../Icons";
 
@@ -17,6 +18,7 @@ export default function FiltersDrawer({
   toolbar?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const t = useTranslations("listing");
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -29,18 +31,18 @@ export default function FiltersDrawer({
           className="flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink px-5 font-semibold text-ink"
         >
           <FilterIcon />
-          Filtrer{activeCount > 0 && ` (${activeCount})`}
+          {t("filter")}{activeCount > 0 && ` (${activeCount})`}
         </button>
         {toolbar}
       </div>
       <aside
         id="filtres"
-        aria-label="Filtres"
+        aria-label={t("filters")}
         className={`${open ? "fixed inset-0 z-50 flex flex-col bg-bg" : "hidden"} lg:static lg:z-auto lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:bg-transparent`}
       >
         <div className="flex items-center justify-between border-b border-line px-4 py-3 lg:hidden">
-          <span className="text-xl font-bold">Filtres</span>
-          <button type="button" aria-label="Fermer les filtres" onClick={() => setOpen(false)} className="flex h-11 w-11 cursor-pointer items-center justify-center text-ink">
+          <span className="text-xl font-bold">{t("filters")}</span>
+          <button type="button" aria-label={t("closeFilters")} onClick={() => setOpen(false)} className="flex h-11 w-11 cursor-pointer items-center justify-center text-ink">
             <CloseIcon />
           </button>
         </div>
@@ -51,7 +53,7 @@ export default function FiltersDrawer({
             onClick={() => setOpen(false)}
             className="h-12 w-full cursor-pointer rounded-full bg-teal font-bold text-white"
           >
-            Voir {resultCount} {resultCount > 1 ? "résultats" : "résultat"}
+            {t("showResults", { count: resultCount })}
           </button>
         </div>
       </aside>

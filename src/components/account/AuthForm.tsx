@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { getPathname, Link } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 
 type Provider = "google" | "facebook";
@@ -12,8 +13,10 @@ type Props = {
   mode: Mode;
   /** Fournisseurs configurés côté serveur (les autres boutons ne sont pas affichés). */
   providers: Provider[];
-  /** Page où revenir une fois connecté. */
+  /** Page où revenir une fois connecté (chemin complet, préfixe de langue compris). */
   redirectTo: string;
+  /** Page du compte dans la langue courante : retour par défaut, omis de l'URL. */
+  accountPath: string;
   /** Erreur d'une connexion Google / Facebook (déjà traduite). */
   initialError?: string | null;
 };
@@ -23,12 +26,16 @@ const field =
 const label = "text-sm font-bold";
 
 // Formulaire de connexion ou d'inscription : Google, Facebook, ou e-mail + mot de passe.
-export default function AuthForm({ mode, providers, redirectTo, initialError }: Props) {
+export default function AuthForm({ mode, providers, redirectTo, accountPath, initialError }: Props) {
+  const t = useTranslations("auth");
+  const locale = useLocale();
+  // Routeur de Next.js (pas celui de next-intl) : redirectTo porte déjà le préfixe de langue
   const router = useRouter();
   const [error, setError] = useState<string | null>(initialError ?? null);
   const [pending, setPending] = useState<Provider | "email" | null>(null);
   const isSignUp = mode === "inscription";
-  const retour = redirectTo === "/compte" ? "" : `?retour=${encodeURIComponent(redirectTo)}`;
+  const retour = redirectTo === accountPath ? "" : `?retour=${encodeURIComponent(redirectTo)}`;
+  const message = (error: { code?: string; status?: number }) => t(`error.${errorKey(error)}`);
 
   async function social(provider: Provider) {
     setError(null);
@@ -37,7 +44,7 @@ export default function AuthForm({ mode, providers, redirectTo, initialError }: 
     const { error } = await authClient.signIn.social({
       provider,
       callbackURL: redirectTo,
-      errorCallbackURL: `/connexion${retour}`,
+      errorCallbackURL: `${getPathname({ href: "/connexion", locale })}${retour}`,
     });
     if (error) {
       setError(message(error));
@@ -68,10 +75,10 @@ export default function AuthForm({ mode, providers, redirectTo, initialError }: 
     <div className="flex w-full max-w-[480px] flex-col gap-7">
       <div className="flex flex-col gap-2">
         <h1 className="m-0 text-[40px] leading-none font-extrabold tracking-[-0.02em]">
-          {isSignUp ? "Créer un compte" : "Se connecter"}
+          {isSignUp ? t("signUpTitle") : t("signInTitle")}
         </h1>
         <p className="m-0 text-lg text-muted">
-          {isSignUp ? "Suivez vos commandes et passez commande plus vite." : "Retrouvez vos commandes et vos informations."}
+          {isSignUp ? t("signUpText") : t("signInText")}
         </p>
       </div>
 
@@ -86,18 +93,18 @@ export default function AuthForm({ mode, providers, redirectTo, initialError }: 
           <div className="flex flex-col gap-3">
             {providers.includes("google") && (
               <SocialButton onClick={() => social("google")} disabled={pending !== null} busy={pending === "google"}>
-                <GoogleLogo /> Continuer avec Google
+                <GoogleLogo /> {t("google")}
               </SocialButton>
             )}
             {providers.includes("facebook") && (
               <SocialButton onClick={() => social("facebook")} disabled={pending !== null} busy={pending === "facebook"}>
-                <FacebookLogo /> Continuer avec Facebook
+                <FacebookLogo /> {t("facebook")}
               </SocialButton>
             )}
           </div>
           <div className="flex items-center gap-4 text-sm font-semibold text-muted" aria-hidden="true">
             <span className="h-px flex-1 bg-border" />
-            ou par e-mail
+            {t("orEmail")}
             <span className="h-px flex-1 bg-border" />
           </div>
         </>
@@ -107,20 +114,20 @@ export default function AuthForm({ mode, providers, redirectTo, initialError }: 
         {isSignUp && (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="auth-name" className={label}>
-              Prénom et nom
+              {t("name")}
             </label>
             <input id="auth-name" name="name" required maxLength={100} autoComplete="name" className={field} />
           </div>
         )}
         <div className="flex flex-col gap-1.5">
           <label htmlFor="auth-email" className={label}>
-            Adresse e-mail
+            {t("email")}
           </label>
           <input id="auth-email" name="email" type="email" required autoComplete="email" className={field} />
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="auth-password" className={label}>
-            Mot de passe
+            {t("password")}
           </label>
           <input
             id="auth-password"
@@ -135,7 +142,7 @@ export default function AuthForm({ mode, providers, redirectTo, initialError }: 
           />
           {isSignUp && (
             <p id="auth-password-hint" className="m-0 px-5 text-sm text-muted">
-              8 caractères minimum.
+              {t("passwordHint")}
             </p>
           )}
         </div>
@@ -144,17 +151,17 @@ export default function AuthForm({ mode, providers, redirectTo, initialError }: 
           disabled={pending !== null}
           className="mt-2 h-14 cursor-pointer rounded-full bg-ink text-lg font-bold text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {pending === "email" ? "Un instant…" : isSignUp ? "Créer mon compte" : "Se connecter"}
+          {pending === "email" ? t("wait") : isSignUp ? t("signUpSubmit") : t("signInSubmit")}
         </button>
       </form>
 
       <p className="m-0 text-base">
-        {isSignUp ? "Déjà un compte ? " : "Pas encore de compte ? "}
+        {isSignUp ? t("haveAccount") : t("noAccount")}{" "}
         <Link
           href={`/${isSignUp ? "connexion" : "inscription"}${retour}`}
           className="font-semibold text-link underline underline-offset-4"
         >
-          {isSignUp ? "Se connecter" : "Créer un compte"}
+          {isSignUp ? t("signInTitle") : t("signUpTitle")}
         </Link>
       </p>
     </div>
@@ -185,27 +192,27 @@ function SocialButton({
   );
 }
 
-/** Messages d'erreur de Better Auth, en français. */
-function message(error: { code?: string; status?: number; message?: string }) {
-  if (error.status === 429) return "Trop de tentatives. Patientez une minute avant de réessayer.";
+/** Clé du message (espace « auth.error ») d'une erreur de Better Auth. */
+function errorKey(error: { code?: string; status?: number }) {
+  if (error.status === 429) return "tooMany";
   switch (error.code) {
     case "INVALID_EMAIL_OR_PASSWORD":
     case "INVALID_PASSWORD":
     case "USER_NOT_FOUND":
-      return "Adresse e-mail ou mot de passe incorrect.";
+      return "invalid";
     case "USER_ALREADY_EXISTS":
     case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL":
-      return "Un compte existe déjà avec cette adresse e-mail. Connectez-vous plutôt.";
+      return "exists";
     case "PASSWORD_TOO_SHORT":
-      return "Le mot de passe doit faire au moins 8 caractères.";
+      return "tooShort";
     case "PASSWORD_TOO_LONG":
-      return "Le mot de passe doit faire au plus 128 caractères.";
+      return "tooLong";
     case "INVALID_EMAIL":
-      return "Cette adresse e-mail n'est pas valide.";
+      return "invalidEmail";
     case "BANNED_USER":
-      return "Ce compte est suspendu. Contactez-nous si vous pensez qu'il s'agit d'une erreur.";
+      return "banned";
     default:
-      return "Une erreur est survenue. Réessayez dans un instant.";
+      return "default";
   }
 }
 

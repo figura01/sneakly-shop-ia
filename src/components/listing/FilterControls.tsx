@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { CheckIcon, CloseIcon } from "../Icons";
 
 // Briques communes aux pages liste (chaussures, accessoires) : les filtres sont de simples liens
@@ -24,6 +25,7 @@ export function Group({ title, children }: { title: string; children: React.Reac
 }
 
 export function CheckOption({ to, active, count, label, hint }: { to: Target; active: boolean; count: number; label: string; hint?: string }) {
+  const t = useTranslations("listing");
   const box = (
     <span
       aria-hidden="true"
@@ -37,7 +39,7 @@ export function CheckOption({ to, active, count, label, hint }: { to: Target; ac
       <span>
         {label}
         {hint && <span className="ml-1.5 text-sm text-muted">{hint}</span>}
-        {active && <span className="sr-only"> (sélectionné)</span>}
+        {active && <span className="sr-only"> {t("selected")}</span>}
       </span>
       <span className="text-sm text-muted">{count}</span>
     </span>
@@ -60,6 +62,7 @@ export function CheckOption({ to, active, count, label, hint }: { to: Target; ac
 
 /** Case de la grille des tailles : barrée quand elle ne donnerait aucun résultat. */
 export function SizeCell({ to, active, count, label, ariaLabel }: { to: Target; active: boolean; count: number; label: string; ariaLabel: string }) {
+  const t = useTranslations("listing");
   const cell = "flex h-10 items-center justify-center border px-1 text-sm font-semibold";
   if (count === 0 && !active)
     return (
@@ -70,7 +73,7 @@ export function SizeCell({ to, active, count, label, ariaLabel }: { to: Target; 
   return (
     <FilterAnchor
       {...to}
-      aria-label={`${ariaLabel}${active ? " (sélectionnée)" : ""}`}
+      aria-label={`${ariaLabel}${active ? ` ${t("selected")}` : ""}`}
       className={`${cell} ${active ? "border-teal bg-teal text-white" : "border-border bg-chip text-ink hover:border-teal"}`}
     >
       {label}
@@ -80,14 +83,15 @@ export function SizeCell({ to, active, count, label, ariaLabel }: { to: Target; 
 
 /** Filtres actifs, chacun retirable d'un clic, et « Tout effacer ». */
 export function ActiveFilterChips({ chips, clear }: { chips: { id: string; label: string; to: Target }[]; clear: Target }) {
+  const t = useTranslations("listing");
   if (chips.length === 0) return null;
   return (
-    <ul aria-label="Filtres actifs" className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
+    <ul aria-label={t("activeFilters")} className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
       {chips.map((c) => (
         <li key={c.id}>
           <FilterAnchor
             {...c.to}
-            aria-label={`Retirer le filtre ${c.label}`}
+            aria-label={t("removeFilter", { label: c.label })}
             className="flex items-center gap-1.5 rounded-full bg-surface py-1.5 pr-2.5 pl-3.5 text-sm font-semibold text-ink hover:bg-surface-hover"
           >
             {c.label}
@@ -97,7 +101,7 @@ export function ActiveFilterChips({ chips, clear }: { chips: { id: string; label
       ))}
       <li>
         <FilterAnchor {...clear} className="link-hover px-2 text-sm font-semibold text-ink underline">
-          Tout effacer
+          {t("clearAll")}
         </FilterAnchor>
       </li>
     </ul>

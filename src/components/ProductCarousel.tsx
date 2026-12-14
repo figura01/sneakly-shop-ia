@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useRef } from "react";
+import { Link } from "@/i18n/navigation";
 import type { ProductSummary } from "@/lib/catalog";
 import ProductCard from "./ProductCard";
 
@@ -9,6 +10,7 @@ const arrow =
   "flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border bg-chip text-xl text-ink transition-colors hover:bg-surface";
 
 export default function ProductCarousel({ title, products, href }: { title: string; products: ProductSummary[]; href?: string }) {
+  const t = useTranslations("carousel");
   const track = useRef<HTMLDivElement>(null);
   const scroll = (dir: 1 | -1) => {
     const el = track.current;
@@ -22,13 +24,13 @@ export default function ProductCarousel({ title, products, href }: { title: stri
         <div className="flex items-center gap-2">
           {href && (
             <Link href={href} className="link-hover pr-2 font-semibold text-ink underline">
-              Voir tout
+              {t("all")}
             </Link>
           )}
-          <button type="button" aria-label="Précédent" onClick={() => scroll(-1)} className={`${arrow} border-border`}>
+          <button type="button" aria-label={t("previous")} onClick={() => scroll(-1)} className={`${arrow} border-border`}>
             ‹
           </button>
-          <button type="button" aria-label="Suivant" onClick={() => scroll(1)} className={`${arrow} border-ink`}>
+          <button type="button" aria-label={t("next")} onClick={() => scroll(1)} className={`${arrow} border-ink`}>
             ›
           </button>
         </div>

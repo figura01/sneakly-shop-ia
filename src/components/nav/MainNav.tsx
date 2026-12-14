@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { navLinks } from "@/data/catalog";
+import { Link } from "@/i18n/navigation";
 import { useActiveNav } from "./useActiveNav";
 
 // Catégories du header, sur grand écran uniquement (le tiroir MobileMenu prend le relais en dessous).
@@ -11,8 +12,9 @@ export default function MainNav() {
 }
 
 export function NavLinks({ active }: { active?: string }) {
+  const t = useTranslations("nav");
   return (
-    <nav aria-label="Catégories" className="hidden h-full items-stretch gap-5 text-base font-semibold lg:flex xl:gap-7">
+    <nav aria-label={t("label")} className="hidden h-full items-stretch gap-5 text-base font-semibold lg:flex xl:gap-7">
       {navLinks.map((l) => {
         const current = l.href === active;
         return (
@@ -24,7 +26,7 @@ export function NavLinks({ active }: { active?: string }) {
               current ? "border-teal" : "border-transparent"
             }`}
           >
-            {l.label}
+            {t(l.key)}
           </Link>
         );
       })}

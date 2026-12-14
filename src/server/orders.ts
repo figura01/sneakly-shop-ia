@@ -1,4 +1,5 @@
 import "server-only";
+import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { MAX_QUANTITY } from "@/lib/cart";
@@ -56,15 +57,19 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
   if (!stripe) return { status: "unconfigured" };
 
   const { currency } = input;
+  const locale = input.locale === "en" ? "en" : "fr";
+  const t = await getTranslations({ locale, namespace: "checkout" });
+  // Pages du site dans la langue du client (/en/… en anglais)
+  const prefix = locale === "fr" ? "" : `/${locale}`;
   if (input.replaceOrderId) await abandonCheckout(input.replaceOrderId);
   // Une ligne par SKU (quantités additionnées), dans les limites du panier
   const quantities = new Map<string, number>();
   for (const { sku, quantity } of input.items) quantities.set(sku, (quantities.get(sku) ?? 0) + quantity);
   const skus = [...quantities.keys()];
-  if (skus.length === 0) return { status: "error", error: "Votre panier est vide." };
-  if (skus.length > MAX_CART_SKUS) return { status: "error", error: `Au plus ${MAX_CART_SKUS} articles différents.` };
+  if (skus.length === 0) return { status: "error", error: t("empty") };
+  if (skus.length > MAX_CART_SKUS) return { status: "error", error: t("tooManySkus", { max: MAX_CART_SKUS }) };
   if ([...quantities.values()].some((q) => q > MAX_QUANTITY)) {
-    return { status: "error", error: `Au plus ${MAX_QUANTITY} exemplaires par article.` };
+    return { status: "error", error: t("tooMany", { max: MAX_QUANTITY }) };
   }
 
   const variants = await prisma.variant.findMany({
@@ -133,6 +138,7 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
       return tx.order.create({
         data: {
           currency,
+          locale,
           subtotalCents,
           shippingCents: SHIPPING_CENTS,
           totalCents,
@@ -163,7 +169,7 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
   // Formulaire intégré au site si la clé publique est là, sinon page hébergée par Stripe
   const embedded = Boolean(getStripePublishableKey());
   // Retour sur le catalogue, où une modale confirme la commande (voir PaymentReturn)
-  const returnUrl = `${origin}/running?paiement={CHECKOUT_SESSION_ID}`;
+  const returnUrl = `${origin}${prefix}/running?paiement={CHECKOUT_SESSION_ID}`;
   let session: Stripe.Checkout.Session;
   try {
     session = await stripe.checkout.sessions.create(
@@ -171,8 +177,8 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
         mode: "payment",
         ...(embedded
           ? { ui_mode: "embedded_page", return_url: returnUrl }
-          : { success_url: returnUrl, cancel_url: `${origin}/commande/annulee?commande=${order.id}` }),
-        locale: "fr",
+          : { success_url: returnUrl, cancel_url: `${origin}${prefix}/commande/annulee?commande=${order.id}` }),
+        locale,
         client_reference_id: order.id,
         customer_email: customer?.email,
         metadata: {
@@ -181,7 +187,7 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
           ...(ship && { addressSource: "profile" }),
         },
         payment_intent_data: {
-          description: `Commande ${formatOrderNumber(order.number)}`,
+          description: t("paymentDescription", { number: formatOrderNumber(order.number) }),
           metadata: { orderId: order.id },
           // Adresse du profil transmise à Stripe (contrôles anti-fraude, reçu)
           ...(ship && {
@@ -216,7 +222,7 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
           {
             shipping_rate_data: {
               type: "fixed_amount",
-              display_name: "Livraison standard offerte",
+              display_name: t("freeShipping"),
               fixed_amount: { amount: SHIPPING_CENTS, currency: currency.toLowerCase() },
               delivery_estimate: {
                 minimum: { unit: "business_day", value: 2 },
@@ -243,7 +249,7 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
     await cancelOrder(order.id);
     throw error;
   }
-  const url = embedded ? `/paiement?commande=${order.id}` : session.url;
+  const url = embedded ? `${prefix}/paiement?commande=${order.id}` : session.url;
   if (!url || (embedded && !session.client_secret)) {
     await cancelOrder(order.id);
     throw new Error(`Session Stripe ${session.id} sans page de paiement`);
@@ -395,7 +401,7 @@ export type PaymentPage =
  * Si la commande est déjà payée (ou en cours), on renvoie vers la confirmation ; si elle est annulée ou
  * expirée, le client repasse par son panier.
  */
-export async function getPaymentPage(orderId: string): Promise<PaymentPage> {
+export async function getPaymentPage(orderId: string, locale = "fr"): Promise<PaymentPage> {
   await connection(); // toujours au moment de la requête, jamais au prérendu
   const stripe = getStripe();
   if (!stripe || !getStripePublishableKey()) return { status: "unconfigured" };
@@ -416,15 +422,15 @@ export async function getPaymentPage(orderId: string): Promise<PaymentPage> {
     clientSecret: session.client_secret,
     orderNumber: formatOrderNumber(order.number),
     expiresAt: order.expiresAt,
-    shippingTo: session.metadata?.addressSource === "profile" ? jsonAddressLines(order.shippingAddress) : null,
+    shippingTo: session.metadata?.addressSource === "profile" ? jsonAddressLines(order.shippingAddress, locale) : null,
   };
 }
 
 /** Lignes d'une adresse enregistrée sur une commande (format Stripe : line1, postal_code…). */
-function jsonAddressLines(json: Prisma.JsonValue | null) {
+function jsonAddressLines(json: Prisma.JsonValue | null, locale: string) {
   if (!json || typeof json !== "object" || Array.isArray(json)) return null;
   const a = json as Record<string, string | null | undefined>;
-  return [a.name, a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(" "), a.country ? countryName(a.country) : null].filter(
+  return [a.name, a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(" "), a.country ? countryName(a.country, locale) : null].filter(
     (l): l is string => Boolean(l),
   );
 }

@@ -1,8 +1,10 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
+import { catalogText } from "@/i18n/catalog-text";
 import { type CartLine, maxQuantity } from "@/lib/cart";
-import { formatPrice, formatSize, LOW_STOCK, sizeSystems, type ColorwayDetail, type Currency, type SizeSystem } from "@/lib/catalog";
+import { formatSize, LOW_STOCK, type ColorwayDetail, type Currency, type SizeSystem } from "@/lib/catalog";
 import { useCart } from "@/stores/cart";
 import CloudinaryImage from "../CloudinaryImage";
 import { HeartIcon, MinusIcon, PlusIcon } from "../Icons";
@@ -24,6 +26,8 @@ type Props = {
 // Fiche produit : galerie + bloc d'achat (coloris, taille, ajout au panier).
 // Le coloris choisi est reporté dans l'URL (?coloris=002) pour qu'un lien partagé ouvre le bon coloris.
 export default function ProductView({ slug, name, category, badge, price, colorways, initialCode, sizeSystem, children }: Props) {
+  const t = useTranslations("product");
+  const c = catalogText(useTranslations("catalog"), useLocale());
   const [code, setCode] = useState(initialCode);
   const colorway = colorways.find((c) => c.code === code) ?? colorways[0];
   const oneSize = sizeSystem === "ONE_SIZE" || colorway.variants.length === 1;
@@ -34,7 +38,6 @@ export default function ProductView({ slug, name, category, badge, price, colorw
 
   const variant = colorway.variants.find((v) => v.size === size && v.stock > 0) ?? null;
   const soldOut = colorway.variants.every((v) => v.stock === 0);
-  const sizeWord = sizeSystems[sizeSystem].word;
   const addLine = useCart((s) => s.add);
   const openDrawer = useCart((s) => s.openDrawer);
   // Quantité déjà au panier pour la taille choisie (plafonnée par le stock de cette taille)
@@ -59,7 +62,7 @@ export default function ProductView({ slug, name, category, badge, price, colorw
 
   function addToCart() {
     if (!variant || !price) {
-      setMessage({ kind: "error", text: `Choisissez votre ${sizeWord}.` });
+      setMessage({ kind: "error", text: t("chooseSize", { system: sizeSystem }) });
       sizesRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
@@ -70,6 +73,7 @@ export default function ProductView({ slug, name, category, badge, price, colorw
       colorway: colorway.name,
       colorwayCode: colorway.code,
       size: variant.size,
+      sizeSystem,
       sizeLabel: formatSize(sizeSystem, variant.size),
       priceCents: price.cents,
       currency: price.currency,
@@ -82,7 +86,7 @@ export default function ProductView({ slug, name, category, badge, price, colorw
       setWanted(1);
       setMessage(
         result.added < quantity
-          ? { kind: "info", text: `Seulement ${result.added} ajouté${result.added > 1 ? "s" : ""} : c'est le stock disponible.` }
+          ? { kind: "info", text: t("partialAdd", { count: result.added }) }
           : null,
       );
       openDrawer(variant.sku);
@@ -91,11 +95,11 @@ export default function ProductView({ slug, name, category, badge, price, colorw
         kind: "error",
         text:
           result.quantity >= variant.stock
-            ? `Vous avez déjà les ${result.quantity} derniers exemplaires de cette ${sizeWord} dans votre panier.`
-            : `Vous avez déjà ${result.quantity} exemplaires de cette ${sizeWord} dans votre panier (maximum par article).`,
+            ? t("lastInCart", { count: result.quantity, system: sizeSystem })
+            : t("maxInCart", { count: result.quantity, system: sizeSystem }),
       });
     } else {
-      setMessage({ kind: "error", text: `Cette ${sizeWord} est épuisée.` });
+      setMessage({ kind: "error", text: t("sizeSoldOut", { system: sizeSystem }) });
     }
   }
 
@@ -128,7 +132,7 @@ export default function ProductView({ slug, name, category, badge, price, colorw
               <button
                 key={img.url}
                 type="button"
-                aria-label={`Photo ${i + 1}`}
+                aria-label={t("photo", { n: i + 1 })}
                 aria-pressed={i === imageIndex}
                 onClick={() => setImageIndex(i)}
                 className={`relative aspect-square cursor-pointer overflow-hidden bg-surface ${i === imageIndex ? "ring-2 ring-ink" : ""}`}
@@ -147,10 +151,10 @@ export default function ProductView({ slug, name, category, badge, price, colorw
           <h1 className="m-0 text-[36px] leading-[1.05] font-extrabold tracking-[-0.02em] sm:text-[44px]">{name}</h1>
           {price && (
             <p className="m-0 flex items-baseline gap-3 text-2xl font-bold">
-              {formatPrice(price.cents, price.currency)}
+              {c.price(price.cents, price.currency)}
               {price.compareAtCents && (
                 <>
-                  <s className="text-lg font-normal text-muted">{formatPrice(price.compareAtCents, price.currency)}</s>
+                  <s className="text-lg font-normal text-muted">{c.price(price.compareAtCents, price.currency)}</s>
                   <span className="bg-signal px-2 py-0.5 text-sm text-[#002F2F]">-{discount} %</span>
                 </>
               )}
@@ -161,7 +165,7 @@ export default function ProductView({ slug, name, category, badge, price, colorw
         {/* Coloris */}
         <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
           <legend className="mb-3 text-base">
-            Coloris : <strong>{colorway.name}</strong>
+            {t("colorway")} <strong>{colorway.name}</strong>
           </legend>
           <div className="flex flex-wrap gap-2">
             {colorways.map((c) => {
@@ -192,9 +196,9 @@ export default function ProductView({ slug, name, category, badge, price, colorw
 
         {/* Taille */}
         <fieldset ref={sizesRef} className="m-0 flex flex-col gap-3 border-0 p-0">
-          <legend className="mb-3 text-base font-bold">{sizeSystems[sizeSystem].legend}</legend>
+          <legend className="mb-3 text-base font-bold">{c.sizeLegend(sizeSystem)}</legend>
           {oneSize ? (
-            <p className="m-0 text-muted">Taille unique</p>
+            <p className="m-0 text-muted">{c.size("ONE_SIZE", "")}</p>
           ) : (
             <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
               {colorway.variants.map((v) => {
@@ -206,7 +210,7 @@ export default function ProductView({ slug, name, category, badge, price, colorw
                     type="button"
                     disabled={out}
                     aria-pressed={active}
-                    aria-label={out ? `${v.size}, épuisé` : v.size}
+                    aria-label={out ? t("sizeOut", { size: v.size }) : v.size}
                     onClick={() => {
                       setSize(v.size);
                       setWanted(1);
@@ -228,15 +232,15 @@ export default function ProductView({ slug, name, category, badge, price, colorw
           )}
           <p className="m-0 min-h-6 text-sm font-semibold" aria-live="polite">
             {soldOut ? (
-              <span className="text-muted">Épuisé dans ce coloris.</span>
+              <span className="text-muted">{t("colorwaySoldOut")}</span>
             ) : variant ? (
               variant.stock <= LOW_STOCK ? (
-                <span className="text-[#8A5A00] dark:text-signal">Plus que {variant.stock} en stock</span>
+                <span className="text-[#8A5A00] dark:text-signal">{t("lowStock", { count: variant.stock })}</span>
               ) : (
-                <span className="text-teal dark:text-link">En stock, expédié sous 24 h</span>
+                <span className="text-teal dark:text-link">{t("inStock")}</span>
               )
             ) : null}
-            {variant && inCart > 0 && <span className="text-muted"> · {inCart} dans votre panier</span>}
+            {variant && inCart > 0 && <span className="text-muted"> · {t("inCart", { count: inCart })}</span>}
           </p>
         </fieldset>
 
@@ -245,12 +249,12 @@ export default function ProductView({ slug, name, category, badge, price, colorw
           {!soldOut && price && (
             <div className="flex items-center gap-4">
               <span id="quantity-label" className="text-base font-bold">
-                Quantité
+                {t("quantity")}
               </span>
               <div role="group" aria-labelledby="quantity-label" className="flex items-center border border-border">
                 <button
                   type="button"
-                  aria-label="Diminuer la quantité"
+                  aria-label={t("decrease")}
                   disabled={quantity <= 1}
                   onClick={() => setWanted(quantity - 1)}
                   className="flex h-12 w-12 cursor-pointer items-center justify-center text-ink disabled:cursor-not-allowed disabled:opacity-35"
@@ -262,11 +266,11 @@ export default function ProductView({ slug, name, category, badge, price, colorw
                 </output>
                 <button
                   type="button"
-                  aria-label="Augmenter la quantité"
+                  aria-label={t("increase")}
                   disabled={remaining !== null && quantity >= remaining}
                   onClick={() => {
                     if (!variant) {
-                      setMessage({ kind: "error", text: `Choisissez d'abord votre ${sizeWord}.` });
+                      setMessage({ kind: "error", text: t("chooseSizeFirst", { system: sizeSystem }) });
                       return;
                     }
                     setWanted(quantity + 1);
@@ -278,7 +282,7 @@ export default function ProductView({ slug, name, category, badge, price, colorw
                 </button>
               </div>
               {variant && remaining !== null && remaining > 0 && quantity >= remaining && (
-                <span className="text-sm text-muted">Maximum disponible</span>
+                <span className="text-sm text-muted">{t("maxAvailable")}</span>
               )}
             </div>
           )}
@@ -289,11 +293,11 @@ export default function ProductView({ slug, name, category, badge, price, colorw
               disabled={soldOut || !price}
               className="h-14 flex-1 cursor-pointer rounded-full bg-signal px-6 text-lg font-bold text-[#002F2F] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {soldOut ? "Épuisé" : "Ajouter au panier"}
+              {soldOut ? t("soldOut") : t("addToCart")}
             </button>
             <button
               type="button"
-              aria-label={`Ajouter ${name} aux favoris`}
+              aria-label={t("favorite", { name })}
               className="flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full border border-ink text-ink transition-colors hover:bg-surface"
             >
               <HeartIcon size={22} />
@@ -309,10 +313,10 @@ export default function ProductView({ slug, name, category, badge, price, colorw
 
         <ul className="m-0 flex list-none flex-col gap-2 border-y border-line p-0 py-4 text-sm">
           <li>
-            <strong>Livraison offerte</strong> et retours gratuits pour les membres
+            {t.rich("perkDelivery", { strong: (chunks) => <strong>{chunks}</strong> })}
           </li>
           <li>
-            <strong>Paiement sécurisé</strong> par carte bancaire
+            {t.rich("perkPayment", { strong: (chunks) => <strong>{chunks}</strong> })}
           </li>
         </ul>
 

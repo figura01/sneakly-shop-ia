@@ -166,6 +166,21 @@ Sans identifiants Google ou Facebook, le bouton correspondant n'est pas affiché
   `WebSite` et `OnlineStore` sur l'accueil. Balises canonical et Open Graph sur les pages publiques, `noindex` sur les
   pages privées et les combinaisons fines de filtres.
 
+## Langues (français, anglais)
+
+- [next-intl](https://next-intl.dev) : la boutique existe en français (langue par défaut, adresses sans préfixe :
+  `/running`) et en anglais (`/en/running`). Les chemins ne sont pas traduits. Pas de redirection selon la langue du
+  navigateur : le bouton FR / EN du header (et du tiroir mobile, du pied de page) bascule sur la même page dans l'autre langue.
+- Pages sous `src/app/[locale]/` (layout racine de la boutique) ; l'administration `src/app/admin/` a son propre layout
+  racine et reste en français. Le proxy (`src/proxy.ts`) gère à la fois les langues et la redirection vers `/connexion`.
+- Textes : `messages/fr.json` et `messages/en.json` (mêmes clés). Liens et navigation de la boutique via
+  `src/i18n/navigation.ts` (`Link`, `useRouter`, `redirect`, `getPathname`), qui ajoutent `/en` quand il le faut.
+  Libellés du catalogue (terrains, genres, tris, tailles, prix) : `src/i18n/catalog-text.ts`.
+- SEO : canonical et `hreflang` (fr, en, x-default) sur chaque page publique (`src/i18n/seo.ts`), sitemap avec les
+  deux versions de chaque page. Les pages légales n'existent qu'en français (avertissement sur le site anglais).
+- La commande garde sa langue (`Order.locale`) : formulaire Stripe et pages de retour dans la langue du client.
+- Pas encore traduits : descriptions et noms de coloris des produits (saisis en base), e-mails et factures.
+
 ## Suivi des colis (EasyPost)
 
 - À l'enregistrement d'un numéro de suivi (fiche commande), un « tracker » [EasyPost](https://docs.easypost.com/docs/trackers)
@@ -214,7 +229,7 @@ Back-office réservé au rôle `ADMIN`, construit avec [shadcn/ui](https://ui.sh
 
 ## Structure
 
-- `src/app/page.tsx` : page d'accueil
+- `src/app/[locale]/page.tsx` : page d'accueil (voir « Langues »)
 - `src/components/` : sections (bandeau, en-tête, hero, sélecteur de terrain, carrousel, blocs techno, club, catégories, newsletter, pied de page)
 - `prisma/` : schéma, migrations et seed ; `prisma.config.ts` : configuration Prisma 7
 - `src/data/catalog.ts` : contenus éditoriaux et navigation (les produits sont en base)

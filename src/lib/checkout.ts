@@ -14,6 +14,8 @@ export type CheckoutRequest = {
    * navigateur) : elle est annulée d'abord, pour que sa réservation ne bloque pas le stock.
    */
   replaceOrderId?: string;
+  /** Langue du site (« fr », « en ») : formulaire Stripe et pages de retour dans la même langue. */
+  locale?: string;
 };
 
 export type CheckoutResponse =

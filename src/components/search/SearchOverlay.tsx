@@ -1,11 +1,12 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import type { SearchSuggestions } from "@/app/api/recherche/route";
-import { formatPrice, type ProductSummary } from "@/lib/catalog";
+import { catalogText } from "@/i18n/catalog-text";
+import { getPathname, Link, useRouter } from "@/i18n/navigation";
+import type { ProductSummary } from "@/lib/catalog";
 import { cleanQuery, MIN_QUERY_LENGTH, popularSearches, searchHref } from "@/lib/search";
 import CloudinaryImage from "../CloudinaryImage";
 import { ChevronRightIcon, CloseIcon, SearchIcon } from "../Icons";
@@ -47,6 +48,9 @@ const iconBtn = "flex h-11 w-11 cursor-pointer items-center justify-center text-
  * <dialog> modal comme les tiroirs : focus piégé, fond inerte, Échap pour fermer.
  */
 export default function SearchOverlay() {
+  const t = useTranslations("search");
+  const locale = useLocale();
+  const popular = popularSearches[locale] ?? popularSearches.fr;
   const ref = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -111,12 +115,12 @@ export default function SearchOverlay() {
 
   return (
     <>
-      <button type="button" aria-label="Rechercher" aria-haspopup="dialog" onClick={() => setOpen(true)} className={iconBtn}>
+      <button type="button" aria-label={t("open")} aria-haspopup="dialog" onClick={() => setOpen(true)} className={iconBtn}>
         <SearchIcon />
       </button>
       <dialog
         ref={ref}
-        aria-label="Rechercher un produit"
+        aria-label={t("panel")}
         onClose={close}
         onClick={(e) => {
           if (e.target === e.currentTarget) close(); // clic sur le fond
@@ -126,7 +130,7 @@ export default function SearchOverlay() {
         <div className="mx-auto max-w-[1440px] px-4 pt-4 pb-8 sm:px-8 lg:pt-5">
           <form
             role="search"
-            action="/recherche"
+            action={getPathname({ href: "/recherche", locale })}
             onSubmit={(e) => {
               e.preventDefault();
               if (activeOption) return go(activeOption.href);
@@ -148,12 +152,12 @@ export default function SearchOverlay() {
                   setActive(-1);
                 }}
                 onKeyDown={onKeyDown}
-                placeholder="Modèle, terrain, couleur…"
+                placeholder={t("placeholder")}
                 autoComplete="off"
                 enterKeyHint="search"
                 maxLength={80}
                 role="combobox"
-                aria-label="Rechercher"
+                aria-label={t("open")}
                 aria-expanded={options.length > 0}
                 aria-controls={listId}
                 aria-autocomplete="list"
@@ -163,7 +167,7 @@ export default function SearchOverlay() {
               {q && (
                 <button
                   type="button"
-                  aria-label="Effacer la recherche"
+                  aria-label={t("clear")}
                   onClick={() => {
                     setQ("");
                     inputRef.current?.focus();
@@ -175,16 +179,16 @@ export default function SearchOverlay() {
               )}
             </div>
             <button type="button" onClick={close} className="h-11 shrink-0 cursor-pointer px-2 font-semibold text-ink underline-offset-4 hover:underline">
-              Fermer
+              {t("close")}
             </button>
           </form>
 
-          <div id={listId} role="listbox" aria-label="Suggestions" className="mt-6">
+          <div id={listId} role="listbox" aria-label={t("suggestions")} className="mt-6">
             {!ready ? (
               <section>
-                <h2 className="m-0 mb-3 text-sm font-bold tracking-[0.08em] text-muted uppercase">Recherches populaires</h2>
+                <h2 className="m-0 mb-3 text-sm font-bold tracking-[0.08em] text-muted uppercase">{t("popular")}</h2>
                 <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-                  {popularSearches.map((s) => (
+                  {popular.map((s) => (
                     <li key={s}>
                       <Link
                         href={searchHref({ q: s })}
@@ -198,19 +202,19 @@ export default function SearchOverlay() {
                 </ul>
               </section>
             ) : isError && !result ? (
-              <p className="m-0 bg-warm p-4">La recherche est momentanément indisponible. Réessayez dans quelques instants.</p>
+              <p className="m-0 bg-warm p-4">{t("unavailable")}</p>
             ) : !result ? (
               <p className="m-0 text-muted" aria-live="polite">
-                Recherche…
+                {t("searching")}
               </p>
             ) : result.total === 0 && result.links.length === 0 ? (
               <div aria-live="polite">
                 <p className="m-0 text-lg">
-                  Aucun produit ne correspond à <strong>« {result.query} »</strong>.
+                  {t.rich("noMatch", { query: result.query, strong: (chunks) => <strong>{chunks}</strong> })}
                 </p>
-                <p className="mt-1 mb-4 text-muted">Vérifiez l&apos;orthographe ou essayez un terrain, un modèle ou une couleur.</p>
+                <p className="mt-1 mb-4 text-muted">{t("noMatchHint")}</p>
                 <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-                  {popularSearches.map((s) => (
+                  {popular.map((s) => (
                     <li key={s}>
                       <Link href={searchHref({ q: s })} onClick={close} className="inline-flex rounded-full border border-border bg-chip px-4 py-2 font-semibold text-ink hover:bg-surface">
                         {s}
@@ -222,8 +226,8 @@ export default function SearchOverlay() {
             ) : (
               <div className={`grid gap-6 lg:grid-cols-[260px_1fr] lg:gap-10 ${isFetching ? "opacity-70" : ""}`}>
                 {result.links.length > 0 && (
-                  <section role="group" aria-label="Rayons">
-                    <h2 className="m-0 mb-2 text-sm font-bold tracking-[0.08em] text-muted uppercase">Rayons</h2>
+                  <section role="group" aria-label={t("departments")}>
+                    <h2 className="m-0 mb-2 text-sm font-bold tracking-[0.08em] text-muted uppercase">{t("departments")}</h2>
                     <ul className="m-0 list-none p-0">
                       {result.links.map((l, i) => {
                         const id = `${ids}-l${i}`;
@@ -236,7 +240,7 @@ export default function SearchOverlay() {
                               onMouseEnter={() => setActive(i)}
                               className={`flex min-h-11 items-center justify-between gap-2 px-2 font-semibold text-ink hover:text-link ${optionClass(id)}`}
                             >
-                              {l.label}
+                              {t(`links.${l.key}`)}
                               <ChevronRightIcon size={18} />
                             </Link>
                           </li>
@@ -245,19 +249,19 @@ export default function SearchOverlay() {
                     </ul>
                   </section>
                 )}
-                <section role="group" aria-label="Produits" className={result.links.length === 0 ? "lg:col-span-2" : ""}>
+                <section role="group" aria-label={t("products")} className={result.links.length === 0 ? "lg:col-span-2" : ""}>
                   <div className="mb-2 flex items-baseline justify-between gap-3">
                     <h2 className="m-0 text-sm font-bold tracking-[0.08em] text-muted uppercase" aria-live="polite">
-                      {result.total} {result.total > 1 ? "produits" : "produit"}
+                      {t("productCount", { count: result.total })}
                     </h2>
                     {result.total > 0 && (
                       <Link href={searchHref({ q: result.query })} onClick={close} className="font-semibold text-link underline-offset-4 hover:underline">
-                        Voir tous les résultats
+                        {t("seeAll")}
                       </Link>
                     )}
                   </div>
                   {result.total === 0 ? (
-                    <p className="m-0 text-muted">Aucun produit pour « {result.query} », mais ces rayons peuvent vous intéresser.</p>
+                    <p className="m-0 text-muted">{t("noProductButLinks", { query: result.query })}</p>
                   ) : (
                     <ul className="m-0 grid list-none grid-cols-1 gap-x-6 gap-y-1 p-0 sm:grid-cols-2 xl:grid-cols-3">
                       {result.products.map((p, i) => {
@@ -276,7 +280,7 @@ export default function SearchOverlay() {
                       onClick={close}
                       className="mt-5 inline-flex h-12 items-center rounded-full bg-teal px-6 font-bold text-white hover:opacity-90"
                     >
-                      Voir les {result.total} résultats
+                      {t("seeCount", { count: result.total })}
                     </Link>
                   )}
                 </section>
@@ -290,6 +294,9 @@ export default function SearchOverlay() {
 }
 
 function SuggestionRow({ product: p, highlight, onSelect, onHover }: { product: ProductSummary; highlight: boolean; onSelect: () => void; onHover: () => void }) {
+  const c = catalogText(useTranslations("catalog"), useLocale());
+  const category = c.category(p.activity, p.gender);
+  const terrain = p.terrain && c.terrain(p.terrain);
   return (
     <Link
       href={p.href ?? `/produit/${p.slug}`}
@@ -307,11 +314,11 @@ function SuggestionRow({ product: p, highlight, onSelect, onHover }: { product: 
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-[17px] font-bold">{p.name}</span>
-        <span className="truncate text-sm text-muted">{p.terrain && !p.category.startsWith(p.terrain) ? `${p.category} · ${p.terrain}` : p.category}</span>
+        <span className="truncate text-sm text-muted">{terrain && !category.startsWith(terrain) ? `${category} · ${terrain}` : category}</span>
         {p.price && (
           <span className="flex gap-2 font-bold">
-            {formatPrice(p.price.cents, p.price.currency)}
-            {p.price.compareAtCents && <s className="font-normal text-muted">{formatPrice(p.price.compareAtCents, p.price.currency)}</s>}
+            {c.price(p.price.cents, p.price.currency)}
+            {p.price.compareAtCents && <s className="font-normal text-muted">{c.price(p.price.compareAtCents, p.price.currency)}</s>}
           </span>
         )}
       </span>

@@ -1,14 +1,17 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import Form from "next/form";
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import NextLink from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { navLinks } from "@/data/catalog";
+import { getPathname, Link, usePathname } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 import { selectCount, useCart } from "@/stores/cart";
 import { BagIcon, ChevronRightIcon, MenuIcon, MorphMenuIcon, SearchIcon, UserIcon } from "../Icons";
 import ThemeToggle from "../ThemeToggle";
+import LanguageSwitcher from "./LanguageSwitcher";
 import { useActiveNav } from "./useActiveNav";
 import Logo from "../brand/Logo";
 
@@ -17,6 +20,9 @@ const burger = "flex h-11 w-11 cursor-pointer items-center justify-center text-i
 // Bouton burger + tiroir de navigation (à gauche), sous 1024 px.
 // <dialog> modal comme le tiroir panier : focus piégé, fond inerte, Échap pour fermer.
 export default function MobileMenu() {
+  const t = useTranslations("menu");
+  const tNav = useTranslations("nav");
+  const locale = useLocale();
   const ref = useRef<HTMLDialogElement>(null);
   const burgerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -58,12 +64,12 @@ export default function MobileMenu() {
 
   return (
     <>
-      <button ref={burgerRef} type="button" aria-label="Ouvrir le menu" aria-haspopup="dialog" onClick={() => setOpen(true)} className={burger}>
+      <button ref={burgerRef} type="button" aria-label={t("open")} aria-haspopup="dialog" onClick={() => setOpen(true)} className={burger}>
         <MenuIcon />
       </button>
       <dialog
         ref={ref}
-        aria-label="Menu"
+        aria-label={t("label")}
         onClose={close}
         onClick={(e) => {
           if (e.target === e.currentTarget) close(); // clic sur le fond
@@ -73,17 +79,17 @@ export default function MobileMenu() {
         <div className="flex h-full flex-col">
           {/* Même hauteur et mêmes positions que le header : le burger se change en croix sur place, le logo ne bouge pas. */}
           <div className="flex h-16 shrink-0 items-center gap-2 border-b border-line px-2 sm:px-6">
-            <button type="button" onClick={close} aria-label="Fermer le menu" className="flex h-11 w-11 cursor-pointer items-center justify-center text-ink">
+            <button type="button" onClick={close} aria-label={t("close")} className="flex h-11 w-11 cursor-pointer items-center justify-center text-ink">
               <MorphMenuIcon />
             </button>
-            <Link href="/" onClick={close} aria-label="Sneakly Shop, accueil" className="logo-on-page flex shrink-0 items-center">
+            <Link href="/" onClick={close} aria-label={t("home")} className="logo-on-page flex shrink-0 items-center">
               <Logo fullClassName="h-11 w-auto" markClassName="h-10 w-auto" />
             </Link>
           </div>
 
           <div className="flex-1 overflow-y-auto">
             {/* Formulaire GET vers /recherche : le tiroir se referme tout seul au changement d'URL */}
-            <Form action="/recherche" role="search" className="relative mx-5 mt-4">
+            <Form action={getPathname({ href: "/recherche", locale })} role="search" className="relative mx-5 mt-4">
               <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted">
                 <SearchIcon size={20} />
               </span>
@@ -95,12 +101,12 @@ export default function MobileMenu() {
                 maxLength={80}
                 enterKeyHint="search"
                 autoComplete="off"
-                placeholder="Rechercher un produit"
-                aria-label="Rechercher un produit"
+                placeholder={t("search")}
+                aria-label={t("search")}
                 className="h-12 w-full rounded-full border border-border bg-chip pr-4 pl-11 font-semibold text-ink placeholder:font-normal placeholder:text-muted focus:border-teal focus:outline-none"
               />
             </Form>
-            <nav aria-label="Catégories" className="px-5 py-3">
+            <nav aria-label={tNav("label")} className="px-5 py-3">
               <ul className="m-0 list-none p-0">
                 {navLinks.map((l) => {
                   const current = l.href === active;
@@ -114,7 +120,7 @@ export default function MobileMenu() {
                           current ? "text-link" : "text-ink"
                         }`}
                       >
-                        <span className={current ? "border-b-[3px] border-teal" : ""}>{l.label}</span>
+                        <span className={current ? "border-b-[3px] border-teal" : ""}>{tNav(l.key)}</span>
                         <ChevronRightIcon />
                       </Link>
                     </li>
@@ -126,45 +132,47 @@ export default function MobileMenu() {
             <div className="mx-5 flex flex-col border-t-2 border-ink py-3">
               {isPending ? (
                 <span className={`${row} text-muted`}>
-                  <UserIcon /> Mon compte
+                  <UserIcon /> {t("account")}
                 </span>
               ) : user ? (
                 <>
                   <Link href="/compte" onClick={close} className={row}>
                     <UserIcon />
                     <span>
-                      Mon compte
+                      {t("account")}
                       {user.name && <span className="block text-sm font-normal text-muted">{user.name}</span>}
                     </span>
                   </Link>
                   {user.role === "ADMIN" && (
-                    <Link href="/admin" onClick={close} className={`${row} pl-[34px]`}>
+                    // Administration : toujours en français, hors du système de langues
+                    <NextLink href="/admin" onClick={close} className={`${row} pl-[34px]`}>
                       Back-office
-                    </Link>
+                    </NextLink>
                   )}
                 </>
               ) : (
                 <Link href="/connexion" onClick={close} className={row}>
-                  <UserIcon /> Se connecter
+                  <UserIcon /> {t("signIn")}
                 </Link>
               )}
               <Link href="/panier" onClick={close} className={row}>
                 <BagIcon />
-                Panier{hydrated && count > 0 && <span className="text-muted"> ({count})</span>}
+                {t("cart")}{hydrated && count > 0 && <span className="text-muted"> ({count})</span>}
               </Link>
               <ThemeToggle variant="row" />
+              <LanguageSwitcher variant="row" className="min-h-12 pl-[34px] font-semibold" />
             </div>
           </div>
 
           {!isPending && !user && (
             <div className="bg-deep px-5 py-5 text-white">
-              <p className="m-0 font-bold">Livraison offerte et retours gratuits pour les membres</p>
+              <p className="m-0 font-bold">{t("memberPerks")}</p>
               <Link
                 href="/inscription"
                 onClick={close}
                 className="mt-3 inline-flex h-12 items-center rounded-full bg-signal px-6 font-bold text-[#002F2F] hover:opacity-90"
               >
-                Devenir membre
+                {t("join")}
               </Link>
             </div>
           )}
@@ -176,8 +184,9 @@ export default function MobileMenu() {
 
 // Rendu avant lecture de l'URL (Suspense) : même bouton, tiroir pas encore disponible.
 export function MobileMenuFallback() {
+  const t = useTranslations("menu");
   return (
-    <button type="button" aria-label="Ouvrir le menu" className={burger}>
+    <button type="button" aria-label={t("open")} className={burger}>
       <MenuIcon />
     </button>
   );

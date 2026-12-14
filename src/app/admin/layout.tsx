@@ -7,12 +7,16 @@ import AdminThemeToggle from "@/components/admin/AdminThemeToggle";
 import MobileNav from "@/components/admin/MobileNav";
 import { requireAdmin } from "@/server/auth";
 import { LogoFull, LogoMark } from "@/components/brand/Logo";
+import RootDocument from "@/components/layout/RootDocument";
+import { siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: { default: "Administration · Sneakly", template: "%s · Admin Sneakly" },
   robots: { index: false, follow: false },
 };
 
+// Layout racine de l'administration (hors du système de langues, toujours en français).
 // Back-office : composants shadcn/ui (src/components/admin/ui), couleurs dans globals.css (.admin-root).
 //
 // Accès : le proxy (src/proxy.ts) renvoie vers /connexion sans cookie de session ; ce layout n'affiche
@@ -22,11 +26,13 @@ export const metadata: Metadata = {
 // ne les protégerait pas à lui seul.
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="admin-root min-h-screen bg-background text-foreground">
-      <Suspense fallback={<div aria-busy="true" className="min-h-screen" />}>
-        <AdminShell>{children}</AdminShell>
-      </Suspense>
-    </div>
+    <RootDocument lang="fr">
+      <div className="admin-root min-h-screen bg-background text-foreground">
+        <Suspense fallback={<div aria-busy="true" className="min-h-screen" />}>
+          <AdminShell>{children}</AdminShell>
+        </Suspense>
+      </div>
+    </RootDocument>
   );
 }
 

@@ -1,11 +1,12 @@
+import { useLocale, useTranslations } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
 import { unstable_rethrow } from "next/navigation";
+import { catalogText, type CatalogText, type Translate } from "@/i18n/catalog-text";
 import {
   accessoryActiveCount,
   accessoryFacetCounts,
-  accessoryHeading,
   accessoryHref,
   accessoryPriceOptions,
-  accessorySizeLabel,
   accessorySizeOrder,
   applyAccessoryFilters,
   emptyAccessoryFilters,
@@ -16,7 +17,7 @@ import {
   type AccessoryFilters,
 } from "@/lib/accessories";
 import { DEFAULT_CURRENCY } from "@/lib/catalog";
-import { genderOptions, priceLabel, sortOptions } from "@/lib/listing";
+import { genderOptions, sortOptions } from "@/lib/listing";
 import { getAccessories } from "@/server/products";
 import ProductCard from "../ProductCard";
 import { ActiveFilterChips, CheckOption, FilterAnchor, Group, ListingSkeleton, PillNav, SizeCell } from "./FilterControls";
@@ -29,7 +30,7 @@ const target = (f: AccessoryFilters) => ({ href: accessoryHref(f), indexable: is
 
 type Items = Awaited<ReturnType<typeof getAccessories>>;
 
-function Facets({ items, f }: { items: Items; f: AccessoryFilters }) {
+function Facets({ items, f, c, t }: { items: Items; f: AccessoryFilters; c: CatalogText; t: Translate }) {
   const genders = accessoryFacetCounts(items, f, "genre", genderOptions.map((o) => o.slug));
   const prices = accessoryFacetCounts(items, f, "prix", accessoryPriceOptions.map((o) => o.slug));
   const allSizes = [...new Set(items.flatMap((it) => it.sizes))].sort(accessorySizeOrder);
@@ -37,13 +38,13 @@ function Facets({ items, f }: { items: Items; f: AccessoryFilters }) {
 
   return (
     <>
-      <Group title="Genre">
+      <Group title={t("gender")}>
         {genderOptions.map((o) => (
-          <CheckOption key={o.slug} to={target(toggleAccessory(f, "genre", o.slug))} active={f.genre.includes(o.slug)} count={genders[o.slug]} label={o.label} />
+          <CheckOption key={o.slug} to={target(toggleAccessory(f, "genre", o.slug))} active={f.genre.includes(o.slug)} count={genders[o.slug]} label={c.genderFilter(o.slug)} />
         ))}
       </Group>
       {allSizes.length > 0 && (
-        <Group title="Taille">
+        <Group title={t("size")}>
           <div className="grid grid-cols-3 gap-1.5">
             {allSizes.map((s) => (
               <SizeCell
@@ -51,22 +52,22 @@ function Facets({ items, f }: { items: Items; f: AccessoryFilters }) {
                 to={target(toggleAccessory(f, "taille", s))}
                 active={f.taille.includes(s)}
                 count={sizes[s]}
-                label={s === "tu" ? "Unique" : accessorySizeLabel(s)}
-                ariaLabel={s === "tu" ? "Taille unique" : `Taille ${accessorySizeLabel(s)}`}
+                label={s === "tu" ? t("oneSizeShort") : c.accessorySize(s)}
+                ariaLabel={s === "tu" ? c.accessorySize(s) : t("sizeAria", { size: c.accessorySize(s) })}
               />
             ))}
           </div>
-          <p className="mt-2 mb-0 text-sm text-muted">Vêtements de XS à XXL, chaussettes par pointure. Seules les tailles en stock sont prises en compte.</p>
+          <p className="mt-2 mb-0 text-sm text-muted">{t("accessorySizeHint")}</p>
         </Group>
       )}
-      <Group title="Prix">
+      <Group title={t("price")}>
         {accessoryPriceOptions.map((o) => (
           <CheckOption
             key={o.slug}
             to={target(toggleAccessory(f, "prix", o.slug))}
             active={f.prix.includes(o.slug)}
             count={prices[o.slug]}
-            label={priceLabel(o, currency)}
+            label={c.priceRange(o, currency)}
           />
         ))}
       </Group>
@@ -74,12 +75,12 @@ function Facets({ items, f }: { items: Items; f: AccessoryFilters }) {
   );
 }
 
-function ActiveFilters({ f }: { f: AccessoryFilters }) {
+function ActiveFilters({ f, c, t }: { f: AccessoryFilters; c: CatalogText; t: Translate }) {
   const chips = [
-    ...f.type.map((v) => ({ key: "type" as const, v, label: kindOptions.find((o) => o.slug === v)!.label })),
-    ...f.genre.map((v) => ({ key: "genre" as const, v, label: genderOptions.find((o) => o.slug === v)!.label })),
-    ...f.taille.map((v) => ({ key: "taille" as const, v, label: v === "tu" ? "Taille unique" : `Taille ${accessorySizeLabel(v)}` })),
-    ...f.prix.map((v) => ({ key: "prix" as const, v, label: priceLabel(accessoryPriceOptions.find((o) => o.slug === v)!, currency) })),
+    ...f.type.map((v) => ({ key: "type" as const, v, label: c.kind(v) })),
+    ...f.genre.map((v) => ({ key: "genre" as const, v, label: c.genderFilter(v) })),
+    ...f.taille.map((v) => ({ key: "taille" as const, v, label: v === "tu" ? c.accessorySize(v) : t("sizeAria", { size: c.accessorySize(v) }) })),
+    ...f.prix.map((v) => ({ key: "prix" as const, v, label: c.priceRange(accessoryPriceOptions.find((o) => o.slug === v)!, currency) })),
   ];
   return (
     <ActiveFilterChips
@@ -91,6 +92,8 @@ function ActiveFilters({ f }: { f: AccessoryFilters }) {
 
 export default async function AccessoryListing({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const f = parseAccessoryFilters(await searchParams);
+  const c = catalogText(await getTranslations("catalog"), await getLocale());
+  const t = await getTranslations("listing");
   let items: Items;
   try {
     items = await getAccessories({ currency });
@@ -99,8 +102,8 @@ export default async function AccessoryListing({ searchParams }: { searchParams:
     console.error("Liste des accessoires indisponible :", error);
     return (
       <>
-        <h1 className="mt-2 mb-6 text-[40px] font-bold tracking-[-0.02em]">{accessoryHeading(f)}</h1>
-        <p className="bg-warm p-6">Le catalogue est momentanément indisponible. Réessayez dans quelques instants.</p>
+        <h1 className="mt-2 mb-6 text-[40px] font-bold tracking-[-0.02em]">{c.accessoryHeading(f)}</h1>
+        <p className="bg-warm p-6">{t("unavailable")}</p>
       </>
     );
   }
@@ -108,22 +111,22 @@ export default async function AccessoryListing({ searchParams }: { searchParams:
   const results = applyAccessoryFilters(items, f);
   const kindCounts = accessoryFacetCounts(items, f, "type", kindOptions.map((o) => o.slug));
   const n = accessoryActiveCount(f);
-  const sort = <SortSelect value={f.tri} options={sortOptions.map((o) => ({ ...o, href: accessoryHref({ ...f, tri: o.slug }) }))} />;
+  const sort = <SortSelect value={f.tri} options={sortOptions.map((o) => ({ slug: o.slug, label: c.sort(o.slug), href: accessoryHref({ ...f, tri: o.slug }) }))} />;
 
   return (
     <>
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1 className="m-0 text-[32px] font-bold tracking-[-0.02em] sm:text-[40px]">{accessoryHeading(f)}</h1>
+        <h1 className="m-0 text-[32px] font-bold tracking-[-0.02em] sm:text-[40px]">{c.accessoryHeading(f)}</h1>
         <span className="text-muted" aria-live="polite">
-          {results.length} {results.length > 1 ? "articles" : "article"}
+          {t("itemCount", { count: results.length })}
         </span>
       </div>
 
       <PillNav
-        label="Rayon"
+        label={t("department")}
         pills={kindOptions.map((o) => ({
           id: o.slug,
-          label: o.label,
+          label: c.kind(o.slug),
           count: kindCounts[o.slug],
           active: f.type.includes(o.slug),
           to: target(toggleAccessory(f, "type", o.slug)),
@@ -132,12 +135,12 @@ export default async function AccessoryListing({ searchParams }: { searchParams:
 
       <div className="mt-6 flex flex-col gap-5 lg:mt-8 lg:flex-row lg:gap-10">
         <FiltersDrawer activeCount={n - f.type.length} resultCount={results.length} toolbar={sort}>
-          <Facets items={items} f={f} />
+          <Facets items={items} f={f} c={c} t={t} />
         </FiltersDrawer>
 
-        <section aria-label="Résultats" className="flex min-w-0 flex-1 flex-col gap-5">
+        <section aria-label={t("results")} className="flex min-w-0 flex-1 flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <ActiveFilters f={f} />
+            <ActiveFilters f={f} c={c} t={t} />
             <div className="ml-auto hidden lg:block">{sort}</div>
           </div>
 
@@ -149,10 +152,10 @@ export default async function AccessoryListing({ searchParams }: { searchParams:
             </div>
           ) : (
             <div className="flex flex-col items-start gap-4 bg-warm p-8">
-              <p className="m-0 text-xl font-bold">Aucun article ne correspond à ces filtres.</p>
-              <p className="m-0 text-muted">Retirez un filtre ou élargissez la taille ou le prix.</p>
+              <p className="m-0 text-xl font-bold">{t("noItems")}</p>
+              <p className="m-0 text-muted">{t("noItemsHint")}</p>
               <FilterAnchor {...target(emptyAccessoryFilters)} className="rounded-full bg-teal px-6 py-3 font-bold text-white hover:opacity-90">
-                Voir tous les accessoires
+                {t("allAccessories")}
               </FilterAnchor>
             </div>
           )}
@@ -163,5 +166,6 @@ export default async function AccessoryListing({ searchParams }: { searchParams:
 }
 
 export function AccessoryListingSkeleton() {
-  return <ListingSkeleton heading="Vêtements et accessoires de running" pills={kindOptions.length} />;
+  const c = catalogText(useTranslations("catalog"), useLocale());
+  return <ListingSkeleton heading={c.accessoryHeading({ type: [] })} pills={kindOptions.length} />;
 }

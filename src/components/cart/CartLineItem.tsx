@@ -1,8 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+import { catalogText } from "@/i18n/catalog-text";
+import { Link } from "@/i18n/navigation";
 import { type CartLine, maxQuantity, productHref } from "@/lib/cart";
-import { formatPrice, LOW_STOCK } from "@/lib/catalog";
+import { LOW_STOCK } from "@/lib/catalog";
 import { useCart } from "@/stores/cart";
 import CloudinaryImage from "../CloudinaryImage";
 import { MinusIcon, PlusIcon } from "../Icons";
@@ -17,6 +19,8 @@ type Props = {
 
 // Une ligne du panier : photo, nom, coloris, taille, quantité (bornée par le stock de la taille), prix.
 export default function CartLineItem({ line, notice, compact, onNavigate }: Props) {
+  const t = useTranslations("cart");
+  const c = catalogText(useTranslations("catalog"), useLocale());
   const setQuantity = useCart((s) => s.setQuantity);
   const remove = useCart((s) => s.remove);
   const unavailable = line.stock === 0;
@@ -42,23 +46,23 @@ export default function CartLineItem({ line, notice, compact, onNavigate }: Prop
             {line.name}
           </Link>
           <span className="shrink-0 text-base font-bold">
-            {unavailable ? "—" : formatPrice(line.priceCents * line.quantity, line.currency)}
+            {unavailable ? "—" : c.price(line.priceCents * line.quantity, line.currency)}
           </span>
         </div>
         <span className="text-sm text-muted">{line.colorway}</span>
-        <span className="text-sm text-muted">{line.sizeLabel}</span>
+        <span className="text-sm text-muted">{line.sizeSystem ? c.size(line.sizeSystem, line.size) : line.sizeLabel}</span>
         {!unavailable && line.quantity > 1 && (
-          <span className="text-sm text-muted">{formatPrice(line.priceCents, line.currency)} l&apos;unité</span>
+          <span className="text-sm text-muted">{t("unitPrice", { price: c.price(line.priceCents, line.currency) })}</span>
         )}
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-2">
           {unavailable ? (
-            <span className="text-sm font-semibold text-[#B3261E] dark:text-[#FF8A80]">Plus disponible dans cette taille</span>
+            <span className="text-sm font-semibold text-[#B3261E] dark:text-[#FF8A80]">{t("unavailableSize")}</span>
           ) : (
-            <div className="flex items-center border border-border" role="group" aria-label={`Quantité de ${line.name}`}>
+            <div className="flex items-center border border-border" role="group" aria-label={t("quantityOf", { name: line.name })}>
               <button
                 type="button"
-                aria-label="Retirer un exemplaire"
+                aria-label={t("removeOne")}
                 disabled={line.quantity <= 1}
                 onClick={() => setQuantity(line.sku, line.quantity - 1)}
                 className="flex h-10 w-10 cursor-pointer items-center justify-center text-ink disabled:cursor-not-allowed disabled:opacity-35"
@@ -70,7 +74,7 @@ export default function CartLineItem({ line, notice, compact, onNavigate }: Prop
               </output>
               <button
                 type="button"
-                aria-label="Ajouter un exemplaire"
+                aria-label={t("addOne")}
                 disabled={line.quantity >= max}
                 onClick={() => setQuantity(line.sku, line.quantity + 1)}
                 className="flex h-10 w-10 cursor-pointer items-center justify-center text-ink disabled:cursor-not-allowed disabled:opacity-35"
@@ -84,18 +88,18 @@ export default function CartLineItem({ line, notice, compact, onNavigate }: Prop
             onClick={() => remove(line.sku)}
             className="cursor-pointer text-sm font-semibold text-ink underline underline-offset-4 hover:text-link"
           >
-            Retirer<span className="sr-only"> {line.name}</span>
+            {t("remove")}<span className="sr-only"> {line.name}</span>
           </button>
         </div>
 
         {notice ? (
           <p role="status" className="m-0 text-sm font-semibold text-[#8A5A00] dark:text-signal">
-            {notice}
+            {notice === "price" ? t("noticePrice") : notice.startsWith("stock:") ? t("noticeStock", { count: Number(notice.slice(6)) }) : notice}
           </p>
         ) : (
           !unavailable &&
           line.stock <= LOW_STOCK && (
-            <p className="m-0 text-sm font-semibold text-[#8A5A00] dark:text-signal">Plus que {line.stock} en stock</p>
+            <p className="m-0 text-sm font-semibold text-[#8A5A00] dark:text-signal">{t("lowStock", { count: line.stock })}</p>
           )
         )}
       </div>

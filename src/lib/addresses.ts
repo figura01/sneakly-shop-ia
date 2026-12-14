@@ -21,13 +21,14 @@ export const addressKindLabels: Record<AddressKind, string> = {
   SHIPPING: "Adresse de livraison",
 };
 
-const countryNames = new Intl.DisplayNames(["fr"], { type: "region" });
-export const countryName = (code: string) => countryNames.of(code) ?? code;
+const countryNames: Record<string, Intl.DisplayNames> = {};
+/** Nom d'un pays dans la langue du site (« Allemagne », « Germany »). */
+export const countryName = (code: string, locale = "fr") =>
+  (countryNames[locale] ??= new Intl.DisplayNames([locale], { type: "region" })).of(code) ?? code;
 
-/** Pays proposés : ceux où la boutique livre, triés par nom. */
-export const addressCountries = [...SHIPPING_COUNTRIES]
-  .map((code) => ({ code, name: countryName(code) }))
-  .sort((a, b) => a.name.localeCompare(b.name, "fr"));
+/** Pays proposés : ceux où la boutique livre, triés par nom dans la langue du site. */
+export const addressCountries = (locale = "fr") =>
+  [...SHIPPING_COUNTRIES].map((code) => ({ code, name: countryName(code, locale) })).sort((a, b) => a.name.localeCompare(b.name, locale));
 
 export const isShippingCountry = (code: string) => (SHIPPING_COUNTRIES as readonly string[]).includes(code);
 
@@ -48,7 +49,10 @@ const postalFormats: Record<string, RegExp> = {
   PT: /^\d{4}-\d{3}$/,
 };
 
-/** Lit et vérifie le formulaire. Renvoie l'adresse ou les erreurs par champ. */
+/**
+ * Lit et vérifie le formulaire. Renvoie l'adresse ou les erreurs par champ, sous forme de clés de message
+ * (espace « address.errors », traduites par le formulaire).
+ */
 export function parseAddress(form: FormData): { ok: true; address: AddressInput } | { ok: false; errors: Partial<Record<AddressField, string>> } {
   const address: AddressInput = {
     name: clean(form.get("name")),
@@ -60,20 +64,20 @@ export function parseAddress(form: FormData): { ok: true; address: AddressInput 
     phone: clean(form.get("phone")) || null,
   };
   const errors: Partial<Record<AddressField, string>> = {};
-  if (address.name.length < 2 || address.name.length > 100) errors.name = "Indiquez le prénom et le nom du destinataire.";
-  if (address.line1.length < 3 || address.line1.length > 120) errors.line1 = "Indiquez le numéro et la rue.";
-  if (address.line2 && address.line2.length > 120) errors.line2 = "120 caractères au plus.";
-  if (!isShippingCountry(address.country)) errors.country = "Choisissez un pays de la liste.";
+  if (address.name.length < 2 || address.name.length > 100) errors.name = "name";
+  if (address.line1.length < 3 || address.line1.length > 120) errors.line1 = "line1";
+  if (address.line2 && address.line2.length > 120) errors.line2 = "line2";
+  if (!isShippingCountry(address.country)) errors.country = "country";
   const format = postalFormats[address.country];
   if (!/^[A-Z0-9][A-Z0-9 -]{1,9}$/.test(address.postalCode) || (format && !format.test(address.postalCode))) {
-    errors.postalCode = "Code postal invalide pour ce pays.";
+    errors.postalCode = "postalCode";
   }
-  if (address.city.length < 1 || address.city.length > 80) errors.city = "Indiquez la ville.";
-  if (address.phone && !/^\+?[0-9 ().-]{6,20}$/.test(address.phone)) errors.phone = "Numéro de téléphone invalide.";
+  if (address.city.length < 1 || address.city.length > 80) errors.city = "city";
+  if (address.phone && !/^\+?[0-9 ().-]{6,20}$/.test(address.phone)) errors.phone = "phone";
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, address };
 }
 
 /** Lignes d'adresse pour l'affichage (nom, rue, complément, code postal et ville, pays). */
-export function addressLines(a: Pick<AddressInput, "name" | "line1" | "line2" | "postalCode" | "city" | "country">) {
-  return [a.name, a.line1, a.line2, `${a.postalCode} ${a.city}`, countryName(a.country)].filter((l): l is string => Boolean(l));
+export function addressLines(a: Pick<AddressInput, "name" | "line1" | "line2" | "postalCode" | "city" | "country">, locale = "fr") {
+  return [a.name, a.line1, a.line2, `${a.postalCode} ${a.city}`, countryName(a.country, locale)].filter((l): l is string => Boolean(l));
 }
