@@ -7,7 +7,7 @@ import ShoeSilhouette from "./ShoeSilhouette";
 const pill = "rounded-[10px] border border-border px-2 py-0.5 text-xs font-semibold";
 
 export default function ProductCard({ product: p }: { product: ProductSummary }) {
-  const href = `/produit/${p.slug}`;
+  const href = p.href ?? `/produit/${p.slug}`;
   return (
     <article className="relative flex flex-col gap-1.5">
       <Link

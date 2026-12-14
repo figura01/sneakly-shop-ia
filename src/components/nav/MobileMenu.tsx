@@ -1,12 +1,13 @@
 "use client";
 
+import Form from "next/form";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { navLinks } from "@/data/catalog";
 import { authClient } from "@/lib/auth-client";
 import { selectCount, useCart } from "@/stores/cart";
-import { BagIcon, ChevronRightIcon, MenuIcon, MorphMenuIcon, UserIcon } from "../Icons";
+import { BagIcon, ChevronRightIcon, MenuIcon, MorphMenuIcon, SearchIcon, UserIcon } from "../Icons";
 import ThemeToggle from "../ThemeToggle";
 import { useActiveNav } from "./useActiveNav";
 import Logo from "../brand/Logo";
@@ -81,6 +82,24 @@ export default function MobileMenu() {
           </div>
 
           <div className="flex-1 overflow-y-auto">
+            {/* Formulaire GET vers /recherche : le tiroir se referme tout seul au changement d'URL */}
+            <Form action="/recherche" role="search" className="relative mx-5 mt-4">
+              <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted">
+                <SearchIcon size={20} />
+              </span>
+              <input
+                type="search"
+                name="q"
+                required
+                minLength={2}
+                maxLength={80}
+                enterKeyHint="search"
+                autoComplete="off"
+                placeholder="Rechercher un produit"
+                aria-label="Rechercher un produit"
+                className="h-12 w-full rounded-full border border-border bg-chip pr-4 pl-11 font-semibold text-ink placeholder:font-normal placeholder:text-muted focus:border-teal focus:outline-none"
+              />
+            </Form>
             <nav aria-label="Catégories" className="px-5 py-3">
               <ul className="m-0 list-none p-0">
                 {navLinks.map((l) => {
