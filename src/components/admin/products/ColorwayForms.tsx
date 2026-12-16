@@ -78,6 +78,11 @@ export function NewColorwayForm({ productId, grid, defaultSizes }: { productId: 
         <Label htmlFor="new-colorway-name">Nom du coloris</Label>
         <Input id="new-colorway-name" name="name" maxLength={MAX_COLORWAY_NAME} placeholder="Brume / Pétrole" required />
       </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="new-colorway-name-en">Nom en anglais (site /en)</Label>
+        <Input id="new-colorway-name-en" name="nameEn" lang="en" maxLength={MAX_COLORWAY_NAME} placeholder="Mist / Petrol" />
+        <p className="m-0 text-xs text-muted-foreground">Vide : le nom français est affiché sur le site anglais.</p>
+      </div>
       <ColorFields upperColor="#dce6e2" logoColor="#046380" />
       <div className="flex flex-col gap-2">
         <span className="text-sm font-medium">Tailles proposées</span>
@@ -94,13 +99,36 @@ export function NewColorwayForm({ productId, grid, defaultSizes }: { productId: 
 }
 
 /** Nom et couleurs d'un coloris existant. */
-export function ColorwayInfoForm({ colorwayId, name, upperColor, logoColor }: { colorwayId: string; name: string; upperColor: string; logoColor: string }) {
+export function ColorwayInfoForm({
+  colorwayId,
+  name,
+  nameEn,
+  upperColor,
+  logoColor,
+}: {
+  colorwayId: string;
+  name: string;
+  nameEn: string | null;
+  upperColor: string;
+  logoColor: string;
+}) {
   const { state, pending, onSubmit } = useFormSubmit(updateColorway.bind(null, colorwayId));
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3">
       <div className="flex flex-col gap-2">
         <Label htmlFor={`cw-name-${colorwayId}`}>Nom du coloris</Label>
         <Input id={`cw-name-${colorwayId}`} name="name" defaultValue={name} maxLength={MAX_COLORWAY_NAME} required />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={`cw-name-en-${colorwayId}`}>Nom en anglais (site /en)</Label>
+        <Input
+          id={`cw-name-en-${colorwayId}`}
+          name="nameEn"
+          lang="en"
+          defaultValue={nameEn ?? ""}
+          maxLength={MAX_COLORWAY_NAME}
+          placeholder="Vide : nom français"
+        />
       </div>
       <ColorFields upperColor={upperColor} logoColor={logoColor} />
       <div className="flex flex-wrap items-center gap-3">

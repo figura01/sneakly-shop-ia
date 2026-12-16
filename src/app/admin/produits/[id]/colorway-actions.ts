@@ -25,11 +25,13 @@ function done(slug: string, message: string): ActionState {
 
 function colorwayFields(form: FormData) {
   const name = text(form.get("name"));
+  const nameEn = text(form.get("nameEn")); // facultatif : vide = nom français sur le site anglais
   const upperColor = text(form.get("upperColor"));
   const logoColor = text(form.get("logoColor"));
   if (!name || name.length > MAX_COLORWAY_NAME) return { error: `Nom du coloris obligatoire, ${MAX_COLORWAY_NAME} caractères au plus.` };
+  if (nameEn.length > MAX_COLORWAY_NAME) return { error: `Nom anglais du coloris : ${MAX_COLORWAY_NAME} caractères au plus.` };
   if (!isHexColor(upperColor) || !isHexColor(logoColor)) return { error: "Couleurs invalides." };
-  return { name, upperColor: upperColor.toLowerCase(), logoColor: logoColor.toLowerCase() };
+  return { name, nameEn: nameEn || null, upperColor: upperColor.toLowerCase(), logoColor: logoColor.toLowerCase() };
 }
 
 /** Tailles cochées, dans l'ordre de la grille du produit (les valeurs inconnues sont ignorées). */
@@ -175,7 +177,7 @@ export async function addColorwayImage(colorwayId: string, publicId: string): Pr
   if (!isPublicId(id)) return { status: "error", message: `Identifiant attendu : ${PRODUCT_IMAGE_FOLDER}/nom-de-l-image (lettres, chiffres, - et _).` };
   const cw = await prisma.colorway.findUnique({
     where: { id: colorwayId },
-    select: { name: true, product: { select: { slug: true, name: true } }, images: { select: { url: true, position: true } } },
+    select: { name: true, nameEn: true, product: { select: { slug: true, name: true, nameEn: true } }, images: { select: { url: true, position: true } } },
   });
   if (!cw) return { status: "error", message: "Coloris introuvable." };
   if (cw.images.some((i) => i.url === id)) return { status: "error", message: "Cette photo est déjà dans le coloris." };
@@ -186,6 +188,7 @@ export async function addColorwayImage(colorwayId: string, publicId: string): Pr
       colorwayId,
       url: id,
       alt: `${cw.product.name}, coloris ${cw.name}${n > 1 ? `, vue ${n}` : ""}`,
+      altEn: `${cw.product.nameEn || cw.product.name} in ${cw.nameEn || cw.name}${n > 1 ? `, view ${n}` : ""}`,
       position: Math.max(-1, ...cw.images.map((i) => i.position)) + 1,
     },
   });

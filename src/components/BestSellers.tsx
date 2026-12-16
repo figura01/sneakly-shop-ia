@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { unstable_rethrow } from "next/navigation";
 import { getCurrency } from "@/server/currency";
 import { getBestSellers } from "@/server/products";
@@ -10,7 +10,7 @@ import ProductCarousel from "./ProductCarousel";
 export default async function BestSellers() {
   let products;
   try {
-    products = await getBestSellers({ currency: await getCurrency() });
+    products = await getBestSellers({ currency: await getCurrency(), locale: await getLocale() });
   } catch (error) {
     unstable_rethrow(error); // laisse passer les signaux internes de Next.js (prérendu)
     console.error("Meilleures ventes indisponibles :", error);

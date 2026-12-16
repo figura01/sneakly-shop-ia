@@ -93,12 +93,13 @@ function ActiveFilters({ f, c, currency }: { f: Filters; c: CatalogText; currenc
 
 export default async function ShoeListing({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const f = parseFilters(await searchParams);
-  const c = catalogText(await getTranslations("catalog"), await getLocale());
+  const locale = await getLocale();
+  const c = catalogText(await getTranslations("catalog"), locale);
   const t = await getTranslations("listing");
   const currency = await getCurrency();
   let items: Items;
   try {
-    items = await getRunningShoes({ currency });
+    items = await getRunningShoes({ currency, locale });
   } catch (error) {
     unstable_rethrow(error);
     console.error("Liste des chaussures indisponible :", error);

@@ -8,7 +8,7 @@ import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import PromoBar from "@/components/PromoBar";
 import { Link, redirect } from "@/i18n/navigation";
-import { formatPrice } from "@/lib/catalog";
+import { formatPrice, localized } from "@/lib/catalog";
 import { formatOrderNumber } from "@/lib/checkout";
 import { getSession, isAdmin } from "@/server/auth";
 import { listCustomerOrders, type CustomerOrder } from "@/server/orders";
@@ -111,7 +111,7 @@ function OrderRow({ order }: { order: CustomerOrder }) {
         <p className="m-0 text-sm text-muted">
           {format.dateTime(order.paidAt ?? order.createdAt, { day: "numeric", month: "long", year: "numeric" })} ·{" "}
           {t("itemCount", { count })}{" "}
-          {order.items.map((i) => i.productName).join(", ")}
+          {order.items.map((i) => localized(locale, i.productName, i.productNameEn)).join(", ")}
         </p>
       </div>
       <div className="flex flex-col gap-1 sm:items-end">

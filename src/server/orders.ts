@@ -3,7 +3,8 @@ import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { MAX_QUANTITY } from "@/lib/cart";
-import { formatSize, type Currency } from "@/lib/catalog";
+import { catalogText } from "@/i18n/catalog-text";
+import { formatSize, localized, type Currency } from "@/lib/catalog";
 import { CHECKOUT_TTL_MINUTES, formatOrderNumber, SHIPPING_COUNTRIES, type CheckoutRequest, type CheckoutResponse } from "@/lib/checkout";
 import { countryName } from "@/lib/addresses";
 import { cloudinaryUrl } from "@/lib/cloudinary";
@@ -59,6 +60,7 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
   const { currency } = input;
   const locale = input.locale === "en" ? "en" : "fr";
   const t = await getTranslations({ locale, namespace: "checkout" });
+  const catalog = catalogText(await getTranslations({ locale, namespace: "catalog" }), locale);
   // Pages du site dans la langue du client (/en/… en anglais)
   const prefix = locale === "fr" ? "" : `/${locale}`;
   if (input.replaceOrderId) await abandonCheckout(input.replaceOrderId);
@@ -82,9 +84,10 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
       colorway: {
         select: {
           name: true,
+          nameEn: true,
           images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
           product: {
-            select: { name: true, slug: true, sizeSystem: true, prices: { where: { currency }, select: { amountCents: true } } },
+            select: { name: true, nameEn: true, slug: true, sizeSystem: true, prices: { where: { currency }, select: { amountCents: true } } },
           },
         },
       },
@@ -92,12 +95,14 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
   });
   const bySku = new Map(variants.map((v) => [v.sku, v]));
 
+  // Libellés copiés sur la commande en français (administration, factures) et en anglais s'ils existent
+  // (pages client sur /en) ; la page de paiement Stripe les affiche dans la langue du client
   const lines: (Prisma.OrderItemCreateManyOrderInput & { variantId: string })[] = [];
   for (const [sku, quantity] of quantities) {
     const v = bySku.get(sku);
     const price = v?.colorway.product.prices[0]?.amountCents;
     // Article retiré de la vente, sans prix dans la devise, ou stock insuffisant
-    if (!v || price == null || v.stock < quantity) return changed(skus, currency);
+    if (!v || price == null || v.stock < quantity) return changed(skus, currency, locale);
     const product = v.colorway.product;
     lines.push({
       variantId: v.id,
@@ -105,6 +110,8 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
       productName: product.name,
       productSlug: product.slug,
       colorwayName: v.colorway.name,
+      productNameEn: product.nameEn,
+      colorwayNameEn: v.colorway.nameEn,
       sizeLabel: formatSize(product.sizeSystem, v.size),
       image: v.colorway.images[0]?.url ?? null,
       unitPriceCents: price,
@@ -117,7 +124,7 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
   const subtotalCents = lines.reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0);
   const totalCents = subtotalCents + SHIPPING_CENTS;
   // Le panier affichait un autre total (prix modifié entre-temps) : on prévient avant de payer
-  if (input.expectedTotalCents != null && input.expectedTotalCents !== subtotalCents) return changed(skus, currency);
+  if (input.expectedTotalCents != null && input.expectedTotalCents !== subtotalCents) return changed(skus, currency, locale);
 
   // Client connecté avec une adresse dans son profil : livraison à son adresse de livraison, sinon à son
   // domicile, sans la ressaisir chez Stripe. Sinon, Stripe demande l'adresse au paiement.
@@ -162,7 +169,7 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
       });
     });
   } catch (error) {
-    if (error instanceof StockChanged) return changed(skus, currency);
+    if (error instanceof StockChanged) return changed(skus, currency, locale);
     throw error;
   }
 
@@ -210,8 +217,8 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
             currency: currency.toLowerCase(),
             unit_amount: l.unitPriceCents,
             product_data: {
-              name: `${l.productName} · ${l.colorwayName}`,
-              description: l.sizeLabel,
+              name: `${localized(locale, l.productName, l.productNameEn)} · ${localized(locale, l.colorwayName, l.colorwayNameEn)}`,
+              description: catalog.sizeLabel(l.sizeLabel),
               images: l.image ? [cloudinaryUrl(l.image, { width: 600 })] : undefined,
               metadata: { sku: l.sku },
             },
@@ -258,8 +265,8 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
   return { status: "ok", url, orderId: order.id };
 }
 
-async function changed(skus: string[], currency: Currency): Promise<CheckoutResponse> {
-  return { status: "changed", items: await getCartItems(skus, currency) };
+async function changed(skus: string[], currency: Currency, locale: string): Promise<CheckoutResponse> {
+  return { status: "changed", items: await getCartItems(skus, currency, locale) };
 }
 
 /**
@@ -480,8 +487,10 @@ const orderSelect = {
     select: {
       sku: true,
       productName: true,
+      productNameEn: true,
       productSlug: true,
       colorwayName: true,
+      colorwayNameEn: true,
       sizeLabel: true,
       image: true,
       unitPriceCents: true,

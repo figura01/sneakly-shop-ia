@@ -86,7 +86,7 @@ export default async function SearchResults({ searchParams }: { searchParams: Pr
 
   let catalog: Awaited<ReturnType<typeof getSearchCatalog>>;
   try {
-    catalog = await getSearchCatalog({ currency: await getCurrency() });
+    catalog = await getSearchCatalog({ currency: await getCurrency(), locale: await getLocale() });
   } catch (error) {
     unstable_rethrow(error);
     console.error("Recherche indisponible :", error);

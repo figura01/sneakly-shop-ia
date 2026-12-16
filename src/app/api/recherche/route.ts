@@ -11,14 +11,17 @@ export type SearchSuggestions = {
   links: SearchLink[];
 };
 
-// GET /api/recherche?q=trail&devise=EUR : suggestions affichées pendant la frappe (quelques produits + rayons).
+// GET /api/recherche?q=trail&devise=EUR&langue=en : suggestions affichées pendant la frappe (quelques produits + rayons).
 // La page /recherche fait la même recherche côté serveur, avec tous les résultats.
 export async function GET(request: NextRequest) {
   const q = cleanQuery(request.nextUrl.searchParams.get("q") ?? "");
   const empty: SearchSuggestions = { query: q, total: 0, products: [], links: [] };
   if (q.length < MIN_QUERY_LENGTH) return Response.json(empty);
   try {
-    const catalog = await getSearchCatalog({ currency: parseCurrency(request.nextUrl.searchParams.get("devise")) });
+    const params = request.nextUrl.searchParams;
+    // Langue du site : noms et descriptions des produits suggérés (la recherche trouve les deux langues)
+    const locale = params.get("langue") === "en" ? "en" : "fr";
+    const catalog = await getSearchCatalog({ currency: parseCurrency(params.get("devise")), locale });
     const { tokens, results, total } = runSearch(catalog, { q, rayon: null, tri: "pertinence" });
     const body: SearchSuggestions = {
       query: q,
@@ -26,7 +29,7 @@ export async function GET(request: NextRequest) {
       products: results.slice(0, SUGGESTION_LIMIT).map((r) => summaryForQuery(r.summary, r.colorways, tokens)),
       links: matchRayonLinks(tokens),
     };
-    // Mêmes réponses pour tout le monde (la devise est dans l'URL) : le navigateur peut les garder une minute
+    // Mêmes réponses pour tout le monde (la devise et la langue sont dans l'URL) : le navigateur peut les garder une minute
     return Response.json(body, { headers: { "Cache-Control": "public, max-age=60" } });
   } catch (error) {
     console.error("Recherche indisponible :", error);

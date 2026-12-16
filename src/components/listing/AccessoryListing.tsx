@@ -92,12 +92,13 @@ function ActiveFilters({ f, c, t, currency }: { f: AccessoryFilters; c: CatalogT
 
 export default async function AccessoryListing({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const f = parseAccessoryFilters(await searchParams);
-  const c = catalogText(await getTranslations("catalog"), await getLocale());
+  const locale = await getLocale();
+  const c = catalogText(await getTranslations("catalog"), locale);
   const t = await getTranslations("listing");
   const currency = await getCurrency();
   let items: Items;
   try {
-    items = await getAccessories({ currency });
+    items = await getAccessories({ currency, locale });
   } catch (error) {
     unstable_rethrow(error);
     console.error("Liste des accessoires indisponible :", error);

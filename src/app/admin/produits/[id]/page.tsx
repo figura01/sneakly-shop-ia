@@ -109,6 +109,8 @@ async function ProductDetail({ params }: Props) {
                 id: product.id,
                 name: product.name,
                 description: product.description,
+                nameEn: product.nameEn,
+                descriptionEn: product.descriptionEn,
                 badge: product.badge,
                 type: product.type,
                 activity: product.activity,
@@ -202,7 +204,7 @@ async function ProductDetail({ params }: Props) {
                         inStock={c.variants.filter((v) => v.stock > 0).map((v) => v.size)}
                       />
                     </div>
-                    <ColorwayInfoForm colorwayId={c.id} name={c.name} upperColor={c.upperColor} logoColor={c.logoColor} />
+                    <ColorwayInfoForm colorwayId={c.id} name={c.name} nameEn={c.nameEn} upperColor={c.upperColor} logoColor={c.logoColor} />
                   </div>
                 </div>
               </CardContent>

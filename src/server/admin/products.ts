@@ -20,6 +20,7 @@ function productWhere(p: ProductListParams): Prisma.ProductWhereInput {
   if (p.q) {
     where.OR = [
       { name: { contains: p.q, mode: "insensitive" } },
+      { nameEn: { contains: p.q, mode: "insensitive" } },
       { slug: { contains: p.q, mode: "insensitive" } },
       { colorways: { some: { variants: { some: { sku: { contains: p.q, mode: "insensitive" } } } } } },
     ];

@@ -68,27 +68,30 @@ enum Currency {
 }
 
 model Product {
-  id          String      @id @default(cuid())
-  slug        String      @unique
-  name        String
-  description String      @default("")
-  type        ProductType @default(SHOES)
-  sizeSystem  SizeSystem  @default(SHOE_EU)
-  activity    Activity
-  gender      Gender
+  id            String      @id @default(cuid())
+  slug          String      @unique
+  name          String
+  description   String      @default("")
+  // Version anglaise (site /en) ; vide = le texte français est affiché
+  nameEn        String?
+  descriptionEn String?
+  type          ProductType @default(SHOES)
+  sizeSystem    SizeSystem  @default(SHOE_EU)
+  activity      Activity
+  gender        Gender
   // Propres aux chaussures : vides pour les vêtements et accessoires
-  terrain     Terrain?
-  cushion     Cushion?
-  dropMm      Int? // différence talon / avant-pied
-  weightGrams Int? // poids d'une chaussure, taille de référence
-  badge       String?
-  bestSeller  Boolean     @default(false)
+  terrain       Terrain?
+  cushion       Cushion?
+  dropMm        Int? // différence talon / avant-pied
+  weightGrams   Int? // poids d'une chaussure, taille de référence
+  badge         String?
+  bestSeller    Boolean     @default(false)
   // Hors ligne = invisible sur le site, sans supprimer l'historique
-  published   Boolean     @default(true)
+  published     Boolean     @default(true)
   // Date de sortie, pour « Nouveautés » et le tri par nouveauté
-  releasedAt  DateTime    @default(now())
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  releasedAt    DateTime    @default(now())
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
 
   colorways Colorway[]
   prices    Price[]
@@ -106,6 +109,7 @@ model Colorway {
   // Code coloris, unique dans le modèle (ex. « 001 »)
   code       String
   name       String // ex. « Brume / Pétrole »
+  nameEn     String? // ex. « Mist / Petrol » (site /en) ; vide = nom français
   // Couleurs de la silhouette provisoire, en attendant les photos produit
   upperColor String
   logoColor  String
@@ -126,6 +130,7 @@ model ProductImage {
   colorway   Colorway @relation(fields: [colorwayId], references: [id], onDelete: Cascade)
   url        String
   alt        String
+  altEn      String? // texte alternatif anglais (site /en) ; vide = texte français
   position   Int      @default(0)
 
   @@index([colorwayId, position])
@@ -256,6 +261,9 @@ model OrderItem {
   productName    String
   productSlug    String
   colorwayName   String
+  // Noms anglais au moment de l'achat, pour le client qui commande sur /en (vides = noms français)
+  productNameEn  String?
+  colorwayNameEn String?
   sizeLabel      String
   image          String? // public_id Cloudinary
   unitPriceCents Int
