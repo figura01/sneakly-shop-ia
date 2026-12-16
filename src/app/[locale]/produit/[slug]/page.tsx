@@ -31,15 +31,15 @@ const listingFor: Partial<Record<Activity, string>> = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
+  const locale = await getLocale();
   let product;
   try {
-    product = await getProductBySlug(slug);
+    product = await getProductBySlug(slug, { locale });
   } catch (error) {
     unstable_rethrow(error);
     return { title: "Sneakly" }; // base indisponible : la page affichera l'erreur
   }
   if (!product) notFound();
-  const locale = await getLocale();
   const t = await getTranslations("product");
   const c = catalogText(await getTranslations("catalog"), locale);
   const image = product.colorways[0]?.images[0];
@@ -75,7 +75,8 @@ export default function ProductPage({ params, searchParams }: Props) {
 
 async function Product({ params, searchParams }: Props) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const product = await getProductBySlug(slug);
+  const locale = await getLocale();
+  const product = await getProductBySlug(slug, { locale });
   if (!product || product.colorways.length === 0) notFound();
 
   const colorways: ColorwayDetail[] = product.colorways.map((c) => ({
@@ -89,7 +90,6 @@ async function Product({ params, searchParams }: Props) {
   const requested = typeof query.coloris === "string" ? query.coloris : undefined;
   const initialCode = colorways.find((c) => c.code === requested)?.code ?? colorways[0].code;
 
-  const locale = await getLocale();
   const currency = await getCurrency();
   const t = await getTranslations("product");
   const c = catalogText(await getTranslations("catalog"), locale);
@@ -210,7 +210,7 @@ async function Product({ params, searchParams }: Props) {
       </ProductView>
 
       <Suspense>
-        <Related product={product} href={listing} currency={currency} />
+        <Related product={product} href={listing} currency={currency} locale={locale} />
       </Suspense>
     </>
   );
@@ -231,10 +231,20 @@ function Section({ title, open, children }: { title: string; open?: boolean; chi
 }
 
 // « Vous aimerez aussi » : masqué si la base ne répond pas, sans faire tomber la fiche.
-async function Related({ product, href, currency }: { product: { slug: string; activity: Activity; type: ProductType }; href?: string; currency: Currency }) {
+async function Related({
+  product,
+  href,
+  currency,
+  locale,
+}: {
+  product: { slug: string; activity: Activity; type: ProductType };
+  href?: string;
+  currency: Currency;
+  locale: string;
+}) {
   let products;
   try {
-    products = await getRelatedProducts(product, { currency });
+    products = await getRelatedProducts(product, { currency, locale });
   } catch (error) {
     unstable_rethrow(error);
     console.error("Produits similaires indisponibles :", error);

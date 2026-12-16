@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { unstable_rethrow } from "next/navigation";
 import { catalogText } from "@/i18n/catalog-text";
+import { localized } from "@/lib/catalog";
 import { formatOrderNumber } from "@/lib/checkout";
 import { orderTrackingToken } from "@/server/order-links";
 import { confirmCheckout } from "@/server/orders";
@@ -51,7 +52,7 @@ export default async function PaymentReturn({ searchParams }: Props) {
       total={c.price(order.totalCents, order.currency)}
       items={order.items.map((i) => ({
         sku: i.sku,
-        label: `${i.productName} · ${i.colorwayName}`,
+        label: `${localized(c.locale, i.productName, i.productNameEn)} · ${localized(c.locale, i.colorwayName, i.colorwayNameEn)}`,
         detail: `${c.sizeLabel(i.sizeLabel)} · ×${i.quantity}`,
       }))}
       // Lien signé : suivi et facture, avec ou sans compte

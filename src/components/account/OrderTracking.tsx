@@ -1,6 +1,7 @@
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import CloudinaryImage from "@/components/CloudinaryImage";
 import { catalogText } from "@/i18n/catalog-text";
+import { localized } from "@/lib/catalog";
 import { Link } from "@/i18n/navigation";
 import { countryName } from "@/lib/addresses";
 import { formatOrderNumber } from "@/lib/checkout";
@@ -272,10 +273,10 @@ function Summary({ order, invoiceHref }: { order: TrackedOrder; invoiceHref: str
               </div>
               <div className="flex min-w-0 flex-1 flex-col">
                 <Link href={`/produit/${item.productSlug}`} className="link-hover font-bold">
-                  {item.productName}
+                  {localized(locale, item.productName, item.productNameEn)}
                 </Link>
                 <span className="text-sm text-muted">
-                  {item.colorwayName} · {c.sizeLabel(item.sizeLabel)} · {t("qty", { count: item.quantity })}
+                  {localized(locale, item.colorwayName, item.colorwayNameEn)} · {c.sizeLabel(item.sizeLabel)} · {t("qty", { count: item.quantity })}
                 </span>
               </div>
               <span className="font-bold">{c.price(item.unitPriceCents * item.quantity, order.currency)}</span>

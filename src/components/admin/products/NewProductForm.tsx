@@ -122,6 +122,18 @@ export default function NewProductForm() {
           <p className="m-0 text-xs text-muted-foreground">Autres devises sur la fiche.</p>
         </div>
       </div>
+      <fieldset className="flex flex-col gap-4 rounded-md border p-4">
+        <legend className="px-1 text-sm font-medium">Version anglaise (site /en), facultative</legend>
+        <p className="m-0 -mt-1 text-xs text-muted-foreground">Champ vide : le texte français est affiché sur le site anglais.</p>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="nameEn">Nom en anglais</Label>
+          <Input id="nameEn" name="nameEn" lang="en" maxLength={MAX_NAME} placeholder="Seulement s'il diffère du nom français" />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="descriptionEn">Description en anglais</Label>
+          <Textarea id="descriptionEn" name="descriptionEn" lang="en" maxLength={MAX_DESCRIPTION} rows={4} />
+        </div>
+      </fieldset>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={pending}>
           {pending ? "Création…" : "Créer le produit (hors ligne)"}

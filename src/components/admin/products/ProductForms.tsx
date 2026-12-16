@@ -48,6 +48,8 @@ export type ProductInfo = {
   id: string;
   name: string;
   description: string;
+  nameEn: string | null;
+  descriptionEn: string | null;
   badge: string | null;
   type: "SHOES" | "APPAREL" | "ACCESSORY";
   activity: string;
@@ -76,6 +78,19 @@ export function ProductInfoForm({ product }: { product: ProductInfo }) {
       <Field label="Description" htmlFor="description">
         <Textarea id="description" name="description" defaultValue={product.description} maxLength={MAX_DESCRIPTION} rows={4} />
       </Field>
+      <fieldset className="flex flex-col gap-4 rounded-md border p-4">
+        <legend className="px-1 text-sm font-medium">Version anglaise (site /en)</legend>
+        <p className="m-0 -mt-1 text-xs text-muted-foreground">
+          Champ vide : le texte français est affiché sur le site anglais. Le badge est traduit automatiquement
+          quand c&apos;est « Nouveau », « Promo » ou « Meilleure vente ».
+        </p>
+        <Field label="Nom en anglais" htmlFor="nameEn" hint="Seulement s'il diffère du nom français (« T-shirt technique » → « Technical T-shirt »)">
+          <Input id="nameEn" name="nameEn" lang="en" defaultValue={product.nameEn ?? ""} maxLength={MAX_NAME} />
+        </Field>
+        <Field label="Description en anglais" htmlFor="descriptionEn">
+          <Textarea id="descriptionEn" name="descriptionEn" lang="en" defaultValue={product.descriptionEn ?? ""} maxLength={MAX_DESCRIPTION} rows={4} />
+        </Field>
+      </fieldset>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Univers" htmlFor="activity">
           <SimpleSelect id="activity" name="activity" value={product.activity} options={activities.map((a) => [a.value, a.label])} />

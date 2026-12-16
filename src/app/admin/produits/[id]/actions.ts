@@ -52,8 +52,13 @@ export async function saveProductInfo(productId: string, _prev: ActionState, for
   const name = text(form.get("name"));
   const description = text(form.get("description"));
   const badge = text(form.get("badge"));
+  // Version anglaise (site /en) : facultative, vide = texte français
+  const nameEn = text(form.get("nameEn"));
+  const descriptionEn = text(form.get("descriptionEn"));
   if (!name || name.length > MAX_NAME) return { status: "error", message: `Nom obligatoire, ${MAX_NAME} caractères au plus.` };
   if (description.length > MAX_DESCRIPTION) return { status: "error", message: `Description limitée à ${MAX_DESCRIPTION} caractères.` };
+  if (nameEn.length > MAX_NAME) return { status: "error", message: `Nom en anglais limité à ${MAX_NAME} caractères.` };
+  if (descriptionEn.length > MAX_DESCRIPTION) return { status: "error", message: `Description en anglais limitée à ${MAX_DESCRIPTION} caractères.` };
   if (badge.length > MAX_BADGE) return { status: "error", message: `Badge limité à ${MAX_BADGE} caractères.` };
 
   const activity = activities.find((a) => a.value === text(form.get("activity")))?.value as Activity | undefined;
@@ -78,6 +83,8 @@ export async function saveProductInfo(productId: string, _prev: ActionState, for
     data: {
       name,
       description,
+      nameEn: nameEn || null,
+      descriptionEn: descriptionEn || null,
       badge: badge || null,
       activity,
       gender,

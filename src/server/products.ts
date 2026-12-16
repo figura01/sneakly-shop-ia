@@ -6,6 +6,7 @@ import {
   type Activity,
   DEFAULT_CURRENCY,
   type Currency,
+  localized,
   type ProductSummary,
 } from "@/lib/catalog";
 import { kindOf, type AccessoryItem } from "@/lib/accessories";
@@ -18,13 +19,25 @@ import { prisma } from "./db";
 // Les lectures commencent par `connection()` : la base n'est pas joignable pendant `next build`
 // (image Docker), donc rien n'est lu au prérendu. Le résultat est ensuite mis en cache quelques
 // minutes (« use cache ») et peut être invalidé avec revalidateTag("products").
+//
+// Langue : les textes saisis (nom, description, coloris, textes alternatifs) existent en français et, en
+// option, en anglais (colonnes …En). Les fonctions reçoivent la langue du site et renvoient le bon texte
+// (le français quand l'anglais est vide) : les composants n'ont pas à choisir.
+
+const DEFAULT_LOCALE = "fr";
 
 export const PRODUCTS_TAG = "products";
+
+const imageSelect = { orderBy: { position: "asc" }, take: 1, select: { url: true, alt: true, altEn: true } } as const;
+
+const localizedImage = (image: { url: string; alt: string; altEn: string | null } | undefined, locale: string) =>
+  image ? { url: image.url, alt: localized(locale, image.alt, image.altEn) } : null;
 
 const summarySelect = (currency: Currency) =>
   ({
     slug: true,
     name: true,
+    nameEn: true,
     activity: true,
     gender: true,
     terrain: true,
@@ -36,19 +49,19 @@ const summarySelect = (currency: Currency) =>
       select: {
         upperColor: true,
         logoColor: true,
-        images: { orderBy: { position: "asc" }, take: 1, select: { url: true, alt: true } },
+        images: imageSelect,
       },
     },
   }) satisfies Prisma.ProductSelect;
 
 type SummaryRow = Prisma.ProductGetPayload<{ select: ReturnType<typeof summarySelect> }>;
 
-function toSummary(p: SummaryRow, currency: Currency): ProductSummary {
+function toSummary(p: SummaryRow, currency: Currency, locale: string): ProductSummary {
   const [main] = p.colorways;
   const [price] = p.prices;
   return {
     slug: p.slug,
-    name: p.name,
+    name: localized(locale, p.name, p.nameEn),
     activity: p.activity,
     gender: p.gender,
     terrain: p.terrain,
@@ -58,11 +71,11 @@ function toSummary(p: SummaryRow, currency: Currency): ProductSummary {
     price: price ? { cents: price.amountCents, compareAtCents: price.compareAtCents, currency } : null,
     upperColor: main?.upperColor ?? "#DCE6E2",
     logoColor: main?.logoColor ?? "#046380",
-    image: main?.images[0] ?? null,
+    image: localizedImage(main?.images[0], locale),
   };
 }
 
-async function findBestSellers(currency: Currency, limit: number) {
+async function findBestSellers(currency: Currency, locale: string, limit: number) {
   "use cache";
   cacheLife("minutes");
   cacheTag(PRODUCTS_TAG);
@@ -72,12 +85,12 @@ async function findBestSellers(currency: Currency, limit: number) {
     take: limit,
     select: summarySelect(currency),
   });
-  return rows.map((p) => toSummary(p, currency));
+  return rows.map((p) => toSummary(p, currency, locale));
 }
 
-export async function getBestSellers({ currency = DEFAULT_CURRENCY, limit = 12 } = {}) {
+export async function getBestSellers({ currency = DEFAULT_CURRENCY, locale = DEFAULT_LOCALE, limit = 12 } = {}) {
   await connection();
-  return findBestSellers(currency, limit);
+  return findBestSellers(currency, locale, limit);
 }
 
 // --- Page liste des chaussures (/running) ---
@@ -97,7 +110,7 @@ const listingSelect = (currency: Currency) =>
       select: {
         upperColor: true,
         logoColor: true,
-        images: { orderBy: { position: "asc" }, take: 1, select: { url: true, alt: true } },
+        images: imageSelect,
         variants: { where: { stock: { gt: 0 } }, select: { size: true } },
       },
     },
@@ -105,7 +118,7 @@ const listingSelect = (currency: Currency) =>
 
 export type ShoeListItem = ListingItem & { summary: ProductSummary };
 
-async function findRunningShoes(currency: Currency): Promise<ShoeListItem[]> {
+async function findRunningShoes(currency: Currency, locale: string): Promise<ShoeListItem[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag(PRODUCTS_TAG);
@@ -114,8 +127,8 @@ async function findRunningShoes(currency: Currency): Promise<ShoeListItem[]> {
     select: listingSelect(currency),
   });
   return rows.map((p) => ({
-    summary: toSummary(p, currency),
-    name: p.name,
+    summary: toSummary(p, currency, locale),
+    name: localized(locale, p.name, p.nameEn),
     terrain: p.terrain,
     cushion: p.cushion,
     gender: p.gender,
@@ -127,9 +140,9 @@ async function findRunningShoes(currency: Currency): Promise<ShoeListItem[]> {
 }
 
 /** Toutes les chaussures running et trail, avec de quoi les filtrer (terrain, amorti, tailles en stock, prix). */
-export async function getRunningShoes({ currency = DEFAULT_CURRENCY } = {}) {
+export async function getRunningShoes({ currency = DEFAULT_CURRENCY, locale = DEFAULT_LOCALE } = {}) {
   await connection();
-  return findRunningShoes(currency);
+  return findRunningShoes(currency, locale);
 }
 
 // --- Page Accessoires (/accessoires) ---
@@ -139,7 +152,7 @@ export async function getRunningShoes({ currency = DEFAULT_CURRENCY } = {}) {
 
 export type AccessoryListItem = AccessoryItem & { summary: ProductSummary };
 
-async function findAccessories(currency: Currency): Promise<AccessoryListItem[]> {
+async function findAccessories(currency: Currency, locale: string): Promise<AccessoryListItem[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag(PRODUCTS_TAG);
@@ -148,8 +161,8 @@ async function findAccessories(currency: Currency): Promise<AccessoryListItem[]>
     select: { ...listingSelect(currency), type: true, sizeSystem: true },
   });
   return rows.map((p) => ({
-    summary: toSummary(p, currency),
-    name: p.name,
+    summary: toSummary(p, currency, locale),
+    name: localized(locale, p.name, p.nameEn),
     kind: kindOf(p.type, p.sizeSystem),
     gender: p.gender,
     priceCents: p.prices[0]?.amountCents ?? null,
@@ -160,9 +173,9 @@ async function findAccessories(currency: Currency): Promise<AccessoryListItem[]>
 }
 
 /** Vêtements et accessoires, avec de quoi les filtrer (rayon, genre, tailles en stock, prix). */
-export async function getAccessories({ currency = DEFAULT_CURRENCY } = {}) {
+export async function getAccessories({ currency = DEFAULT_CURRENCY, locale = DEFAULT_LOCALE } = {}) {
   await connection();
-  return findAccessories(currency);
+  return findAccessories(currency, locale);
 }
 
 // --- Recherche (/recherche et suggestions du header) ---
@@ -172,7 +185,7 @@ export async function getAccessories({ currency = DEFAULT_CURRENCY } = {}) {
 
 export type SearchListItem = SearchEntry & { summary: ProductSummary; colorways: SearchColorway[] };
 
-async function findSearchCatalog(currency: Currency): Promise<SearchListItem[]> {
+async function findSearchCatalog(currency: Currency, locale: string): Promise<SearchListItem[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag(PRODUCTS_TAG);
@@ -181,6 +194,7 @@ async function findSearchCatalog(currency: Currency): Promise<SearchListItem[]> 
     select: {
       ...summarySelect(currency),
       description: true,
+      descriptionEn: true,
       type: true,
       sizeSystem: true,
       bestSeller: true,
@@ -190,27 +204,38 @@ async function findSearchCatalog(currency: Currency): Promise<SearchListItem[]> 
         select: {
           code: true,
           name: true,
+          nameEn: true,
           upperColor: true,
           logoColor: true,
-          images: { orderBy: { position: "asc" }, take: 1, select: { url: true, alt: true } },
+          images: imageSelect,
         },
       },
     },
   });
   return rows.map((p) => {
     const rayon = p.type === "SHOES" ? "chaussures" : kindOf(p.type, p.sizeSystem);
+    // Fiche de recherche bilingue : on retrouve un produit par son nom français ou anglais, quelle que soit la langue
+    // (le nom dans la langue du site d'abord : c'est lui qui compte pour le bonus « le nom commence par la requête »)
+    const name = localized(locale, p.name, p.nameEn);
+    const colorwayNames = (c: { name: string; nameEn: string | null }) => [c.name, c.nameEn ?? ""];
     return {
-      summary: toSummary(p, currency),
-      doc: buildSearchDoc({ ...p, rayon, colorways: p.colorways.map((c) => c.name) }),
+      summary: toSummary(p, currency, locale),
+      doc: buildSearchDoc({
+        ...p,
+        name: [...new Set([name, p.name, p.nameEn ?? name])].join(" "),
+        description: [p.description, p.descriptionEn ?? ""].join(" "),
+        rayon,
+        colorways: p.colorways.flatMap(colorwayNames),
+      }),
       colorways: p.colorways.map((c) => ({
         code: c.code,
-        words: colorwayWords(c.name),
+        words: colorwayNames(c).flatMap(colorwayWords),
         upperColor: c.upperColor,
         logoColor: c.logoColor,
-        image: c.images[0] ?? null,
+        image: localizedImage(c.images[0], locale),
       })),
       rayon,
-      name: p.name,
+      name,
       priceCents: p.prices[0]?.amountCents ?? null,
       bestSeller: p.bestSeller,
       releasedAt: p.releasedAt.getTime(),
@@ -219,16 +244,16 @@ async function findSearchCatalog(currency: Currency): Promise<SearchListItem[]> 
 }
 
 /** Catalogue complet prêt à être cherché (voir runSearch dans src/lib/search.ts). */
-export async function getSearchCatalog({ currency = DEFAULT_CURRENCY } = {}) {
+export async function getSearchCatalog({ currency = DEFAULT_CURRENCY, locale = DEFAULT_LOCALE } = {}) {
   await connection();
-  return findSearchCatalog(currency);
+  return findSearchCatalog(currency, locale);
 }
 
-async function findProductBySlug(slug: string) {
+async function findProductBySlug(slug: string, locale: string) {
   "use cache";
   cacheLife("minutes");
   cacheTag(PRODUCTS_TAG, `product:${slug}`);
-  return prisma.product.findFirst({
+  const product = await prisma.product.findFirst({
     where: { slug, published: true },
     include: {
       prices: true,
@@ -241,17 +266,30 @@ async function findProductBySlug(slug: string) {
       },
     },
   });
+  if (!product) return null;
+  // Textes dans la langue du site (nom, description, coloris, photos) ; les champs …En ne sortent pas d'ici
+  const { nameEn, descriptionEn, colorways, ...rest } = product;
+  return {
+    ...rest,
+    name: localized(locale, product.name, nameEn),
+    description: localized(locale, product.description, descriptionEn),
+    colorways: colorways.map(({ nameEn: colourEn, images, ...c }) => ({
+      ...c,
+      name: localized(locale, c.name, colourEn),
+      images: images.map(({ altEn, ...i }) => ({ ...i, alt: localized(locale, i.alt, altEn) })),
+    })),
+  };
 }
 
-/** Fiche produit complète (tous les coloris, tailles, stocks et prix). */
-export async function getProductBySlug(slug: string) {
+/** Fiche produit complète (tous les coloris, tailles, stocks et prix), avec ses textes dans la langue demandée. */
+export async function getProductBySlug(slug: string, { locale = DEFAULT_LOCALE } = {}) {
   await connection();
-  return findProductBySlug(slug);
+  return findProductBySlug(slug, locale);
 }
 
 // --- Fiche produit (/produit/[slug]) ---
 
-async function findRelated(slug: string, activity: Activity, type: ProductType, currency: Currency, limit: number) {
+async function findRelated(slug: string, activity: Activity, type: ProductType, currency: Currency, locale: string, limit: number) {
   "use cache";
   cacheLife("minutes");
   cacheTag(PRODUCTS_TAG);
@@ -263,14 +301,14 @@ async function findRelated(slug: string, activity: Activity, type: ProductType, 
   });
   // Même type d'abord (des chaussures sous une chaussure), puis le reste de l'univers
   const sameTypeFirst = [...rows.filter((p) => p.type === type), ...rows.filter((p) => p.type !== type)];
-  return sameTypeFirst.slice(0, limit).map((p) => toSummary(p, currency));
+  return sameTypeFirst.slice(0, limit).map((p) => toSummary(p, currency, locale));
 }
 
 /** « Vous aimerez aussi » : autres produits du même univers, même type et meilleures ventes d'abord. */
 export async function getRelatedProducts(
   { slug, activity, type }: { slug: string; activity: Activity; type: ProductType },
-  { currency = DEFAULT_CURRENCY, limit = 8 } = {},
+  { currency = DEFAULT_CURRENCY, locale = DEFAULT_LOCALE, limit = 8 } = {},
 ) {
   await connection();
-  return findRelated(slug, activity, type, currency, limit);
+  return findRelated(slug, activity, type, currency, locale, limit);
 }

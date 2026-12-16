@@ -48,6 +48,13 @@ export const formatPrice = (cents: number, currency: Currency = DEFAULT_CURRENCY
     ...(whole && { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
   }).format(cents / 100);
 
+/**
+ * Texte saisi dans le catalogue (nom, description, coloris, texte alternatif) dans la langue du site :
+ * la version anglaise sur /en quand elle est renseignée, sinon le texte français.
+ */
+export const localized = (locale: string, fr: string, en: string | null | undefined) =>
+  locale === "en" && en?.trim() ? en.trim() : fr;
+
 /** Ce qu'une carte produit affiche : données simples, sérialisables vers un composant client. */
 export type ProductSummary = {
   slug: string;

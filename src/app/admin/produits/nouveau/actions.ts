@@ -20,6 +20,11 @@ export async function createProduct(_prev: ActionState, form: FormData): Promise
   const description = text(form.get("description"));
   if (!name || name.length > MAX_NAME) return { status: "error", message: `Nom obligatoire, ${MAX_NAME} caractères au plus.` };
   if (description.length > MAX_DESCRIPTION) return { status: "error", message: `Description limitée à ${MAX_DESCRIPTION} caractères.` };
+  // Version anglaise (site /en) : facultative, vide = texte français
+  const nameEn = text(form.get("nameEn"));
+  const descriptionEn = text(form.get("descriptionEn"));
+  if (nameEn.length > MAX_NAME) return { status: "error", message: `Nom en anglais limité à ${MAX_NAME} caractères.` };
+  if (descriptionEn.length > MAX_DESCRIPTION) return { status: "error", message: `Description en anglais limitée à ${MAX_DESCRIPTION} caractères.` };
 
   const type = productTypes.find((t) => t.value === text(form.get("type")))?.value as ProductType | undefined;
   const activity = activities.find((a) => a.value === text(form.get("activity")))?.value as Activity | undefined;
@@ -47,6 +52,8 @@ export async function createProduct(_prev: ActionState, form: FormData): Promise
       slug,
       name,
       description,
+      nameEn: nameEn || null,
+      descriptionEn: descriptionEn || null,
       type,
       sizeSystem,
       activity,
