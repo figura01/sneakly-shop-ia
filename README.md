@@ -229,6 +229,13 @@ Back-office réservé au rôle `ADMIN`, construit avec [shadcn/ui](https://ui.sh
   jamais le serveur). JPEG, PNG, WebP ou AVIF, 10 Mo et 12 photos par coloris au plus ; la première est la photo
   principale. Sans clés, une photo déjà sur Cloudinary s'ajoute par son identifiant. Retirer une photo ne la supprime
   pas de Cloudinary.
+- Import / export du catalogue (boutons sur `/admin/produits`) : export complet en **CSV** (une ligne par taille,
+  séparateur `;`, s'ouvre dans Excel) ou en **XML** (`/admin/produits/export?format=csv|xml`) ; import des deux formats
+  sur `/admin/produits/import`. L'import **crée et met à jour** (repérage par slug, code coloris et taille), ne supprime
+  jamais rien, affiche un aperçu (créations, modifications, erreurs ligne par ligne) et n'écrit qu'après validation, en
+  une transaction. Une colonne absente ne change rien (`slug;coloris_code;taille;stock` suffit pour le stock) ; le stock
+  du fichier remplace le stock disponible. Format détaillé sur la page d'import, code dans `src/lib/admin/catalog-format.ts`
+  (fichiers, testé par `npm test`) et `src/server/admin/catalog.ts` (base).
 - Le seed ne crée que les produits, coloris, prix et tailles manquants : il ne modifie jamais ce qui a été changé ici.
 - `/admin/factures` : factures émises (recherche, année, pagination), PDF, export CSV pour la comptabilité, et
   émission des factures manquantes pour les commandes payées avant leur mise en place.

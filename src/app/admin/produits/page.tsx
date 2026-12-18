@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Download, Plus, Upload } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Button } from "@/components/admin/ui/button";
@@ -23,11 +23,28 @@ export default function AdminProductsPage({ searchParams }: Props) {
           <h1 className="m-0 text-2xl font-bold tracking-tight">Produits et stock</h1>
           <p className="m-0 text-sm text-muted-foreground">Stock total = somme des tailles de tous les coloris.</p>
         </div>
-        <Button asChild>
-          <Link href="/admin/produits/nouveau">
-            <Plus /> Nouveau produit
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <a href="/admin/produits/export?format=csv" download title="Catalogue complet, une ligne par taille (Excel)">
+              <Download /> Exporter CSV
+            </a>
+          </Button>
+          <Button asChild variant="outline">
+            <a href="/admin/produits/export?format=xml" download title="Catalogue complet en XML">
+              <Download /> XML
+            </a>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/admin/produits/import">
+              <Upload /> Importer
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link href="/admin/produits/nouveau">
+              <Plus /> Nouveau produit
+            </Link>
+          </Button>
+        </div>
       </div>
       <Suspense fallback={<ProductsSkeleton />}>
         <Products searchParams={searchParams} />

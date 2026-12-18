@@ -58,6 +58,9 @@ jobs:
       - name: Vérifier les types
         run: npx tsc --noEmit
 
+      - name: Tests
+        run: npm test
+
       - name: Appliquer les migrations
         run: npm run db:deploy
 
