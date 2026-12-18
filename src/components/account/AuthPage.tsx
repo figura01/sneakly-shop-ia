@@ -7,7 +7,7 @@ import Header from "@/components/Header";
 import PromoBar from "@/components/PromoBar";
 import { getPathname } from "@/i18n/navigation";
 import { oauthErrorKey, safeRedirect } from "@/lib/auth-redirect";
-import { enabledSocialProviders, getSession } from "@/server/auth";
+import { enabledSocialProviders, getSession, isAdmin } from "@/server/auth";
 import AuthForm from "./AuthForm";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -42,18 +42,23 @@ async function Form({ mode, searchParams }: { mode: "connexion" | "inscription";
   const params = await searchParams;
   const locale = await getLocale();
   const t = await getTranslations("auth.oauthError");
-  // Chemins complets, préfixe de langue compris (« /en/compte ») : ils servent tels quels aux redirections
-  const accountPath = getPathname({ href: "/compte", locale });
-  const redirectTo = safeRedirect(params.retour, accountPath);
-  // Déjà connecté : direction la page demandée
-  if (await getSession()) redirect(redirectTo);
+  // Chemins complets, préfixe de langue compris (« /en/compte ») : ils servent tels quels aux redirections.
+  // Sans ?retour= explicite, la connexion passe par /connexion/suite, qui envoie un administrateur sur
+  // /admin et un client sur son compte.
+  const landingPath = getPathname({ href: "/connexion/suite", locale });
+  const redirectTo = safeRedirect(params.retour, landingPath);
+  // Déjà connecté : direction la page demandée (ou /admin pour un administrateur, son compte pour un client)
+  const session = await getSession();
+  if (session) {
+    redirect(redirectTo !== landingPath ? redirectTo : isAdmin(session.user) ? "/admin" : getPathname({ href: "/compte", locale }));
+  }
   const errorKey = oauthErrorKey(typeof params.error === "string" ? params.error : undefined);
   return (
     <AuthForm
       mode={mode}
       providers={enabledSocialProviders}
       redirectTo={redirectTo}
-      accountPath={accountPath}
+      landingPath={landingPath}
       initialError={errorKey ? t(errorKey) : null}
     />
   );
