@@ -1,7 +1,6 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { getPathname, Link } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -15,8 +14,8 @@ type Props = {
   providers: Provider[];
   /** Page où revenir une fois connecté (chemin complet, préfixe de langue compris). */
   redirectTo: string;
-  /** Page du compte dans la langue courante : retour par défaut, omis de l'URL. */
-  accountPath: string;
+  /** Page d'arrivée par défaut (/connexion/suite : /admin ou le compte selon le rôle), omise de l'URL. */
+  landingPath: string;
   /** Erreur d'une connexion Google / Facebook (déjà traduite). */
   initialError?: string | null;
 };
@@ -26,15 +25,13 @@ const field =
 const label = "text-sm font-bold";
 
 // Formulaire de connexion ou d'inscription : Google, Facebook, ou e-mail + mot de passe.
-export default function AuthForm({ mode, providers, redirectTo, accountPath, initialError }: Props) {
+export default function AuthForm({ mode, providers, redirectTo, landingPath, initialError }: Props) {
   const t = useTranslations("auth");
   const locale = useLocale();
-  // Routeur de Next.js (pas celui de next-intl) : redirectTo porte déjà le préfixe de langue
-  const router = useRouter();
   const [error, setError] = useState<string | null>(initialError ?? null);
   const [pending, setPending] = useState<Provider | "email" | null>(null);
   const isSignUp = mode === "inscription";
-  const retour = redirectTo === accountPath ? "" : `?retour=${encodeURIComponent(redirectTo)}`;
+  const retour = redirectTo === landingPath ? "" : `?retour=${encodeURIComponent(redirectTo)}`;
   const message = (error: { code?: string; status?: number }) => t(`error.${errorKey(error)}`);
 
   async function social(provider: Provider) {
@@ -67,8 +64,10 @@ export default function AuthForm({ mode, providers, redirectTo, accountPath, ini
       setPending(null);
       return;
     }
-    router.replace(redirectTo);
-    router.refresh();
+    // Chargement complet plutôt qu'une navigation du routeur : le cache du routeur garde encore les pages
+    // vues déconnecté (redirections vers /connexion), ce qui faisait boucler /connexion?retour=/compte.
+    // Fonctionne aussi pour la page d'arrivée par défaut, /connexion/suite (une route, pas une page).
+    window.location.replace(redirectTo);
   }
 
   return (
