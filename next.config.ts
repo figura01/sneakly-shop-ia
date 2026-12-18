@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
   output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // Import du catalogue (/admin/produits/import) : fichiers CSV / XML jusqu'à 5 Mo
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {
