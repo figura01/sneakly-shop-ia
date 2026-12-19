@@ -58,7 +58,7 @@ async function OrderDetail({ params }: Props) {
   const order = isOrderId(id) ? await getAdminOrder(id) : null;
   if (!order) notFound();
   const mailConfigured = isMailConfigured();
-  const customerTrackingUrl = orderTrackingUrl(order.id);
+  const customerTrackingUrl = orderTrackingUrl(order.id, order.locale === "en" ? "en" : "fr");
 
   const number = formatOrderNumber(order.number);
   const address = order.shippingAddress as Address | null;
@@ -177,6 +177,9 @@ async function OrderDetail({ params }: Props) {
                   </a>
                 )}
                 {order.phone && <div className="text-muted-foreground">{order.phone}</div>}
+                <div className="text-muted-foreground">
+                  {order.locale === "en" ? "Commande en anglais : e-mails et facture en anglais" : "Commande en français"}
+                </div>
               </div>
               <div className="flex items-start gap-2 text-muted-foreground">
                 <UserRound className="mt-0.5 size-4 shrink-0" aria-hidden="true" />

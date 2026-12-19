@@ -1,9 +1,12 @@
 import "server-only";
+import { orderText } from "@/i18n/order-text";
+import type { AppLocale } from "@/i18n/routing";
 import { formatPrice, type Currency } from "@/lib/catalog";
 
 // ---------------------------------------------------------------------------
 // Gabarits des e-mails clients : HTML à styles en ligne (seul format lu partout : Gmail, Outlook…)
-// et version texte. Toutes les données sont échappées.
+// et version texte, dans la langue de la commande (messages/<langue>.json, espace « emails »).
+// Toutes les données sont échappées.
 // ---------------------------------------------------------------------------
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -14,9 +17,16 @@ export { siteUrl };
 
 type Shop = { legalName: string; address: string; email: string };
 
-function layout({ preheader, title, body, shop }: { preheader: string; title: string; body: string; shop: Shop }) {
+type T = ReturnType<typeof orderText>;
+
+/** Texte traduit échappé dont un paramètre est remplacé par du HTML (lien) déjà prêt. */
+const withHtml = (t: T, key: string, name: string, html: string) => esc(t(key, { [name]: "\u0000" })).replace("\u0000", html);
+
+function layout({ locale, preheader, title, body, shop }: { locale: AppLocale; preheader: string; title: string; body: string; shop: Shop }) {
+  const t = orderText(locale, "emails");
+  const mail = `<a href="mailto:${esc(shop.email)}" style="color:#046380">${esc(shop.email)}</a>`;
   return `<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(title)}</title></head>
+<html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(title)}</title></head>
 <body style="margin:0;padding:0;background:#f3f7f6;font-family:Helvetica,Arial,sans-serif;color:#002f2f">
 <span style="display:none;max-height:0;overflow:hidden">${esc(preheader)}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f7f6;padding:24px 12px">
@@ -31,7 +41,7 @@ function layout({ preheader, title, body, shop }: { preheader: string; title: st
 </td></tr>
 <tr><td style="padding:18px 28px;background:#f3f7f6;font-size:12px;line-height:1.5;color:#5a6b6a">
   ${esc(shop.legalName)} · ${esc(shop.address.replace(/\n/g, ", "))}<br>
-  Une question ? Répondez à cet e-mail ou écrivez à <a href="mailto:${esc(shop.email)}" style="color:#046380">${esc(shop.email)}</a>.
+  ${withHtml(t, "question", "email", mail)}
 </td></tr>
 </table>
 </td></tr></table>
@@ -42,68 +52,83 @@ const button = (href: string, label: string) =>
   `<a href="${esc(href)}" style="display:inline-block;background:#f5c518;color:#002f2f;font-weight:bold;text-decoration:none;padding:12px 22px;border-radius:999px">${esc(label)}</a>`;
 
 export type EmailOrder = {
+  /** Langue de la commande : textes, prix et noms de pays */
+  locale: AppLocale;
   number: string;
   customerName: string | null;
   currency: Currency;
   subtotalCents: number;
   shippingCents: number;
   totalCents: number;
+  /** Noms et tailles déjà dans la langue de la commande */
   items: { productName: string; colorwayName: string; sizeLabel: string; quantity: number; unitPriceCents: number }[];
   address: string[];
   /** Page de suivi de la commande (lien signé, sans connexion), null si indisponible */
   trackingPageUrl: string | null;
 };
 
+const money = (o: EmailOrder, cents: number) => formatPrice(cents, o.currency, { locale: o.locale });
+
 function itemsTable(o: EmailOrder) {
+  const t = orderText(o.locale, "emails");
   const rows = o.items
     .map(
       (i) => `<tr>
   <td style="padding:10px 0;border-bottom:1px solid #dce6e2;font-size:14px"><strong>${esc(i.productName)}</strong><br>
     <span style="color:#5a6b6a">${esc(i.colorwayName)} · ${esc(i.sizeLabel)} · × ${i.quantity}</span></td>
-  <td align="right" style="padding:10px 0;border-bottom:1px solid #dce6e2;font-size:14px;white-space:nowrap">${esc(formatPrice(i.unitPriceCents * i.quantity, o.currency))}</td>
+  <td align="right" style="padding:10px 0;border-bottom:1px solid #dce6e2;font-size:14px;white-space:nowrap">${esc(money(o, i.unitPriceCents * i.quantity))}</td>
 </tr>`,
     )
     .join("");
   const line = (label: string, value: string, strong = false) =>
     `<tr><td style="padding:4px 0;font-size:${strong ? 16 : 14}px;${strong ? "font-weight:bold" : "color:#5a6b6a"}">${label}</td><td align="right" style="padding:4px 0;font-size:${strong ? 16 : 14}px;${strong ? "font-weight:bold" : ""}">${esc(value)}</td></tr>`;
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 20px">${rows}
-${line("Sous-total", formatPrice(o.subtotalCents, o.currency))}
-${line("Livraison", o.shippingCents === 0 ? "Offerte" : formatPrice(o.shippingCents, o.currency))}
-${line("Total", formatPrice(o.totalCents, o.currency), true)}
+${line(esc(t("subtotal")), money(o, o.subtotalCents))}
+${line(esc(t("shipping")), o.shippingCents === 0 ? t("free") : money(o, o.shippingCents))}
+${line(esc(t("total")), money(o, o.totalCents), true)}
 </table>`;
 }
 
-const greet = (name: string | null) => (name ? `Bonjour ${name.split(/\s+/)[0]},` : "Bonjour,");
+const greet = (t: T, name: string | null) => (name ? t("greeting", { name: name.split(/\s+/)[0] }) : t("greetingAnonymous"));
 
 export function orderConfirmationEmail(o: EmailOrder, shop: Shop, invoiceNumber: string | null) {
-  const title = `Merci pour votre commande ${o.number}`;
+  const all = orderText(o.locale, "emails");
+  const t = orderText(o.locale, "emails.confirmation");
+  const title = t("title", { number: o.number });
   const trackingHtml = o.trackingPageUrl
-    ? `<p style="margin:0 0 8px">${button(o.trackingPageUrl, "Suivre ma commande")}</p>
-<p style="margin:0 0 20px;font-size:13px;line-height:1.5;color:#5a6b6a">Ce lien personnel affiche l&#39;avancement de votre commande et votre facture, sans avoir à vous connecter.</p>`
+    ? `<p style="margin:0 0 8px">${button(o.trackingPageUrl, t("trackButton"))}</p>
+<p style="margin:0 0 20px;font-size:13px;line-height:1.5;color:#5a6b6a">${esc(t("trackHint"))}</p>`
     : "";
-  const body = `<p style="margin:0 0 12px;font-size:15px;line-height:1.5">${esc(greet(o.customerName))}</p>
-<p style="margin:0 0 16px;font-size:15px;line-height:1.5">Votre paiement est bien reçu. Nous préparons votre commande, et vous recevrez un e-mail avec le numéro de suivi dès son expédition (2 à 4 jours ouvrés).</p>
+  const body = `<p style="margin:0 0 12px;font-size:15px;line-height:1.5">${esc(greet(all, o.customerName))}</p>
+<p style="margin:0 0 16px;font-size:15px;line-height:1.5">${esc(t("intro"))}</p>
 ${itemsTable(o)}
-${o.address.length ? `<p style="margin:0 0 6px;font-weight:bold;font-size:14px">Livraison à</p><p style="margin:0 0 20px;font-size:14px;line-height:1.5;color:#5a6b6a">${o.address.map(esc).join("<br>")}</p>` : ""}
-${invoiceNumber ? `<p style="margin:0 0 20px;font-size:14px;color:#5a6b6a">Votre facture ${esc(invoiceNumber)} est jointe à cet e-mail.</p>` : ""}
+${o.address.length ? `<p style="margin:0 0 6px;font-weight:bold;font-size:14px">${esc(t("shipTo"))}</p><p style="margin:0 0 20px;font-size:14px;line-height:1.5;color:#5a6b6a">${o.address.map(esc).join("<br>")}</p>` : ""}
+${invoiceNumber ? `<p style="margin:0 0 20px;font-size:14px;color:#5a6b6a">${esc(t("invoiceAttached", { number: invoiceNumber }))}</p>` : ""}
 ${trackingHtml}`;
   const text = [
-    greet(o.customerName),
+    greet(all, o.customerName),
     "",
-    `Merci pour votre commande ${o.number}. Votre paiement est bien reçu ; vous recevrez le numéro de suivi dès l'expédition.`,
+    t("textIntro", { number: o.number }),
     "",
-    ...o.items.map((i) => `- ${i.productName} (${i.colorwayName}, ${i.sizeLabel}) × ${i.quantity} : ${formatPrice(i.unitPriceCents * i.quantity, o.currency)}`),
-    `Total : ${formatPrice(o.totalCents, o.currency)}`,
+    ...o.items.map(
+      (i) =>
+        `- ${all("itemLine", { name: i.productName, details: `${i.colorwayName}, ${i.sizeLabel}`, quantity: i.quantity, amount: money(o, i.unitPriceCents * i.quantity) })}`,
+    ),
+    all("totalLine", { amount: money(o, o.totalCents) }),
     "",
-    o.address.length ? `Livraison à : ${o.address.join(", ")}` : "",
-    invoiceNumber ? `Facture ${invoiceNumber} jointe.` : "",
-    o.trackingPageUrl ? `Suivre la commande et retrouver la facture : ${o.trackingPageUrl}` : "",
+    o.address.length ? t("textShipTo", { address: o.address.join(", ") }) : "",
+    invoiceNumber ? t("textInvoice", { number: invoiceNumber }) : "",
+    o.trackingPageUrl ? t("textTrack", { url: o.trackingPageUrl }) : "",
     "",
     `${shop.legalName} · ${shop.email}`,
   ]
     .filter((l, i, a) => l !== "" || a[i - 1] !== "")
     .join("\n");
-  return { subject: `Votre commande Sneakly ${o.number} est confirmée`, html: layout({ preheader: `Paiement reçu, commande ${o.number} en préparation.`, title, body, shop }), text };
+  return {
+    subject: t("subject", { number: o.number }),
+    html: layout({ locale: o.locale, preheader: t("preheader", { number: o.number }), title, body, shop }),
+    text,
+  };
 }
 
 /** Lien de suivi chez les transporteurs connus, sinon null. */
@@ -119,31 +144,38 @@ export function trackingUrl(carrier: string | null, tracking: string) {
 }
 
 export function shippingEmail(o: EmailOrder, shop: Shop, carrier: string | null, tracking: string | null, publicUrl: string | null = null) {
+  const all = orderText(o.locale, "emails");
+  const t = orderText(o.locale, "emails.shippingNotice");
   // Bouton : notre page de suivi ; lien secondaire : la page du transporteur (EasyPost ou site connu)
   const carrierUrl = publicUrl ?? (tracking ? trackingUrl(carrier, tracking) : null);
   const url = o.trackingPageUrl ?? carrierUrl;
-  const title = `Votre commande ${o.number} est en route`;
+  const title = t("title", { number: o.number });
+  const carrierLink = carrierUrl ? `<a href="${esc(carrierUrl)}" style="color:#046380">${esc(t("carrierLink"))}</a>` : "";
   const trackingHtml = tracking
-    ? `<p style="margin:0 0 16px;font-size:15px;line-height:1.5">Transporteur : <strong>${esc(carrier ?? "—")}</strong><br>Numéro de suivi : <strong>${esc(tracking)}</strong></p>
-${url ? `<p style="margin:0 0 20px">${button(url, "Suivre mon colis")}</p>` : ""}
-${carrierUrl && carrierUrl !== url ? `<p style="margin:-8px 0 20px;font-size:13px;color:#5a6b6a">Ou directement <a href="${esc(carrierUrl)}" style="color:#046380">chez le transporteur</a>.</p>` : ""}`
+    ? `<p style="margin:0 0 16px;font-size:15px;line-height:1.5">${esc(t("carrier"))} <strong>${esc(carrier ?? "—")}</strong><br>${esc(t("trackingNumber"))} <strong>${esc(tracking)}</strong></p>
+${url ? `<p style="margin:0 0 20px">${button(url, t("trackParcel"))}</p>` : ""}
+${carrierUrl && carrierUrl !== url ? `<p style="margin:-8px 0 20px;font-size:13px;color:#5a6b6a">${withHtml(t, "orCarrier", "link", carrierLink)}</p>` : ""}`
     : o.trackingPageUrl
-      ? `<p style="margin:0 0 20px">${button(o.trackingPageUrl, "Suivre ma commande")}</p>`
+      ? `<p style="margin:0 0 20px">${button(o.trackingPageUrl, t("trackOrder"))}</p>`
       : "";
-  const body = `<p style="margin:0 0 12px;font-size:15px;line-height:1.5">${esc(greet(o.customerName))}</p>
-<p style="margin:0 0 16px;font-size:15px;line-height:1.5">Bonne nouvelle : votre commande vient de partir de notre entrepôt.</p>
+  const body = `<p style="margin:0 0 12px;font-size:15px;line-height:1.5">${esc(greet(all, o.customerName))}</p>
+<p style="margin:0 0 16px;font-size:15px;line-height:1.5">${esc(t("intro"))}</p>
 ${trackingHtml}
 ${itemsTable(o)}`;
   const text = [
-    greet(o.customerName),
+    greet(all, o.customerName),
     "",
-    `Votre commande ${o.number} vient d'être expédiée.`,
-    tracking ? `Transporteur : ${carrier ?? "—"} · Numéro de suivi : ${tracking}` : "",
-    url ? `Suivre le colis : ${url}` : o.trackingPageUrl ? `Suivre la commande : ${o.trackingPageUrl}` : "",
+    t("textIntro", { number: o.number }),
+    tracking ? t("textTracking", { carrier: carrier ?? "—", tracking }) : "",
+    url ? t("textTrackParcel", { url }) : o.trackingPageUrl ? t("textTrackOrder", { url: o.trackingPageUrl }) : "",
     "",
     `${shop.legalName} · ${shop.email}`,
   ]
     .filter(Boolean)
     .join("\n");
-  return { subject: `Votre commande Sneakly ${o.number} a été expédiée`, html: layout({ preheader: `Commande ${o.number} expédiée.`, title, body, shop }), text };
+  return {
+    subject: t("subject", { number: o.number }),
+    html: layout({ locale: o.locale, preheader: t("preheader", { number: o.number }), title, body, shop }),
+    text,
+  };
 }

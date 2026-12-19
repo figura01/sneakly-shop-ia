@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import type { AppLocale } from "@/i18n/routing";
 import { isOrderId } from "@/lib/checkout";
 import { absoluteUrl } from "@/lib/site";
 
@@ -23,10 +24,10 @@ export function orderTrackingToken(orderId: string) {
   return k ? `${orderId}.${sign(orderId, k)}` : null;
 }
 
-/** Adresse absolue de la page de suivi d'une commande, ou null. */
-export function orderTrackingUrl(orderId: string) {
+/** Adresse absolue de la page de suivi d'une commande (/en/suivi/… pour une commande en anglais), ou null. */
+export function orderTrackingUrl(orderId: string, locale: AppLocale = "fr") {
   const token = orderTrackingToken(orderId);
-  return token ? absoluteUrl(`/suivi/${token}`) : null;
+  return token ? absoluteUrl(`${locale === "fr" ? "" : `/${locale}`}/suivi/${token}`) : null;
 }
 
 /** Id de la commande si le jeton est authentique, sinon null. */
