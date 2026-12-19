@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/admin/ui/skeleton";
 import type { EmailPreview as Preview } from "@/server/order-emails";
 
 const titles = { confirmation: "Confirmation de commande", shipping: "Avis d'expédition" } as const;
+const languages = { fr: "Français", en: "Anglais (commande passée sur la version anglaise)" } as const;
 
 /**
  * Aperçu d'un e-mail de commande dans un panneau latéral : en-têtes, pièce jointe et rendu réel
@@ -54,6 +55,8 @@ export default function EmailPreviewButton({ orderId, kind, sent }: { orderId: s
               <dd className="m-0 break-all">{preview.from}</dd>
               <dt className="text-muted-foreground">À</dt>
               <dd className="m-0 break-all font-medium">{preview.to}</dd>
+              <dt className="text-muted-foreground">Langue</dt>
+              <dd className="m-0">{languages[preview.locale]}</dd>
               <dt className="text-muted-foreground">Objet</dt>
               <dd className="m-0 font-medium">{preview.subject}</dd>
               {preview.attachment && (

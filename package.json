@@ -7,7 +7,7 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test \"src/**/*.test.ts\"",
+    "test": "tsx --conditions=react-server --test \"src/**/*.test.ts\"",
     "postinstall": "prisma generate",
     "db:up": "docker compose up -d --wait db",
     "setup": "npm run db:up && npm run db:deploy && npm run db:seed",
@@ -41,6 +41,7 @@
     "server-only": "^0.0.1",
     "stripe": "^23.2.0",
     "tailwind-merge": "^3.7.3",
+    "use-intl": "^4.16.2",
     "zustand": "^5.1.0"
   },
   "devDependencies": {

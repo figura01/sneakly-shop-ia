@@ -1,9 +1,13 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
+import { catalogText } from "@/i18n/catalog-text";
+import { countryName, orderLocale, orderText } from "@/i18n/order-text";
+import type { AppLocale } from "@/i18n/routing";
+import { localized } from "@/lib/catalog";
 import { formatOrderNumber } from "@/lib/checkout";
 import { prisma } from "./db";
 import { orderConfirmationEmail, shippingEmail, type EmailOrder } from "./email-templates";
-import { renderInvoicePdf } from "./invoice-pdf";
+import { invoiceFileName, renderInvoicePdf } from "./invoice-pdf";
 import { ensureInvoice } from "./invoices";
 import { sendMail } from "./mail";
 import { orderTrackingUrl } from "./order-links";
@@ -17,12 +21,10 @@ import { getShopSettings } from "./settings";
 // ---------------------------------------------------------------------------
 
 type Address = { line1?: string; line2?: string | null; postal_code?: string; city?: string; country?: string };
-const countryNames = new Intl.DisplayNames(["fr"], { type: "region" });
-
-function addressLines(json: Prisma.JsonValue | null) {
+function addressLines(json: Prisma.JsonValue | null, locale: AppLocale) {
   if (!json || typeof json !== "object" || Array.isArray(json)) return [];
   const a = json as Address & { name?: string };
-  return [a.name, a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(" "), a.country ? (countryNames.of(a.country) ?? a.country) : null].filter(
+  return [a.name, a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(" "), a.country ? countryName(locale, a.country) : null].filter(
     (l): l is string => Boolean(l && l.trim()),
   );
 }
@@ -34,16 +36,26 @@ async function loadOrder(orderId: string) {
   });
   if (!order) return null;
   const to = order.email ?? order.user?.email ?? null;
+  const locale = orderLocale(order.locale);
+  const catalog = catalogText(orderText(locale, "catalog"), locale);
   const email: EmailOrder = {
+    locale,
     number: formatOrderNumber(order.number),
     customerName: order.customerName ?? order.user?.name ?? null,
     currency: order.currency,
     subtotalCents: order.subtotalCents,
     shippingCents: order.shippingCents,
     totalCents: order.totalCents,
-    items: order.items,
-    address: addressLines(order.shippingAddress),
-    trackingPageUrl: orderTrackingUrl(order.id),
+    // Noms copiés à l'achat dans les deux langues ; taille enregistrée en français, traduite ici
+    items: order.items.map((i) => ({
+      productName: localized(locale, i.productName, i.productNameEn),
+      colorwayName: localized(locale, i.colorwayName, i.colorwayNameEn),
+      sizeLabel: catalog.sizeLabel(i.sizeLabel),
+      quantity: i.quantity,
+      unitPriceCents: i.unitPriceCents,
+    })),
+    address: addressLines(order.shippingAddress, locale),
+    trackingPageUrl: orderTrackingUrl(order.id, locale),
   };
   return { order, to, email };
 }
@@ -53,7 +65,7 @@ export type EmailResult = "sent" | "disabled" | "skipped" | "failed";
 export type EmailKind = "confirmation" | "shipping";
 
 export type EmailPreview =
-  | { ok: true; to: string; from: string; subject: string; html: string; attachment: string | null; sentAt: Date | null; canSend: boolean; note: string | null }
+  | { ok: true; locale: AppLocale; to: string; from: string; subject: string; html: string; attachment: string | null; sentAt: Date | null; canSend: boolean; note: string | null }
   | { ok: false; message: string };
 
 /**
@@ -68,16 +80,17 @@ export async function previewOrderEmail(orderId: string, kind: EmailKind): Promi
   const shop = await getShopSettings();
   const from = process.env.MAIL_FROM || "(MAIL_FROM non configuré)";
   if (kind === "confirmation") {
-    const invoice = await prisma.invoice.findUnique({ where: { orderId }, select: { number: true } });
+    const invoice = await prisma.invoice.findUnique({ where: { orderId }, select: { number: true, data: true } });
     const mail = orderConfirmationEmail(loaded.email, shop, invoice?.number ?? null);
     const paid = order.status === "PAID";
     return {
       ok: true,
+      locale: loaded.email.locale,
       to: loaded.to,
       from,
       subject: mail.subject,
       html: mail.html,
-      attachment: invoice ? `facture-${invoice.number}.pdf` : "Facture PDF (émise à l'envoi)",
+      attachment: invoice ? invoiceFileName(invoice) : "Facture PDF (émise à l'envoi)",
       sentAt: order.confirmationEmailAt,
       canSend: paid,
       note: paid ? null : "Commande non payée : la confirmation ne peut pas être envoyée.",
@@ -87,6 +100,7 @@ export async function previewOrderEmail(orderId: string, kind: EmailKind): Promi
   const mail = shippingEmail(loaded.email, shop, order.carrier, order.trackingNumber, order.trackingUrl);
   return {
     ok: true,
+    locale: loaded.email.locale,
     to: loaded.to,
     from,
     subject: mail.subject,
@@ -118,7 +132,7 @@ export async function sendOrderConfirmation(orderId: string, { force = false } =
         to: loaded.to,
         ...mail,
         attachments: invoice
-          ? [{ filename: `facture-${invoice.number}.pdf`, content: await renderInvoicePdf(invoice), contentType: "application/pdf" }]
+          ? [{ filename: invoiceFileName(invoice), content: await renderInvoicePdf(invoice), contentType: "application/pdf" }]
           : undefined,
       });
       // SMTP non configuré : rien n'est parti, la commande ne doit pas apparaître comme prévenue
