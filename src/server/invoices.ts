@@ -1,5 +1,9 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
+import { catalogText } from "@/i18n/catalog-text";
+import { countryName, orderLocale, orderText } from "@/i18n/order-text";
+import type { AppLocale } from "@/i18n/routing";
+import { localized } from "@/lib/catalog";
 import { formatOrderNumber } from "@/lib/checkout";
 import { splitVat, type InvoiceData } from "@/lib/invoices";
 import { prisma } from "./db";
@@ -15,16 +19,14 @@ import { getShopSettings } from "./settings";
 const yearInParis = (d: Date) => Number(new Intl.DateTimeFormat("en", { timeZone: "Europe/Paris", year: "numeric" }).format(d));
 
 type Address = { name?: string; line1?: string; line2?: string | null; postal_code?: string; city?: string; state?: string | null; country?: string };
-const countryNames = new Intl.DisplayNames(["fr"], { type: "region" });
-
-function addressLines(json: Prisma.JsonValue | null): string[] {
+function addressLines(json: Prisma.JsonValue | null, locale: AppLocale): string[] {
   if (!json || typeof json !== "object" || Array.isArray(json)) return [];
   const a = json as Address;
   return [
     a.line1,
     a.line2,
     [a.postal_code, a.city].filter(Boolean).join(" ") + (a.state ? `, ${a.state}` : ""),
-    a.country ? (countryNames.of(a.country) ?? a.country) : undefined,
+    a.country ? countryName(locale, a.country) : undefined,
   ].filter((l): l is string => Boolean(l && l.trim()));
 }
 
@@ -42,11 +44,15 @@ export async function ensureInvoice(orderId: string) {
   });
   if (!order || order.status !== "PAID") return null;
   const settings = await getShopSettings();
+  // Facture rédigée dans la langue de la commande (libellés, désignations, pays), figée à l'émission
+  const locale = orderLocale(order.locale);
+  const catalog = catalogText(orderText(locale, "catalog"), locale);
 
   const issuedAt = new Date();
   const year = yearInParis(issuedAt);
   const { baseCents, vatCents } = splitVat(order.totalCents, settings.vatMode, settings.vatRateBps);
   const data: InvoiceData = {
+    locale,
     seller: {
       legalName: settings.legalName,
       legalForm: settings.legalForm,
@@ -61,7 +67,7 @@ export async function ensureInvoice(orderId: string) {
     buyer: {
       name: order.customerName ?? order.user?.name ?? null,
       email: order.email ?? order.user?.email ?? null,
-      address: addressLines(order.shippingAddress),
+      address: addressLines(order.shippingAddress, locale),
     },
     order: {
       number: formatOrderNumber(order.number),
@@ -70,8 +76,8 @@ export async function ensureInvoice(orderId: string) {
       paymentRef: order.stripePaymentIntentId,
     },
     lines: order.items.map((i) => ({
-      description: i.productName,
-      detail: `${i.colorwayName} · ${i.sizeLabel}`,
+      description: localized(locale, i.productName, i.productNameEn),
+      detail: `${localized(locale, i.colorwayName, i.colorwayNameEn)} · ${catalog.sizeLabel(i.sizeLabel)}`,
       sku: i.sku,
       quantity: i.quantity,
       unitCents: i.unitPriceCents,

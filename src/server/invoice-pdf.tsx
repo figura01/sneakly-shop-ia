@@ -14,18 +14,19 @@ import {
   SPEED_LINES,
 } from "@/components/brand/logo-paths";
 import { formatPrice, type Currency } from "@/lib/catalog";
-import { formatRate, VAT_EXEMPT_MENTION, type InvoiceData } from "@/lib/invoices";
+import { orderDate, orderLocale, orderText } from "@/i18n/order-text";
+import type { AppLocale } from "@/i18n/routing";
+import { formatRate, type InvoiceData } from "@/lib/invoices";
 
 // ---------------------------------------------------------------------------
 // Facture PDF (@react-pdf/renderer), rendue à la demande depuis le contenu figé de la facture.
+// Rédigée dans la langue enregistrée sur la facture (messages/<langue>.json, espace « invoice »).
 // Police Helvetica intégrée aux lecteurs PDF : pas de fichier de police à embarquer.
 // ---------------------------------------------------------------------------
 
 // Les espaces insécables fines de Intl (« 1 234,00 € ») n'existent pas dans Helvetica : espace simple
 const clean = (s: string) => s.replace(/[  ]/g, " ");
-const money = (cents: number, currency: Currency) => clean(formatPrice(cents, currency));
-const date = (iso: string) =>
-  new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(iso));
+const money = (cents: number, currency: Currency, locale: AppLocale) => clean(formatPrice(cents, currency, { locale }));
 
 const INK = "#002F2F";
 const MUTED = "#5A6B6A";
@@ -44,7 +45,7 @@ const s = StyleSheet.create({
   tr: { flexDirection: "row", borderBottomWidth: 0.75, borderBottomColor: LINE, paddingVertical: 7 },
   cDesc: { flex: 1 },
   cQty: { width: 40, textAlign: "right" },
-  cUnit: { width: 80, textAlign: "right" },
+  cUnit: { width: 96, textAlign: "right" },
   cTotal: { width: 80, textAlign: "right" },
   totals: { alignSelf: "flex-end", width: 240, marginTop: 14 },
   totalRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 3 },
@@ -74,31 +75,35 @@ function InvoiceLogo() {
 }
 
 function InvoiceDocument({ number, issuedAt, d }: { number: string; issuedAt: string; d: InvoiceData }) {
+  const locale = orderLocale(d.locale);
+  const t = orderText(locale, "invoice");
   const cur = d.order.currency;
+  const price = (cents: number) => money(cents, cur, locale);
+  const date = (iso: string) => orderDate(locale, iso);
   const seller = d.seller;
   const legal = [
-    `${seller.legalName}, ${seller.legalForm}${seller.shareCapital ? ` au capital de ${seller.shareCapital}` : ""}`,
+    `${seller.legalName}, ${seller.shareCapital ? t("shareCapital", { form: seller.legalForm, capital: seller.shareCapital }) : seller.legalForm}`,
     `SIRET ${seller.siret}`,
     seller.rcs,
-    seller.vatNumber ? `TVA intracommunautaire ${seller.vatNumber}` : null,
+    seller.vatNumber ? t("vatNumber", { number: seller.vatNumber }) : null,
   ].filter(Boolean);
 
   return (
-    <Document title={`Facture ${number}`} author={seller.legalName} creator="Sneakly">
+    <Document title={`${t("title")} ${number}`} language={locale} author={seller.legalName} creator="Sneakly">
       <Page size="A4" style={s.page}>
         <View style={s.header}>
           <InvoiceLogo />
           <View style={{ alignItems: "flex-end" }}>
-            <Text style={s.title}>Facture</Text>
-            <Text style={{ textAlign: "right" }}>N° {number}</Text>
-            <Text style={[s.muted, { textAlign: "right" }]}>Émise le {date(issuedAt)}</Text>
-            <Text style={[s.muted, { textAlign: "right" }]}>Commande {d.order.number} du {date(d.order.paidAt)}</Text>
+            <Text style={s.title}>{t("title")}</Text>
+            <Text style={{ textAlign: "right" }}>{t("number", { number })}</Text>
+            <Text style={[s.muted, { textAlign: "right" }]}>{t("issuedOn", { date: date(issuedAt) })}</Text>
+            <Text style={[s.muted, { textAlign: "right" }]}>{t("orderOf", { number: d.order.number, date: date(d.order.paidAt) })}</Text>
           </View>
         </View>
 
         <View style={s.parties}>
           <View style={s.party}>
-            <Text style={s.label}>Vendeur</Text>
+            <Text style={s.label}>{t("seller")}</Text>
             <Text style={s.bold}>{seller.legalName}</Text>
             {seller.address.split("\n").map((l, i) => (
               <Text key={i}>{l}</Text>
@@ -107,8 +112,8 @@ function InvoiceDocument({ number, issuedAt, d }: { number: string; issuedAt: st
             {seller.phone && <Text style={s.muted}>{seller.phone}</Text>}
           </View>
           <View style={s.party}>
-            <Text style={s.label}>Client</Text>
-            <Text style={s.bold}>{d.buyer.name ?? "Client"}</Text>
+            <Text style={s.label}>{t("buyer")}</Text>
+            <Text style={s.bold}>{d.buyer.name ?? t("customer")}</Text>
             {d.buyer.address.map((l, i) => (
               <Text key={i}>{l}</Text>
             ))}
@@ -117,10 +122,10 @@ function InvoiceDocument({ number, issuedAt, d }: { number: string; issuedAt: st
         </View>
 
         <View style={s.th}>
-          <Text style={s.cDesc}>Désignation</Text>
-          <Text style={s.cQty}>Qté</Text>
-          <Text style={s.cUnit}>Prix unit. TTC</Text>
-          <Text style={s.cTotal}>Total TTC</Text>
+          <Text style={s.cDesc}>{t("description")}</Text>
+          <Text style={s.cQty}>{t("quantity")}</Text>
+          <Text style={s.cUnit}>{t("unitPrice")}</Text>
+          <Text style={s.cTotal}>{t("lineTotal")}</Text>
         </View>
         {d.lines.map((l, i) => (
           <View key={i} style={s.tr} wrap={false}>
@@ -131,36 +136,36 @@ function InvoiceDocument({ number, issuedAt, d }: { number: string; issuedAt: st
               </Text>
             </View>
             <Text style={s.cQty}>{l.quantity}</Text>
-            <Text style={s.cUnit}>{money(l.unitCents, cur)}</Text>
-            <Text style={s.cTotal}>{money(l.totalCents, cur)}</Text>
+            <Text style={s.cUnit}>{price(l.unitCents)}</Text>
+            <Text style={s.cTotal}>{price(l.totalCents)}</Text>
           </View>
         ))}
         <View style={s.tr}>
-          <Text style={s.cDesc}>Livraison</Text>
+          <Text style={s.cDesc}>{t("shipping")}</Text>
           <Text style={s.cQty}>1</Text>
-          <Text style={s.cUnit}>{d.shippingCents === 0 ? "Offerte" : money(d.shippingCents, cur)}</Text>
-          <Text style={s.cTotal}>{money(d.shippingCents, cur)}</Text>
+          <Text style={s.cUnit}>{d.shippingCents === 0 ? t("free") : price(d.shippingCents)}</Text>
+          <Text style={s.cTotal}>{price(d.shippingCents)}</Text>
         </View>
 
         <View style={s.totals}>
           {d.vat.mode === "STANDARD" ? (
             <>
               <View style={s.totalRow}>
-                <Text>Total HT</Text>
-                <Text>{money(d.vat.baseCents, cur)}</Text>
+                <Text>{t("totalExclVat")}</Text>
+                <Text>{price(d.vat.baseCents)}</Text>
               </View>
               <View style={s.totalRow}>
-                <Text>TVA {formatRate(d.vat.rateBps)}</Text>
-                <Text>{money(d.vat.vatCents, cur)}</Text>
+                <Text>{t("vat", { rate: formatRate(d.vat.rateBps, locale) })}</Text>
+                <Text>{price(d.vat.vatCents)}</Text>
               </View>
             </>
           ) : null}
           <View style={s.grand}>
-            <Text>Total TTC</Text>
-            <Text>{money(d.totalCents, cur)}</Text>
+            <Text>{t("totalInclVat")}</Text>
+            <Text>{price(d.totalCents)}</Text>
           </View>
-          <Text style={[s.muted, { marginTop: 6, textAlign: "right" }]}>Payée par carte le {date(d.order.paidAt)}</Text>
-          {d.vat.mode === "EXEMPT" && <Text style={[s.muted, { textAlign: "right" }]}>{VAT_EXEMPT_MENTION}</Text>}
+          <Text style={[s.muted, { marginTop: 6, textAlign: "right" }]}>{t("paidByCard", { date: date(d.order.paidAt) })}</Text>
+          {d.vat.mode === "EXEMPT" && <Text style={[s.muted, { textAlign: "right" }]}>{t("vatExempt")}</Text>}
         </View>
 
         {d.note && <Text style={[s.muted, { marginTop: 28 }]}>{d.note}</Text>}
@@ -168,11 +173,17 @@ function InvoiceDocument({ number, issuedAt, d }: { number: string; issuedAt: st
         <Text style={s.footer} fixed>
           {legal.join(" · ")}
           {"\n"}
-          Pas d&apos;escompte pour paiement anticipé. Facture acquittée.
+          {t("footer")}
         </Text>
       </Page>
     </Document>
   );
+}
+
+/** Nom du fichier PDF dans la langue de la facture : facture-FA-2026-000012.pdf / invoice-FA-2026-000012.pdf */
+export function invoiceFileName(invoice: { number: string; data: unknown }) {
+  const locale = orderLocale((invoice.data as InvoiceData | null)?.locale);
+  return `${orderText(locale, "invoice")("fileName")}-${invoice.number}.pdf`;
 }
 
 export async function renderInvoicePdf(invoice: { number: string; issuedAt: Date; data: unknown }) {
@@ -185,7 +196,7 @@ export async function invoiceResponse(invoice: { number: string; issuedAt: Date;
   return new Response(new Uint8Array(pdf), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `${download ? "attachment" : "inline"}; filename="facture-${invoice.number}.pdf"`,
+      "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${invoiceFileName(invoice)}"`,
       "Cache-Control": "private, no-store",
     },
   });
