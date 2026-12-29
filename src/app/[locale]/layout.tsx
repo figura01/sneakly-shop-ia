@@ -14,14 +14,16 @@ export function generateStaticParams() {
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
   const t = await getTranslations("meta");
+  // Image de partage : déclarée ici, et non en fichier src/app/opengraph-image.png, pour que son texte suive la langue
+  const shareImage = { url: "/opengraph-image.png", width: 1200, height: 630, alt: t("shareImageAlt") };
   return {
     // Base des URL absolues (balises canonical, Open Graph). SITE_URL permet de la changer sans toucher au code.
     metadataBase: new URL(siteUrl()),
     title: t("title"),
     description: t("description"),
     // Valeurs par défaut des aperçus de partage (chaque page peut les compléter)
-    openGraph: { siteName: "Sneakly", locale: locale === "en" ? "en_GB" : "fr_FR", type: "website" },
-    twitter: { card: "summary_large_image" },
+    openGraph: { siteName: "Sneakly", locale: locale === "en" ? "en_GB" : "fr_FR", type: "website", images: [shareImage] },
+    twitter: { card: "summary_large_image", images: [shareImage] },
   };
 }
 

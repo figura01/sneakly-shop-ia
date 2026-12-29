@@ -18,7 +18,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/admin/ui/skeleton";
 import { formatAdminDate } from "@/lib/admin/orders";
 import { defaultSizes, productTypeLabels, sizeGrids, sizeSystemLabels } from "@/lib/admin/products";
-import { activityLabels, formatSize, LOW_STOCK, type Currency } from "@/lib/catalog";
+import { activityLabels, formatSize, LOW_STOCK, photoAlt, type Currency } from "@/lib/catalog";
 import { getAdminProduct } from "@/server/admin/products";
 import { requireAdmin } from "@/server/auth";
 import { isCloudinaryUploadConfigured } from "@/server/cloudinary";
@@ -192,7 +192,7 @@ async function ProductDetail({ params }: Props) {
                 <div className="grid gap-6 border-t pt-5 lg:grid-cols-[1fr_minmax(280px,380px)]">
                   <div className="flex flex-col gap-2">
                     <h3 className="m-0 text-sm font-semibold">Photos</h3>
-                    <ImageManager colorwayId={c.id} images={c.images} uploadEnabled={uploadEnabled} />
+                    <ImageManager colorwayId={c.id} images={c.images.map((img, i) => ({ ...img, alt: photoAlt("fr", product.name, c.name, i) }))} uploadEnabled={uploadEnabled} />
                   </div>
                   <div className="flex flex-col gap-6">
                     <div className="flex flex-col gap-2">

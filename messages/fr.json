@@ -238,7 +238,8 @@
   "meta": {
     "title": "Sneakly · Sneakers et chaussures de running",
     "description": "Sneakers urbaines et chaussures de running : trouvez la paire adaptée à votre terrain.",
-    "storeDescription": "Sneakers urbaines et chaussures de running"
+    "storeDescription": "Sneakers urbaines et chaussures de running",
+    "shareImageAlt": "Sneakly Shop : sneakers urbaines et chaussures de running"
   },
   "listing": {
     "gender": "Genre",

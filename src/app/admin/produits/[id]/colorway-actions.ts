@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { refresh, updateTag } from "next/cache";
 import { PRODUCT_IMAGE_FOLDER } from "@/lib/cloudinary";
 import { isHexColor, MAX_COLORWAY_NAME, MAX_IMAGES, sizeGrids, skuFor } from "@/lib/admin/products";
+import { photoAlt } from "@/lib/catalog";
 import { requireAdmin } from "@/server/auth";
 import { signUpload, type SignedUpload } from "@/server/cloudinary";
 import { prisma } from "@/server/db";
@@ -182,13 +183,13 @@ export async function addColorwayImage(colorwayId: string, publicId: string): Pr
   if (!cw) return { status: "error", message: "Coloris introuvable." };
   if (cw.images.some((i) => i.url === id)) return { status: "error", message: "Cette photo est déjà dans le coloris." };
   if (cw.images.length >= MAX_IMAGES) return { status: "error", message: `${MAX_IMAGES} photos au plus par coloris.` };
-  const n = cw.images.length + 1;
+  const index = cw.images.length;
   await prisma.productImage.create({
     data: {
       colorwayId,
       url: id,
-      alt: `${cw.product.name}, coloris ${cw.name}${n > 1 ? `, vue ${n}` : ""}`,
-      altEn: `${cw.product.nameEn || cw.product.name} in ${cw.nameEn || cw.name}${n > 1 ? `, view ${n}` : ""}`,
+      alt: photoAlt("fr", cw.product.name, cw.name, index),
+      altEn: photoAlt("en", cw.product.nameEn || cw.product.name, cw.nameEn || cw.name, index),
       position: Math.max(-1, ...cw.images.map((i) => i.position)) + 1,
     },
   });
