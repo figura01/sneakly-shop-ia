@@ -7,6 +7,7 @@ import {
   DEFAULT_CURRENCY,
   type Currency,
   localized,
+  photoAlt,
   type ProductSummary,
 } from "@/lib/catalog";
 import { kindOf, type AccessoryItem } from "@/lib/accessories";
@@ -20,18 +21,28 @@ import { prisma } from "./db";
 // (image Docker), donc rien n'est lu au prérendu. Le résultat est ensuite mis en cache quelques
 // minutes (« use cache ») et peut être invalidé avec revalidateTag("products").
 //
-// Langue : les textes saisis (nom, description, coloris, textes alternatifs) existent en français et, en
+// Langue : les textes saisis (nom, description, coloris) existent en français et, en
 // option, en anglais (colonnes …En). Les fonctions reçoivent la langue du site et renvoient le bon texte
 // (le français quand l'anglais est vide) : les composants n'ont pas à choisir.
+// Le texte alternatif des photos est calculé ici à partir des noms actuels (photoAlt), pas lu en base.
 
 const DEFAULT_LOCALE = "fr";
 
 export const PRODUCTS_TAG = "products";
 
-const imageSelect = { orderBy: { position: "asc" }, take: 1, select: { url: true, alt: true, altEn: true } } as const;
+const imageSelect = { orderBy: { position: "asc" }, take: 1, select: { url: true } } as const;
 
-const localizedImage = (image: { url: string; alt: string; altEn: string | null } | undefined, locale: string) =>
-  image ? { url: image.url, alt: localized(locale, image.alt, image.altEn) } : null;
+type Named = { name: string; nameEn: string | null };
+
+/** Photo principale d'un coloris, avec son texte alternatif dans la langue du site. */
+const mainImage = (product: Named, colorway: (Named & { images: { url: string }[] }) | undefined, locale: string) => {
+  const image = colorway?.images[0];
+  if (!colorway || !image) return null;
+  return {
+    url: image.url,
+    alt: photoAlt(locale, localized(locale, product.name, product.nameEn), localized(locale, colorway.name, colorway.nameEn)),
+  };
+};
 
 const summarySelect = (currency: Currency) =>
   ({
@@ -47,6 +58,8 @@ const summarySelect = (currency: Currency) =>
     colorways: {
       orderBy: { position: "asc" },
       select: {
+        name: true,
+        nameEn: true,
         upperColor: true,
         logoColor: true,
         images: imageSelect,
@@ -71,7 +84,7 @@ function toSummary(p: SummaryRow, currency: Currency, locale: string): ProductSu
     price: price ? { cents: price.amountCents, compareAtCents: price.compareAtCents, currency } : null,
     upperColor: main?.upperColor ?? "#DCE6E2",
     logoColor: main?.logoColor ?? "#046380",
-    image: localizedImage(main?.images[0], locale),
+    image: mainImage(p, main, locale),
   };
 }
 
@@ -108,6 +121,8 @@ const listingSelect = (currency: Currency) =>
     colorways: {
       orderBy: { position: "asc" },
       select: {
+        name: true,
+        nameEn: true,
         upperColor: true,
         logoColor: true,
         images: imageSelect,
@@ -232,7 +247,7 @@ async function findSearchCatalog(currency: Currency, locale: string): Promise<Se
         words: colorwayNames(c).flatMap(colorwayWords),
         upperColor: c.upperColor,
         logoColor: c.logoColor,
-        image: localizedImage(c.images[0], locale),
+        image: mainImage(p, c, locale),
       })),
       rayon,
       name,
@@ -260,7 +275,7 @@ async function findProductBySlug(slug: string, locale: string) {
       colorways: {
         orderBy: { position: "asc" },
         include: {
-          images: { orderBy: { position: "asc" } },
+          images: { orderBy: { position: "asc" }, select: { url: true } },
           variants: { orderBy: { position: "asc" }, select: { sku: true, size: true, stock: true } },
         },
       },
@@ -269,15 +284,15 @@ async function findProductBySlug(slug: string, locale: string) {
   if (!product) return null;
   // Textes dans la langue du site (nom, description, coloris, photos) ; les champs …En ne sortent pas d'ici
   const { nameEn, descriptionEn, colorways, ...rest } = product;
+  const name = localized(locale, product.name, nameEn);
   return {
     ...rest,
-    name: localized(locale, product.name, nameEn),
+    name,
     description: localized(locale, product.description, descriptionEn),
-    colorways: colorways.map(({ nameEn: colourEn, images, ...c }) => ({
-      ...c,
-      name: localized(locale, c.name, colourEn),
-      images: images.map(({ altEn, ...i }) => ({ ...i, alt: localized(locale, i.alt, altEn) })),
-    })),
+    colorways: colorways.map(({ nameEn: colourEn, images, ...c }) => {
+      const colour = localized(locale, c.name, colourEn);
+      return { ...c, name: colour, images: images.map(({ url }, i) => ({ url, alt: photoAlt(locale, name, colour, i) })) };
+    }),
   };
 }
 

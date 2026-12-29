@@ -49,11 +49,23 @@ export const formatPrice = (cents: number, currency: Currency = DEFAULT_CURRENCY
   }).format(cents / 100);
 
 /**
- * Texte saisi dans le catalogue (nom, description, coloris, texte alternatif) dans la langue du site :
+ * Texte saisi dans le catalogue (nom, description, coloris) dans la langue du site :
  * la version anglaise sur /en quand elle est renseignée, sinon le texte français.
  */
 export const localized = (locale: string, fr: string, en: string | null | undefined) =>
   locale === "en" && en?.trim() ? en.trim() : fr;
+
+/**
+ * Texte alternatif d'une photo produit : « Pace 3, coloris Rouge » puis « …, vue 2 » pour les suivantes.
+ * Toujours calculé à l'affichage, pour suivre les renommages et l'ordre des photos. Les noms sont attendus
+ * dans la langue du site ; `index` est le rang de la photo dans le coloris (0 = photo principale).
+ */
+export function photoAlt(locale: string, product: string, colorway: string, index = 0) {
+  const n = index + 1;
+  return locale === "en"
+    ? `${product} in ${colorway}${n > 1 ? `, view ${n}` : ""}`
+    : `${product}, coloris ${colorway}${n > 1 ? `, vue ${n}` : ""}`;
+}
 
 /** Ce qu'une carte produit affiche : données simples, sérialisables vers un composant client. */
 export type ProductSummary = {

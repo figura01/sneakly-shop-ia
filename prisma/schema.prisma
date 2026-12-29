@@ -129,8 +129,9 @@ model ProductImage {
   colorwayId String
   colorway   Colorway @relation(fields: [colorwayId], references: [id], onDelete: Cascade)
   url        String
+  // Textes écrits à l'ajout de la photo, plus affichés : le site les recalcule (photoAlt, src/lib/catalog.ts)
   alt        String
-  altEn      String? // texte alternatif anglais (site /en) ; vide = texte français
+  altEn      String?
   position   Int      @default(0)
 
   @@index([colorwayId, position])

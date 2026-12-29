@@ -4,7 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { Currency, SizeSystem } from "@/generated/prisma/enums";
 import type { CatalogProduct, ColorwayInput, ImportIssue, ParsedCatalog, ProductInput } from "@/lib/admin/catalog-format";
 import { CURRENCIES, sizeGrids, sizeSystemsFor, skuFor } from "@/lib/admin/products";
-import { formatPrice } from "@/lib/catalog";
+import { formatPrice, photoAlt } from "@/lib/catalog";
 import { prisma } from "../db";
 
 // ---------------------------------------------------------------------------
@@ -438,10 +438,9 @@ export async function applyImport(ops: Op[]) {
 }
 
 function imageAlt(product: string, productEn: string | null | undefined, colorway: string, colorwayEn: string | null | undefined, index: number) {
-  const n = index + 1;
   return {
-    alt: `${product}, coloris ${colorway}${n > 1 ? `, vue ${n}` : ""}`,
-    altEn: `${productEn || product} in ${colorwayEn || colorway}${n > 1 ? `, view ${n}` : ""}`,
+    alt: photoAlt("fr", product, colorway, index),
+    altEn: photoAlt("en", productEn || product, colorwayEn || colorway, index),
   };
 }
 
