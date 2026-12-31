@@ -375,6 +375,8 @@
     "empty": "Your bag is empty.",
     "tooManySkus": "At most {max} different items.",
     "tooMany": "At most {max} of each item.",
+    "tooManyUnits": "At most {max} items per order in total.",
+    "limited": "Too many orders awaiting payment. Complete or cancel a payment in progress, or try again in an hour.",
     "paymentDescription": "Order {number}",
     "freeShipping": "Free standard delivery"
   },

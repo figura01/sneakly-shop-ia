@@ -375,6 +375,8 @@
     "empty": "Votre panier est vide.",
     "tooManySkus": "Au plus {max} articles différents.",
     "tooMany": "Au plus {max} exemplaires par article.",
+    "tooManyUnits": "Au plus {max} articles par commande au total.",
+    "limited": "Trop de commandes en attente de paiement. Terminez ou annulez un paiement en cours, ou réessayez dans une heure.",
     "paymentDescription": "Commande {number}",
     "freeShipping": "Livraison standard offerte"
   },

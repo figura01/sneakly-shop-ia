@@ -219,6 +219,8 @@ model Order {
   stripePaymentIntentId String?           @unique
   // Fin de validité de la session Stripe (et de la réservation du stock)
   expiresAt             DateTime?
+  // Empreinte de l'adresse IP (HMAC, effacée après 24 h) : limite les réservations de stock sans paiement
+  clientKey             String?
   paidAt                DateTime?
   // Suivi d'expédition (administration)
   fulfillmentStatus     FulfillmentStatus @default(UNFULFILLED)
@@ -247,6 +249,7 @@ model Order {
   @@index([status, createdAt])
   @@index([status, fulfillmentStatus, createdAt])
   @@index([status, expiresAt])
+  @@index([clientKey, createdAt])
   @@index([userId])
   @@index([email])
 }

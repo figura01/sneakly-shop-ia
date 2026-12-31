@@ -27,5 +27,10 @@ export function proxy(request: NextRequest) {
 export const config = {
   // Tout sauf l'API, les fichiers internes de Next.js et les fichiers statiques (avec une extension).
   // Les fichiers de métadonnées sans extension (sitemap, robots…) sont aussi exclus.
-  matcher: ["/((?!api|_next|_vercel|.*\\..*|sitemap\\.xml|robots\\.txt|manifest\\.webmanifest).*)"],
+  matcher: [
+    "/((?!api|_next|_vercel|.*\\..*|sitemap\\.xml|robots\\.txt|manifest\\.webmanifest).*)",
+    // Liens de suivi des e-mails : leur jeton contient un point, la règle ci-dessus les prendrait pour des fichiers
+    "/suivi/:path*",
+    "/en/suivi/:path*",
+  ],
 };

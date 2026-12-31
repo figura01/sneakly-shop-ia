@@ -1,4 +1,5 @@
 import "server-only";
+import { createHmac } from "node:crypto";
 import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
@@ -41,9 +42,36 @@ const SHIPPING_CENTS = 0;
 /** Une commande en attente dont la session a expiré depuis ce délai est vérifiée auprès de Stripe. */
 const STALE_GRACE_MS = 5 * 60_000;
 
-class StockChanged extends Error {}
+/** Garde-fous contre le blocage du stock par des commandes jamais payées. */
+const MAX_ORDER_UNITS = 20; // articles par commande, toutes références confondues
+const MAX_PENDING_ORDERS = 5; // paiements en cours par adresse IP, et par compte
+const MAX_ORDERS_PER_HOUR = 20; // commandes créées par adresse IP, et par compte
+const CLIENT_KEY_TTL_MS = 24 * 60 * 60_000;
 
-export type CheckoutResult = CheckoutResponse | { status: "unconfigured" };
+class StockChanged extends Error {}
+class TooManyOrders extends Error {}
+
+/** Empreinte de l'adresse IP : permet de compter les commandes sans conserver l'adresse. */
+function clientKeyOf(ip: string | null) {
+  const secret = process.env.BETTER_AUTH_SECRET;
+  return ip && secret ? createHmac("sha256", secret).update(`sneakly/checkout-client:${ip}`).digest("base64url") : null;
+}
+
+/** Refuse la commande si l'adresse IP ou le compte en a déjà trop. À appeler dans la transaction qui la crée. */
+async function enforceOrderLimits(tx: Prisma.TransactionClient, clientKey: string | null, userId: string | undefined) {
+  const owners: { lock: string; where: Prisma.OrderWhereInput }[] = [];
+  if (clientKey) owners.push({ lock: `ip:${clientKey}`, where: { clientKey } });
+  if (userId) owners.push({ lock: `user:${userId}`, where: { userId } });
+  for (const { lock, where } of owners) {
+    // Verrou relâché en fin de transaction : des requêtes simultanées sont comptées l'une après l'autre
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`sneakly-checkout:${lock}`}))`;
+    const pending = await tx.order.count({ where: { ...where, status: "PENDING" } });
+    const recent = await tx.order.count({ where: { ...where, createdAt: { gt: new Date(Date.now() - 60 * 60_000) } } });
+    if (pending >= MAX_PENDING_ORDERS || recent >= MAX_ORDERS_PER_HOUR) throw new TooManyOrders();
+  }
+}
+
+export type CheckoutResult = CheckoutResponse | { status: "unconfigured" } | { status: "limited" };
 
 /** Client connecté qui passe commande (absent pour une commande invitée). */
 export type CheckoutCustomer = { id: string; email: string };
@@ -51,9 +79,10 @@ export type CheckoutCustomer = { id: string; email: string };
 /**
  * Crée la commande, réserve le stock et ouvre la session de paiement Stripe.
  * `origin` : adresse publique du site, pour les retours depuis Stripe.
+ * `ip` : adresse du client, pour limiter les réservations.
  * `customer` : compte connecté, auquel la commande est rattachée (e-mail prérempli chez Stripe).
  */
-export async function createCheckout(input: CheckoutRequest, origin: string, customer?: CheckoutCustomer): Promise<CheckoutResult> {
+export async function createCheckout(input: CheckoutRequest, origin: string, customer?: CheckoutCustomer, ip: string | null = null): Promise<CheckoutResult> {
   const stripe = getStripe();
   if (!stripe) return { status: "unconfigured" };
 
@@ -72,6 +101,9 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
   if (skus.length > MAX_CART_SKUS) return { status: "error", error: t("tooManySkus", { max: MAX_CART_SKUS }) };
   if ([...quantities.values()].some((q) => q > MAX_QUANTITY)) {
     return { status: "error", error: t("tooMany", { max: MAX_QUANTITY }) };
+  }
+  if ([...quantities.values()].reduce((sum, q) => sum + q, 0) > MAX_ORDER_UNITS) {
+    return { status: "error", error: t("tooManyUnits", { max: MAX_ORDER_UNITS }) };
   }
 
   const variants = await prisma.variant.findMany({
@@ -131,9 +163,14 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
   const ship = customer ? deliveryAddress(await getCustomerAddresses(customer.id)) : null;
 
   const expiresAt = new Date(Date.now() + CHECKOUT_TTL_MINUTES * 60_000);
+  const clientKey = clientKeyOf(ip);
+  if (!clientKey && process.env.NODE_ENV === "production") {
+    console.warn("Commande sans adresse IP exploitable (X-Forwarded-For) : la limite de réservations par adresse ne s'applique pas.");
+  }
   let order: { id: string; number: number };
   try {
     order = await prisma.$transaction(async (tx) => {
+      await enforceOrderLimits(tx, clientKey, customer?.id);
       for (const l of lines) {
         // Réservation : ne décrémente que s'il reste assez de stock à cet instant
         const { count } = await tx.variant.updateMany({
@@ -151,6 +188,7 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
           totalCents,
           expiresAt,
           userId: customer?.id,
+          clientKey,
           ...(ship && {
             customerName: ship.name,
             phone: ship.phone,
@@ -169,6 +207,7 @@ export async function createCheckout(input: CheckoutRequest, origin: string, cus
       });
     });
   } catch (error) {
+    if (error instanceof TooManyOrders) return { status: "limited" };
     if (error instanceof StockChanged) return changed(skus, currency, locale);
     throw error;
   }
@@ -447,6 +486,10 @@ function jsonAddressLines(json: Prisma.JsonValue | null, locale: string) {
  * longtemps après la fin de leur session sont vérifiées auprès de Stripe (stock rendu si abandon).
  */
 export async function releaseStaleReservations() {
+  await prisma.order.updateMany({
+    where: { clientKey: { not: null }, createdAt: { lt: new Date(Date.now() - CLIENT_KEY_TTL_MS) } },
+    data: { clientKey: null },
+  });
   const stripe = getStripe();
   const stale = await prisma.order.findMany({
     where: { status: "PENDING", expiresAt: { lt: new Date(Date.now() - STALE_GRACE_MS) } },
