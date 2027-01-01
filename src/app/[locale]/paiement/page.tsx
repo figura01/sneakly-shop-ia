@@ -9,6 +9,7 @@ import Header from "@/components/Header";
 import PromoBar from "@/components/PromoBar";
 import { Link, redirect } from "@/i18n/navigation";
 import { isOrderId } from "@/lib/checkout";
+import { canAccessCheckout } from "@/server/checkout-access";
 import { getPaymentPage, type PaymentPage } from "@/server/orders";
 import { getStripePublishableKey } from "@/server/stripe";
 import { backToCart } from "./actions";
@@ -46,7 +47,8 @@ async function Payment({ searchParams }: Props) {
   let page: PaymentPage = { status: "not-found" };
   if (orderId) {
     try {
-      page = await getPaymentPage(orderId, locale);
+      // Commande d'un autre navigateur ou d'un autre compte : même réponse que si elle n'existait pas
+      if (await canAccessCheckout(orderId)) page = await getPaymentPage(orderId, locale);
     } catch (error) {
       unstable_rethrow(error); // erreurs internes de Next.js (rendu dynamique) : à laisser passer
       console.error(`Page de paiement de la commande ${orderId} :`, error);

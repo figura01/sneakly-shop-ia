@@ -8,6 +8,7 @@ import Header from "@/components/Header";
 import PromoBar from "@/components/PromoBar";
 import { Link } from "@/i18n/navigation";
 import { isOrderId } from "@/lib/checkout";
+import { canAccessCheckout } from "@/server/checkout-access";
 import { abandonCheckout } from "@/server/orders";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -52,7 +53,7 @@ async function Status({ searchParams }: Props) {
   let status = null;
   if (typeof commande === "string" && isOrderId(commande)) {
     try {
-      status = await abandonCheckout(commande);
+      if (await canAccessCheckout(commande)) status = await abandonCheckout(commande);
     } catch (error) {
       unstable_rethrow(error); // erreurs internes de Next.js (rendu dynamique) : à laisser passer
       console.error(`Annulation de la commande ${commande} :`, error);
