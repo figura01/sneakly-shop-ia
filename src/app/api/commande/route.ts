@@ -5,6 +5,7 @@ import type { Currency } from "@/lib/catalog";
 import { clientIp } from "@/lib/client-ip";
 import { isOrderId, type CheckoutRequest, type CheckoutResponse } from "@/lib/checkout";
 import { auth } from "@/server/auth";
+import { canAccessCheckout, rememberCheckout } from "@/server/checkout-access";
 import { createCheckout, releaseStaleReservations } from "@/server/orders";
 
 const currencies: readonly Currency[] = ["EUR", "USD", "GBP", "CHF"];
@@ -25,12 +26,16 @@ export async function POST(request: NextRequest) {
   after(() => releaseStaleReservations().catch((error) => console.error("Nettoyage des réservations :", error)));
 
   try {
+    // Commande précédente à annuler : seulement si elle vient de ce navigateur ou de ce compte
+    if (input.replaceOrderId && !(await canAccessCheckout(input.replaceOrderId))) input.replaceOrderId = undefined;
     // Client connecté : la commande rejoint son compte. Sinon, commande invitée.
     const session = await auth.api.getSession({ headers: request.headers });
     const customer = session ? { id: session.user.id, email: session.user.email } : undefined;
     const result = await createCheckout(input, origin, customer, clientIp(request.headers.get("x-forwarded-for")));
     switch (result.status) {
       case "ok":
+        // Seul ce navigateur (ou le compte du client) pourra ouvrir la page de paiement
+        await rememberCheckout(result.orderId);
         return json(result, 200);
       case "changed":
         return json(result, 409);

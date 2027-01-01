@@ -45,6 +45,11 @@ async function Content() {
           la référence du paiement.
         </li>
         <li>
+          <strong>Sécurité</strong> : une empreinte de votre adresse IP (pas l&apos;adresse elle-même) est jointe à la commande
+          pour empêcher le blocage du stock par de fausses commandes. Passé 24 heures, elle est effacée dès la commande
+          suivante sur le site (intérêt légitime).
+        </li>
+        <li>
           <strong>Facturation</strong> : vos coordonnées figurent sur la facture, que la loi nous oblige à conserver (obligation
           légale).
         </li>
@@ -84,6 +89,10 @@ async function Content() {
       <ul>
         <li>
           <strong>Le cookie de session</strong>, si vous vous connectez à votre compte : il vous garde connecté (30 jours).
+        </li>
+        <li>
+          <strong>Le cookie de commande</strong>, quand vous passez commande : il réserve la page de paiement à votre
+          navigateur (2 heures).
         </li>
         <li>
           <strong>Les cookies de Stripe</strong> sur la page de paiement, nécessaires à la sécurité du paiement et à la lutte

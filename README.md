@@ -71,6 +71,7 @@ Commande invitée ou rattachée au compte, payée sur la page `/paiement` du sit
 
 1. **« Commander »** (`/panier`) envoie seulement les SKU et quantités à `POST /api/commande`. Le serveur relit prix et stock en base (jamais ceux du navigateur), crée la commande `PENDING` et **réserve le stock** dans la même transaction, puis ouvre une session Stripe de 35 minutes. Si le stock ou un prix a changé, le panier est mis à jour et le client revérifie avant de payer.
 2. **Paiement accepté** : le webhook `checkout.session.completed` passe la commande en `PAID` (coordonnées et adresse de livraison saisies chez Stripe). La page `/commande/confirmation` relit aussi la session chez Stripe, au cas où le webhook arriverait après le client, et vide le panier.
+   `/paiement` ne s'ouvre que dans le navigateur qui a passé la commande (cookie signé `commande`, 2 h) ou avec le compte du client (`src/server/checkout-access.ts`).
 3. **Paiement abandonné** : bouton « Modifier mon panier » de `/paiement` (ou retour de la page hébergée, `/commande/annulee`) : la session est fermée tout de suite ; ou session expirée (webhook `checkout.session.expired`) : la commande passe en `CANCELED` et le stock est rendu. Filet de sécurité : à chaque nouvelle commande, les réservations expirées depuis plus de 5 min sont revérifiées auprès de Stripe.
 
 Chaque changement de statut est conditionnel (`UPDATE … WHERE status = 'PENDING'`) : un événement reçu deux fois, ou traité en même temps par le webhook et la page de confirmation, ne s'applique qu'une fois. Code : `src/server/orders.ts`, `src/app/api/commande/route.ts`, `src/app/api/stripe/webhook/route.ts`.
@@ -156,13 +157,19 @@ Sans identifiants Google ou Facebook, le bouton correspondant n'est pas affiché
 - Chaque e-mail automatique part une seule fois (webhook reçu deux fois compris) ; un échec n'empêche ni le paiement
   ni l'expédition. La fiche commande montre les dates d'envoi et permet de renvoyer chaque e-mail.
 
+## En-têtes de sécurité
+
+`security-headers.ts`, appliqué par `next.config.ts` : pas d'affichage dans un cadre, HSTS, `nosniff`, etc. La politique
+complète sur les scripts, images et connexions (CSP) est en observation (`Content-Security-Policy-Report-Only`) : les écarts
+s'affichent dans la console du navigateur sans rien bloquer. Un nouveau service externe (script, image, iframe) doit y être ajouté.
+
 ## Pages légales et SEO
 
 - `/mentions-legales`, `/cgv`, `/confidentialite` : textes alimentés par les paramètres de la boutique
   (`/admin/parametres` : raison sociale, SIRET, adresse, TVA…), mis en cache et rafraîchis à l'enregistrement.
   Liens dans le pied de page, mention des CGV sous le bouton « Commander » du panier. Projet fictif : les textes le
   signalent ; une vraie boutique doit les faire relire et désigner un médiateur de la consommation.
-- Pas de bandeau cookies : seuls le cookie de session, ceux de Stripe au paiement et le stockage local (panier, thème)
+- Pas de bandeau cookies : seuls le cookie de session, celui de la commande en cours (`commande`, 2 h), ceux de Stripe au paiement et le stockage local (panier, thème)
   sont utilisés, tous exemptés de consentement. Ajouter un outil de mesure d'audience ou publicitaire imposerait un bandeau.
 - `/sitemap.xml` (accueil, `/running` et ses pages par terrain, fiches en ligne, pages légales) et `/robots.txt`
   (pages privées exclues), générés à la demande avec `SITE_URL`.
