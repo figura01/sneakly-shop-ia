@@ -109,7 +109,8 @@ export default function AuthForm({ mode, providers, redirectTo, landingPath, ini
         </>
       )}
 
-      <form onSubmit={submit} className="flex flex-col gap-4">
+      {/* method="post" : envoyé avant le chargement de JavaScript, le mot de passe ne doit pas finir dans l'adresse */}
+      <form method="post" onSubmit={submit} className="flex flex-col gap-4">
         {isSignUp && (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="auth-name" className={label}>

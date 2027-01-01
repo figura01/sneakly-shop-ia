@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { after, type NextRequest } from "next/server";
 import { isLocale, routing } from "@/i18n/routing";
 import type { Currency } from "@/lib/catalog";
+import { clientIp } from "@/lib/client-ip";
 import { isOrderId, type CheckoutRequest, type CheckoutResponse } from "@/lib/checkout";
 import { auth } from "@/server/auth";
 import { createCheckout, releaseStaleReservations } from "@/server/orders";
@@ -10,6 +11,7 @@ const currencies: readonly Currency[] = ["EUR", "USD", "GBP", "CHF"];
 
 // POST /api/commande : { currency, items: [{ sku, quantity }], expectedTotalCents }
 // → 200 { status: "ok", url } (page de paiement Stripe)
+// → 429 : trop de commandes en attente ou créées depuis cette adresse IP ou ce compte
 // → 409 { status: "changed", items } (stock ou prix changés : le panier se met à jour)
 export async function POST(request: NextRequest) {
   const input = parse(await request.json().catch(() => null));
@@ -26,12 +28,14 @@ export async function POST(request: NextRequest) {
     // Client connecté : la commande rejoint son compte. Sinon, commande invitée.
     const session = await auth.api.getSession({ headers: request.headers });
     const customer = session ? { id: session.user.id, email: session.user.email } : undefined;
-    const result = await createCheckout(input, origin, customer);
+    const result = await createCheckout(input, origin, customer, clientIp(request.headers.get("x-forwarded-for")));
     switch (result.status) {
       case "ok":
         return json(result, 200);
       case "changed":
         return json(result, 409);
+      case "limited":
+        return json({ status: "error", error: t("limited") }, 429);
       case "unconfigured":
         return json({ status: "error", error: t("unconfigured") }, 503);
       default:

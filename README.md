@@ -104,11 +104,14 @@ Connexion par e-mail + mot de passe, Google et Facebook ([Better Auth](https://w
 
 - Pages : `/connexion`, `/inscription`, `/compte` (commandes du client). Routes de l'API : `/api/auth/*`.
 - Rôles : `CUSTOMER` (par défaut) ou `ADMIN`. Donner le rôle admin à un compte existant :
-  `npm run admin:promote -- <e-mail>` (`--retirer` pour l'enlever).
+  `npm run admin:promote -- <e-mail>` (`--retirer` pour l'enlever). Si son adresse n'est pas vérifiée, la commande
+  remplace son mot de passe et affiche le nouveau une seule fois.
 - `/admin` : le proxy (`src/proxy.ts`) renvoie vers `/connexion` sans session, puis chaque page, Server Action
   ou route API d'administration appelle `requireAdmin()` (`src/server/auth.ts`). Un contrôle dans le layout ne suffit pas.
 - Commandes : un client connecté voit sa commande rattachée à son compte (e-mail prérempli chez Stripe) ;
   la commande sans compte reste possible.
+- Réservations de stock limitées (`src/server/orders.ts`) : 20 articles par commande, 5 paiements en attente et 20 commandes
+  par heure, par adresse IP et par compte. L'adresse vient de `X-Forwarded-For` (Caddy), stockée en empreinte et effacée après 24 h.
 - Pas encore d'envoi d'e-mails : ni vérification d'adresse, ni « mot de passe oublié » pour l'instant.
 
 ### Variables
@@ -129,7 +132,8 @@ Sans identifiants Google ou Facebook, le bouton correspondant n'est pas affiché
 - **En local** : `admin@admin.com` / `admin1234`, sauf si `ADMIN_EMAIL` et `ADMIN_PASSWORD` sont renseignés.
 - **En production** (`NODE_ENV=production`, image `migrate` comprise) : seulement si `ADMIN_EMAIL` et `ADMIN_PASSWORD`
   sont renseignés. Le compte de développement n'y est jamais créé.
-- Un compte qui existe déjà reçoit le rôle `ADMIN`, son mot de passe n'est jamais modifié.
+- Un compte déjà `ADMIN` n'est jamais modifié. Un compte client existant à cette adresse devient `ADMIN` ; si son adresse
+  n'est pas vérifiée (n'importe qui a pu l'ouvrir), son mot de passe est remplacé par `ADMIN_PASSWORD` et ses sessions fermées.
 
 ## Factures
 

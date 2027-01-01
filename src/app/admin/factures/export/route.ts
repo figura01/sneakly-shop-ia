@@ -1,4 +1,5 @@
 import { parseInvoiceListParams } from "@/lib/admin/invoices";
+import { csvText } from "@/lib/csv";
 import { exportAdminInvoices } from "@/server/admin/invoices";
 import { requireAdmin } from "@/server/auth";
 
@@ -10,11 +11,10 @@ export async function GET(request: Request) {
   const rows = await exportAdminInvoices(params);
   const amount = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
   const day = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris" });
-  const esc = (v: string) => (/[";\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
   const lines = [
     ["Numéro", "Date", "Commande", "Client", "Devise", "Total HT", "TVA", "Total TTC"].join(";"),
     ...rows.map((r) =>
-      [r.number, day.format(r.issuedAt), r.orderNumber, esc(r.customer), r.currency, amount(r.baseCents), amount(r.vatCents), amount(r.totalCents)].join(";"),
+      [r.number, day.format(r.issuedAt), r.orderNumber, csvText(r.customer), r.currency, amount(r.baseCents), amount(r.vatCents), amount(r.totalCents)].join(";"),
     ),
   ];
   const name = `factures${params.year ? `-${params.year}` : ""}.csv`;
